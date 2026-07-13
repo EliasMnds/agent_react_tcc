@@ -1,0 +1,1538 @@
+{
+  "document": {
+    "code": "IT-CA10",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-10",
+    "step_name": "Fusão e Refino — Produção de Doré",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (casa de fusão / sala de refino)",
+    "equipment": [
+      "Forno de fusão (indução ou a gás)",
+      "Cadinho de grafita",
+      "Moldes de doré (pré-aquecidos)",
+      "Balança de precisão (SEN-DOR-01)",
+      "XRF portátil (SEN-DOR-02)",
+      "Sistema de ventilação forçada (CO)"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA10_RT_FP_PDS.docx",
+      "FP": "DOC_CA10_RT_FP_PDS.docx",
+      "PDS": "DOC_CA10_RT_FP_PDS.docx"
+    },
+    "critical_safety_note": "RISCO DE CO: monóxido de carbono é inodoro, incolor e insensível ao tato — apenas o SEN-CO-01 e o detector pessoal detectam. TLV-TWA = 25 ppm (8h); limite de evacuação = 50 ppm; IDLH = 1200 ppm. RISCO DE SPLASH DE METAL FUNDIDO: qualquer umidade em cadinho ou molde a 1050–1200 °C gera vapor instantâneo e expulsão de metal líquido — pré-aquecimento é etapa de segurança, não operacional. EPI: detector pessoal de CO + face shield IR + luvas aluminizadas + avental de couro de fundição.",
+    "process_note": "CA-10 opera em CORRIDAS (batches). Cada corrida = 1 cadinho de precipitado → 1 barra de doré. O log da FP Seção D é por corrida. O encarregado deve estar presente em CADA vazamento de metal e CADA pesagem de barra. Cada barra recebe número único de identificação registrado na FP e na etiqueta de custódia — rastreável até o BCB/LBMA.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — segurança e preparação do forno",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI — foco em CO, calor extremo e splash",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "CO é insidioso (sem sintoma precoce perceptível) — detector pessoal ativo é a única proteção; DDS cobre CO, calor extremo e splash."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe NO POSTO EXTERNO à casa de fusão",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS cobrindo: CO insidioso (sem sintoma precoce perceptível — detector é a única proteção), risco de splash de metal fundido (umidade no molde ou cadinho = explosão), estresse térmico (próximo a forno a 1200 °C), protocolo de custódia (encarregado obrigatório em cada vazamento e pesagem)",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar e ativar detector pessoal de CO (clip-on) de cada operador",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para casa de fusão",
+              "components": [
+                "Face shield com filtro IR (proteção contra radiação infravermelha do metal fundido — NÃO usar apenas óculos de PVC)",
+                "Luvas aluminizadas de fundição (resistentes a > 1000 °C — NÃO usar luvas de couro comum ou nitrila)",
+                "Avental de couro de fundição (proteção torso e coxas contra splash)",
+                "Botina de segurança com metatarso (proteção contra impacto de barra de doré)",
+                "Respirador com cartucho P100 + vapor orgânico (fumos metálicos e vapores de fundente)",
+                "Detector pessoal de CO ativo e calibrado"
+              ],
+              "deviation": {
+                "condition": "Face shield sem filtro IR ou luvas de couro comum em vez de aluminizadas",
+                "action": "NÃO entrar na fase de fusão/vazamento sem EPI correto — queimadura de metal fundido é imediata e severa"
+              }
+            },
+            {
+              "item": "Detector pessoal de CO de cada operador",
+              "expected": "Ativo, alarme testado (vibração/sonoro) e dentro do prazo de calibração",
+              "deviation": {
+                "condition": "Detector sem função ou fora de calibração",
+                "action": "NÃO entrar na casa de fusão sem detector funcional; substituir por unidade calibrada"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 8 esq. — EPI de fundição verificado (face shield IR, luvas aluminizadas, avental couro, detector CO)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar EPI completo para todos os operadores"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Verificação de CO antes de entrar na casa de fusão",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 8,
+            "alert_threshold": 10,
+            "basis": "estimativa_engenharia",
+            "notes": "Barreira de entrada: CO < 25 ppm no display externo + ventilação forçada ativa."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Ler no display externo antes de entrar. CO é insidioso — valores elevados não provocam irritação imediata. Limiar de entrada: < 25 ppm (TLV-TWA). Qualquer leitura ≥ 25 ppm indica problema no sistema de ventilação ou no forno.",
+              "decision_threshold": "< 25 ppm: AUTORIZADO a entrar / 25–50 ppm: ventilação forçada ao máximo, aguardar queda, nunca entrar sem respirador P100 / ≥ 50 ppm: PROIBIDO entrar — D.1"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-CO-01 no display externo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que o sistema de ventilação forçada da casa de fusão está ativo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Só entrar após CO < 25 ppm confirmado",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-CO-01 e ventilação antes de entrar",
+              "ranges": [
+                {
+                  "condition": "SEN-CO-01 < 25 ppm e ventilação forçada ativa",
+                  "classification": "Entrada autorizada",
+                  "action": "Entrar com EPI e detector CO ativo; prosseguir para A.3"
+                },
+                {
+                  "condition": "SEN-CO-01 25–50 ppm",
+                  "classification": "Entrada condicionada",
+                  "action": "Aumentar ventilação ao máximo; aguardar 10 min; reler; só entrar com respirador P100 e por no máximo 15 min; comunicar encarregado"
+                },
+                {
+                  "condition": "SEN-CO-01 ≥ 50 ppm",
+                  "classification": "Entrada proibida",
+                  "action": "D.1 — evacuação da área e investigação da fonte de CO antes de qualquer reentrada"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — CO verificado na casa de fusão (< 25 ppm para entrar)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar APENAS se SEN-CO-01 < 25 ppm confirmado antes da entrada"
+            },
+            {
+              "section": "D",
+              "field": "CO inicial do turno (ppm) — SEN-CO-01 antes de entrar",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leitura de SEN-CO-01 antes da entrada — obrigatório mesmo se autorizado"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Inspeção do forno, cadinho e pré-aquecimento dos moldes",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Entrada autorizada (A.2 OK)",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 22,
+            "typical": 30,
+            "max": 45,
+            "alert_threshold": 50,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pelo pré-aquecimento textual dos moldes (15–20 min a ≥ 200 °C) — molde úmido + metal fundido = explosão de vapor. Teste da gota de água obrigatório."
+          },
+          "sensors": [
+            {
+              "id": "SEN-FOR-01",
+              "role": "decision_reference",
+              "variable": "Temperatura do forno (°C)",
+              "use": "Verificar temperatura inicial do forno antes do primeiro uso do turno. Se forno estava desligado: programar aquecimento gradual até 800 °C antes de inserir cadinho. Se forno quente do turno anterior (> 600 °C): verificar estado do cadinho antes de iniciar.",
+              "decision_threshold": "< 200 °C: forno frio — aquecimento gradual antes de usar / 200–800 °C: aquecimento em progresso / > 800 °C: forno operacional — verificar cadinho antes de carregar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar o cadinho de grafita: sem trincas visíveis, sem material solidificado da corrida anterior que reduza o volume útil",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar os moldes de doré: sem umidade (testar com gota de água — se espirra/chiasse, ainda úmido)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "PRÉ-AQUECER os moldes: colocar moldes limpos e secos no forno por 15–20 min a ≥ 200 °C antes de usar",
+              "duration": {
+                "typical": 18,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estoque de fundente: bórax e/ou carbonato de sódio disponíveis em quantidade suficiente para as corridas previstas",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Cadinho sem trincas",
+              "expected": "Inspeção visual 360°: sem trinca, lascamento ou porosidade excessiva que possa vazar metal fundido",
+              "deviation": {
+                "condition": "Trinca visível ou deterioração severa do cadinho",
+                "action": "NÃO usar o cadinho; substituir por um novo antes da primeira corrida; cadinho com trinca pode falhar sob o peso do metal fundido"
+              }
+            },
+            {
+              "item": "Moldes pré-aquecidos — ausência de umidade",
+              "expected": "Moldes a ≥ 200 °C por ≥ 15 min; sem chiado ao contato com gota de água (indica umidade evaporada)",
+              "deviation": {
+                "condition": "Molde ainda úmido (chiado ao contato com água ou pré-aquecimento < 200 °C)",
+                "action": "NÃO usar o molde — metal fundido + umidade = vapor instantâneo = splash de metal a 1200 °C; estender pré-aquecimento"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 2 esq. — Forno de fusão verificado (temperatura, cadinho)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar cadinho sem trincas e forno em aquecimento ou operacional"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Moldes pré-aquecidos e sem umidade",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar pré-aquecimento de ≥ 15 min a ≥ 200 °C e ausência de umidade nos moldes"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Cadinho com trinca, molde com umidade ou qualquer anomalia no forno",
+              "fill_trigger_description": "Registrar: componente, anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Recebimento do precipitado de CA-09 e confirmação da instrução operacional",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Forno aquecendo, cadinho OK, moldes pré-aquecidos (A.3 OK)",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 9,
+            "max": 15,
+            "alert_threshold": 18,
+            "basis": "estimativa_engenharia",
+            "notes": "Recepção com encarregado presente; etiqueta de CA-09 (massa, teor, ciclo) transcrita na FP — elo da cadeia de custódia entre processos."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Receber o recipiente com precipitado (catodos de lã de aço com Au depositado) de CA-09 com encarregado presente",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar a etiqueta do recipiente: massa, teor XRF de CA-09, número de ciclo de CA-09 — registrar na FP antes de abrir",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar com encarregado: sequência de corridas do turno, tamanho de corrida (g de precipitado por cadinho), receita de fundente",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Rastreabilidade do precipitado recebido de CA-09",
+              "expected": "Etiqueta legível com: massa (g), teor XRF Au (%), data e ciclo de CA-09, assinatura do operador de CA-09 e do encarregado de CA-09",
+              "deviation": {
+                "condition": "Etiqueta ilegível, incompleta ou sem assinatura",
+                "action": "NÃO fundir sem rastreabilidade completa; devolver para CA-09 para regularização; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 5 esq. — Precipitado recebido de CA-09 com rastreabilidade completa",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar etiqueta com massa, teor XRF, ciclo CA-09 e assinaturas"
+            },
+            {
+              "section": "E",
+              "field": "Precipitado total recebido de CA-09 (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar massa total de precipitado recebido para as corridas do turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Operação de fusão — por corrida",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Carregamento do cadinho — precipitado e fundente",
+          "trigger": {
+            "type": "compound",
+            "description": "Início da primeira corrida do turno (após A.4 OK) OU início de corrida seguinte (após B.4 da corrida anterior)",
+            "sub_triggers": [
+              {
+                "type": "step_completion",
+                "description": "Preparação concluída",
+                "prerequisite": "A.4"
+              },
+              {
+                "type": "step_completion",
+                "description": "Corrida anterior concluída",
+                "prerequisite": "B.4"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "Ordem de carga fixada pelo texto: fundente no fundo → precipitado por cima; cadinho seco e sem contaminação."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Ler antes de cada carregamento de cadinho. O manuseio do precipitado e a abertura do forno aumentam momentaneamente o CO na área.",
+              "decision_threshold": "< 25 ppm: normal / ≥ 25 ppm: aguardar ventilação antes de prosseguir"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Pesar na balança de precisão: (1) massa de precipitado para esta corrida, (2) massa de fundente (bórax: 10–20% do peso de precipitado; carbonato de sódio: 5–10% se prata presente)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Carregar no cadinho na ordem: fundente no fundo → precipitado por cima",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar que o cadinho está seco e sem contaminação de corridas anteriores",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Massa de fundente calculada corretamente",
+              "expected": "10–20% de bórax em relação à massa de precipitado; ajustar conforme teor de impurezas esperado",
+              "deviation": {
+                "condition": "Fundente insuficiente (< 10% do precipitado)",
+                "action": "Escória não captura adequadamente as impurezas; doré sai com teor baixo ou com inclusões; adicionar fundente antes de carregar o forno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Corrida nº — Precipitado entrada (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar massa de precipitado pesada para esta corrida"
+            },
+            {
+              "section": "D",
+              "field": "Corrida nº — Fundente (g) [bórax + carbonato]",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar massa total de fundente adicionada: bórax (g) + carbonato de sódio (g)"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Fusão — aquecimento e monitoramento da temperatura",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Cadinho carregado e inserido no forno (B.1 OK)",
+            "prerequisite": "B.1"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 30,
+            "typical": 45,
+            "max": 75,
+            "alert_threshold": 85,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "Âncora textual: SEN-FOR-01 em 1050–1100 °C estável por 5 min confirma fusão completa. Monitoramento de CO é paralelo a toda a fusão. Máximo = forno partindo do frio."
+          },
+          "sensors": [
+            {
+              "id": "SEN-FOR-01",
+              "role": "decision_reference",
+              "variable": "Temperatura do forno (°C)",
+              "use": "Monitorar temperatura até atingir e manter a faixa de fusão do doré (Au-Ag: ponto de fusão do ouro = 1064 °C; com prata = 961 °C para liga; operação a 1100–1150 °C garante fluidez). Temperatura acima de 1250 °C desgasta o cadinho mais rapidamente.",
+              "decision_threshold": "1050–1200 °C: faixa operacional (metal fundido e fluido para vazar) / < 1000 °C: metal ainda sólido ou pastoso / > 1200 °C: reduzir potência — desgaste acelerado do cadinho"
+            },
+            {
+              "id": "SEN-FOR-02",
+              "role": "decision_reference",
+              "variable": "Potência do indutor (kW)",
+              "use": "Para forno de indução: monitorar potência durante o aquecimento. Potência cai quando o metal funde (carga muda de resistividade) — sinal de que a fusão está completa.",
+              "decision_threshold": "Queda de potência com temperatura estável = metal fundido — checar agitação visual antes de vazar"
+            },
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Monitorar continuamente durante a fusão. O aquecimento do precipitado orgânico (lã de aço, orgânicos residuais) pode liberar CO. Qualquer leitura crescente mesmo abaixo de 25 ppm é sinal de atenção — aumentar ventilação.",
+              "decision_threshold": "< 25 ppm: normal / 25–50 ppm: aumentar ventilação, sair da área se subindo / ≥ 50 ppm: D.1"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inserir o cadinho carregado no forno; fechar a tampa do forno",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar o aquecimento; monitorar SEN-FOR-01 durante o aquecimento",
+              "duration": {
+                "typical": 35,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-CO-01 continuamente durante a fusão"
+            },
+            {
+              "text": "Aguardar SEN-FOR-01 atingir 1050–1100 °C e estabilizar por 5 min (garante que todo o metal fundiu e a escória está separada)",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-FOR-01 na faixa de fusão estabilizada",
+              "expected": "1050–1200 °C por > 5 min consecutivos antes de vazar",
+              "deviation": {
+                "condition": "SEN-FOR-01 < 1000 °C após 20 min de aquecimento",
+                "action": "Verificar sistema de aquecimento (forno a gás: pressão do gás? forno de indução: potência do retificador?); aguardar mais 10 min antes de vazar — metal incompletamente fundido prende-se no molde"
+              }
+            },
+            {
+              "item": "SEN-CO-01 durante a fusão",
+              "expected": "< 25 ppm durante todo o ciclo de fusão",
+              "deviation": {
+                "condition": "CO crescente durante a fusão — sinal de queima de orgânicos",
+                "action": "Aumentar ventilação; se CO ≥ 25 ppm: sair da área; se ≥ 50 ppm: D.1"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Corrida nº — Temp. forno pico (°C) / Tempo de fusão (min)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar temperatura máxima atingida no SEN-FOR-01 e tempo total desde carregamento até metal pronto para vazar"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Vazamento do metal fundido no molde — protocolo de segurança e custódia",
+          "trigger": {
+            "type": "step_completion",
+            "description": "SEN-FOR-01 estável a 1050–1200 °C por > 5 min, CO < 25 ppm (B.2 OK)",
+            "prerequisite": "B.2"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "O vazamento em si é contínuo e curto — nunca interromper no meio (metal solidificado bloqueia o cadinho). Encarregado presente + CFTV gravando são pré-condições de custódia."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Ler imediatamente antes de abrir o forno para o vazamento. A abertura do forno libera gases confinados — pico momentâneo de CO é esperado mas deve ser baixo com boa ventilação.",
+              "decision_threshold": "< 25 ppm: autorizado a abrir forno / 25–50 ppm: aguardar ventilação antes de abrir / ≥ 50 ppm: D.1"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Acionar encarregado — PRESENÇA OBRIGATÓRIA antes de abrir o forno para o vazamento",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar que a câmera de segurança (CFTV) está ativa e gravando",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar SEN-CO-01 imediatamente antes de abrir o forno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Posicionar o molde pré-aquecido na posição de recebimento — firme e estável na bancada de vazamento",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Com EPI completo: abrir o forno, remover o cadinho com pinça de fundição, vazar o metal no molde em movimento contínuo e controlado",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Não interromper o vazamento no meio — metal que solidifica parcialmente no cadinho bloqueia o resto"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Encarregado presente ANTES de abrir o forno",
+              "expected": "Encarregado fisicamente na casa de fusão e confirmado antes de qualquer movimento de abertura do forno",
+              "deviation": {
+                "condition": "Encarregado não chegou após chamado",
+                "action": "NÃO abrir o forno; aguardar encarregado; registrar hora de chamado em FP Seção G — vazamento sem encarregado é irregularidade de custódia"
+              }
+            },
+            {
+              "item": "Câmera de segurança ativa",
+              "expected": "Imagem visível no monitor; gravação ativa (confirmar com CCO)",
+              "deviation": {
+                "condition": "Câmera offline",
+                "action": "Reportar ao CCO; só prosseguir com autorização do encarregado e supervisor — o vazamento sem câmera é irregularidade"
+              }
+            },
+            {
+              "item": "Molde estável e pré-aquecido no momento do vazamento",
+              "expected": "Molde firme na bancada, sem oscilação, ainda quente ao toque com luvas de couro",
+              "deviation": {
+                "condition": "Molde instável ou resfriado (< 100 °C ao toque)",
+                "action": "Reposicionar e re-aquecer antes de vazar; molde frio pode ter re-absorvido umidade ambiente"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Encarregado ausente no vazamento, câmera offline ou derramamento de metal",
+              "fill_trigger_description": "Registrar: tipo de irregularidade, hora, ação tomada, abrir VCQ-CA10-05 se derramamento"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA10-05 — Perda de material durante a fusão (derramamento)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer metal fundido fora do molde durante o vazamento",
+              "fill_trigger_description": "Registrar: volume estimado de perda, corrida nº, hora, área de derramamento, material recuperado"
+            }
+          ]
+        },
+        {
+          "id": "B.4",
+          "name": "Resfriamento, desmoldagem e limpeza da escória",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Vazamento concluído — iniciar contagem do tempo de resfriamento",
+            "elapsed_minutes": 20
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 26,
+            "typical": 32,
+            "max": 50,
+            "alert_threshold": 60,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "Âncora textual: 20 min de resfriamento natural ANTES de desmoldar; desmoldagem só com pinça."
+          },
+          "sensors": [
+            {
+              "id": "SEN-FOR-01",
+              "role": "decision_reference",
+              "variable": "Temperatura do forno (°C)",
+              "use": "Após o vazamento, monitorar o resfriamento do cadinho ainda no forno (se aplicável). Para a próxima corrida: o cadinho deve estar abaixo de 300 °C antes de ser recarregado com novo precipitado frio.",
+              "decision_threshold": "< 300 °C: cadinho pode ser recarregado com nova carga / > 300 °C com carga fria: risco de choque térmico e fratura do cadinho"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Aguardar 20 min de resfriamento natural do doré no molde ANTES de tentar desmoldar",
+              "duration": {
+                "typical": 20,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Desmoldar o doré com pinça (ainda quente — NÃO usar as mãos mesmo com luvas comuns)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Separar a escória da barra de doré: a escória fica na superfície superior da barra e pode ser removida com espátula",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar visualmente a barra: superfície metálica homogênea, sem bolhas ou inclusões visíveis de escória",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Limpar o cadinho de escória residual antes da próxima corrida",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Aparência da barra de doré desmoldada",
+              "ranges": [
+                {
+                  "condition": "Superfície metálica uniforme, amarelada a acinzentada (Au + Ag), sem inclusões de escória visíveis",
+                  "classification": "Barra aceitável",
+                  "action": "Prosseguir para C.1 (pesagem e XRF)"
+                },
+                {
+                  "condition": "Bolhas, porosidade superficial moderada ou traços de escória nas bordas",
+                  "classification": "Barra com atenção",
+                  "action": "Registrar em Obs. da FP; realizar XRF e se teor OK pode ser aceita; se não: re-fundir"
+                },
+                {
+                  "condition": "Inclusão visível de escória no interior ou na superfície principal da barra",
+                  "classification": "Barra rejeitada",
+                  "action": "Re-fundir barra — inclusão de escória compromete peso e teor oficiais; abrir VCQ-CA10-04"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA10-04 — Inclusão de escória no doré (barra de qualidade inferior)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Barra com inclusão visível de escória no interior",
+              "fill_trigger_description": "Registrar: corrida nº, descrição da inclusão, decisão (re-fundir / aceitar com ressalva)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle de qualidade e rastreabilidade do doré",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Pesagem, numeração e análise XRF de cada barra",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Barra de doré desmoldada, inspecionada e resfriada ao ponto de manuseio seguro (B.4 OK)",
+            "prerequisite": "B.4"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 8,
+            "typical": 13,
+            "max": 22,
+            "alert_threshold": 26,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "Numeração única [MINA]-[ANO]-[TURNO]-[CORRIDA]; pesagem com encarregado; XRF em 3–5 pontos com média; marcação física da barra."
+          },
+          "sensors": [
+            {
+              "id": "SEN-DOR-01",
+              "role": "decision_reference",
+              "variable": "Peso do doré por corrida (g)",
+              "use": "Pesar a barra em balança de precisão calibrada. O peso é dado de custódia — encarregado deve estar presente. O peso do doré deve ser coerente com a massa de precipitado de entrada e o rendimento típico (tipicamente 15–30% do peso do precipitado de lã de aço com Au depositado).",
+              "decision_threshold": "Peso típico: varia com o teor do precipitado de CA-09 / Peso muito abaixo do esperado: possível derramamento em B.3 ou escória incluída"
+            },
+            {
+              "id": "SEN-DOR-02",
+              "role": "decision_reference",
+              "variable": "Pureza Au + Ag (%) — XRF portátil",
+              "use": "Realizar 3–5 leituras de XRF em pontos diferentes da superfície da barra e calcular a média. Esta é a análise de campo — a análise definitiva por fire assay é realizada pelo laboratório para efeito de contabilização oficial. XRF de campo não tem esse valor oficial, mas serve para detectar desvios significativos.",
+              "decision_threshold": "Au + Ag > 90%: doré de qualidade padrão (doré típico > 92% Au+Ag) / Au + Ag < 80%: possível problema de fusão ou re-fusão necessária / XRF irá para comparação com fire assay"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Atribuir número único à barra: formato [MINA]-[ANO]-[TURNO]-[CORRIDA] (ex.: MINA-2026-2A-007)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Pesar na balança calibrada — encarregado presente e confirmando",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar análise XRF: 3–5 pontos na superfície superior e laterais; calcular média",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Gravar ou marcar o número da barra (punção, laser ou etiqueta metálica)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Coerência entre peso do doré e precipitado de entrada",
+              "expected": "Peso do doré dentro de ±20% da estimativa calculada (massa de Au+Ag no precipitado com base no teor XRF de CA-09)",
+              "deviation": {
+                "condition": "Peso do doré < 70% da estimativa",
+                "action": "Verificar se houve derramamento (VCQ-CA10-05); verificar se escória pesou mais do que o esperado; acionar encarregado; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Teor XRF Au+Ag da barra",
+              "expected": "Au+Ag ≥ 85% (doré típico de operação CIL bem conduzida > 90%)",
+              "deviation": {
+                "condition": "Au+Ag < 80% no XRF de campo",
+                "action": "Comunicar encarregado; possível problema de separação de escória ou contaminação; considerar re-fusão; abrir VCQ-CA10-03"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Corrida nº — Nº identificação da barra",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar número único atribuído a esta barra de doré — rastreável para DEST-01 e BCB"
+            },
+            {
+              "section": "D",
+              "field": "Corrida nº — Peso doré bruto (g) (SEN-DOR-01)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar peso lido na balança com encarregado presente — dado de custódia",
+              "note": "Campo manual com presença obrigatória do encarregado — mesmo que a balança seja eletrônica, o valor é transcrito manualmente como ato de custódia"
+            },
+            {
+              "section": "D",
+              "field": "Corrida nº — Teor XRF Au (%) / Ag (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar média de 3–5 leituras do SEN-DOR-02 separando Au e Ag; indicar número de pontos amostrados"
+            },
+            {
+              "section": "D",
+              "field": "Corrida nº — Obs.",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Peso fora do esperado, teor XRF < 85%, inclusão de escória ou qualquer ocorrência no ciclo",
+              "fill_trigger_description": "Descrever: ocorrência, causa identificada, ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA10-03 — Teor do doré abaixo do esperado (XRF < 80%)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "XRF Au+Ag < 80% em qualquer barra",
+              "fill_trigger_description": "Registrar: corrida nº, teor XRF, peso doré, precipitado de CA-09 utilizado, causa investigada"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Armazenamento seguro da barra e encaminhamento para DEST-01",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Pesagem, numeração e XRF concluídos e registrados (C.1 OK)",
+            "prerequisite": "C.1"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 15,
+            "alert_threshold": 18,
+            "occurrence": "por corrida",
+            "basis": "estimativa_engenharia",
+            "notes": "Barra lacrada e movida IMEDIATAMENTE ao cofre de acesso restrito; registro de entrada fecha a custódia da corrida."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Acondicionamento: lacrar a barra em embalagem identificada com o número da barra, peso, teor XRF, data, turno, assinatura do operador e do encarregado",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Mover imediatamente para o cofre de doré — área de acesso restrito",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar a entrada no cofre: barra nº, peso, hora, operador, encarregado",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Barra lacrada e numerada antes de mover para o cofre",
+              "expected": "Etiqueta completa: nº barra, peso (g), teor XRF Au/Ag, data, turno, assinaturas",
+              "deviation": {
+                "condition": "Barra sem etiqueta completa ou sem assinatura do encarregado",
+                "action": "NÃO mover para o cofre sem etiquetagem completa; regularizar antes de mover"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Barras de doré produzidas no turno — relação",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Listar: nº barra, peso (g), teor XRF Au+Ag (%), status (no cofre / re-fundir)"
+            },
+            {
+              "section": "E",
+              "field": "Au estimado produzido no turno (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Calcular: Σ (peso_barra × teor_Au_XRF) de todas as barras do turno — estimativa para reconciliação"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Gestão de eventos — CO e derramamento de metal",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "PROTOCOLO DE EMERGÊNCIA CO — Evacuação e investigação",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-CO-01 ≥ 50 ppm OU alarme do detector pessoal de CO de qualquer operador OU operador com sintomas de intoxicação por CO (dor de cabeça intensa, tontura, confusão — sem relação com outra causa aparente)",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CO-01",
+                "threshold": "≥ 50 ppm"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Detector pessoal CO (clip-on)",
+                "threshold": "Qualquer alarme"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Operador com sintomas de intoxicação por CO"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 12,
+            "typical": 20,
+            "max": 60,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "Típico = evacuação + reagrupamento + verificação de sintomas + acionamento + janela mínima de reentrada (CO < 25 ppm por > 10 min — âncora textual). Sintomas de intoxicação → SAMU/brigada e o passo excede o máximo (atendimento médico assume)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "trigger",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Neste passo SEN-CO-01 É o gatilho. CO acima de 50 ppm requer evacuação imediata — a intoxicação por CO começa antes de qualquer sintoma percebido.",
+              "alert_threshold": "≥ 50 ppm: evacuação / ≥ 200 ppm: emergência médica — possível intoxicação mesmo em exposição curta"
+            }
+          ],
+          "actions": [
+            {
+              "text": "EVACUAÇÃO IMEDIATA de toda a casa de fusão — todos para fora pelo caminho mais próximo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se forno estava ativo: desligar remotamente se possível; se não: evacuar primeiro e desligar depois da evacuação"
+            },
+            {
+              "text": "Reunir no ponto de reagrupamento — confirmar todos presentes",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar sinais de intoxicação em todos: dor de cabeça, tontura, confusão — se presente: acionar SAMU/primeiros socorros (CO intoxicação = emergência médica)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar encarregado e brigada de emergência por rádio",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "SOMENTE voltar com ventilação forçada ativa e SEN-CO-01 < 25 ppm por > 10 min",
+              "duration": {
+                "typical": 9.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todos os operadores no ponto de reagrupamento",
+              "expected": "100% dos operadores confirmados e sem sintomas de intoxicação",
+              "deviation": {
+                "condition": "Operador com sintomas de CO (dor de cabeça, tontura, confusão, lábios rosados)",
+                "action": "SAMU imediatamente — intoxicação por CO é emergência médica; oxigênio é o tratamento; levar ao ar livre e não deixar fazer esforço"
+              }
+            },
+            {
+              "item": "Condições para reentrada",
+              "expected": "SEN-CO-01 < 25 ppm por > 10 min E causa identificada E ventilação confirmada em operação",
+              "deviation": {
+                "condition": "Reentrada antes das condições",
+                "action": "PROIBIDO — CO pode ainda estar acima do TLV sem sintoma perceptível; confiar apenas no sensor"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA10-01 — CO acima do limite (≥ 50 ppm)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-CO-01 ≥ 50 ppm ou detector pessoal acionado",
+              "fill_trigger_description": "Registrar: CO máximo medido, hora, operadores evacuados, sintomas apresentados, causa identificada (forno a gás com queima incompleta? vedação do forno?), hora de reentrada autorizada"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar cronologia do evento CO: hora de detecção, evacuação, brigada, causa, reentrada, corrida afetada e status do forno"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "Resposta a derramamento de metal fundido",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Metal fundido fora do molde durante o vazamento — derramamento na bancada, no piso ou no equipamento"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 10,
+            "typical": 20,
+            "max": 45,
+            "alert_threshold": 50,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pela solidificação natural do metal derramado — NUNCA contato ou limpeza úmida antes (vapor explosivo). Coleta posterior com pinça para pesagem e VCQ."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Monitorar após derramamento. Metal fundido no piso pode entrar em contato com materiais orgânicos ou gerar fumos — acompanhar CO.",
+              "decision_threshold": "< 25 ppm: normal / ≥ 25 ppm: aumentar ventilação"
+            }
+          ],
+          "actions": [
+            {
+              "text": "AFASTAR imediatamente de qualquer metal fundido derramado — risco de respingo adicional",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NÃO tentar limpar metal fundido com material úmido ou pano — gera vapor explosivo"
+            },
+            {
+              "text": "Aguardar solidificação natural do metal derramado antes de qualquer contato",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após solidificação: coletar o metal solidificado com pinça para pesagem e registro na VCQ",
+              "duration": {
+                "typical": 4.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Metal derramado localizado e contido após solidificação",
+              "expected": "Todo o metal derramado identificado, coletado e pesado após solidificação",
+              "deviation": {
+                "condition": "Metal derramado não localizado ou não coletado",
+                "action": "Não encerrar a corrida sem localizar todo o metal derramado; material não contabilizado é irregularidade de custódia"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA10-05 — Perda de material durante a fusão (derramamento)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer metal fundido fora do molde",
+              "fill_trigger_description": "Registrar: corrida nº, volume estimado de perda, área de derramamento, causa (molde instável? cadinho inclinado?), metal recuperado após solidificação (g)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Encerramento do turno",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Encerramento das corridas, resfriamento do forno e limpeza",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Última corrida do turno concluída ou horário de encerramento atingido",
+            "elapsed_minutes": -30
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 24,
+            "basis": "estimativa_engenharia",
+            "notes": "Limpeza do cadinho ainda quente (escória sai mais fácil); temperatura final do forno registrada para o turno seguinte."
+          },
+          "sensors": [
+            {
+              "id": "SEN-FOR-01",
+              "role": "decision_reference",
+              "variable": "Temperatura do forno (°C)",
+              "use": "Monitorar resfriamento do forno após desligar o aquecimento. Registrar temperatura no encerramento para o próximo turno — define se o forno pode ser recarregado imediatamente ou precisa de tempo de resfriamento.",
+              "decision_threshold": "< 300 °C no encerramento: próximo turno pode carregar imediatamente / 300–700 °C: informar operador entrante — forno ainda quente, cadinho pode ser recarregado com cuidado / > 700 °C: forno ainda operacional — verificar se deve continuar"
+            },
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Registrar CO no encerramento. Deve estar < 25 ppm com forno desligado.",
+              "decision_threshold": "< 25 ppm com forno desligado: normal / > 25 ppm com forno desligado: investigar fonte (acúmulo? vedação da casa?)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar o forno após a última corrida",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Limpar o cadinho de escória enquanto ainda quente (mais fácil)",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que todas as barras de doré do turno estão no cofre com rastreabilidade completa",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar temperatura final do forno para o próximo turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todas as barras de doré do turno no cofre",
+              "expected": "Número de barras no cofre = número de corridas bem-sucedidas no turno (conferir na FP Seção D e Seção E)",
+              "deviation": {
+                "condition": "Discrepância entre corridas realizadas e barras no cofre",
+                "action": "Investigar imediatamente com encarregado; NÃO encerrar o turno sem reconciliação total"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Corridas realizadas no turno — total",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Número de corridas concluídas (com barra de doré produzida e armazenada)"
+            },
+            {
+              "section": "E",
+              "field": "Au estimado total do turno (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Σ Au estimado de todas as barras (peso × teor XRF Au) — dado de reconciliação com CA-09"
+            },
+            {
+              "section": "E",
+              "field": "Temperatura do forno no encerramento (°C)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar SEN-FOR-01 ao desligar o aquecimento — informação crítica para o próximo turno"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Limpeza da área e verificação final de segurança",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Corridas encerradas e barras no cofre (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 16,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Nenhum material metálico fora dos recipientes de custódia; CFTV do cofre em gravação contínua."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CO-01",
+              "role": "decision_reference",
+              "variable": "CO na casa de fusão (ppm)",
+              "use": "Confirmar < 25 ppm após forno desligado. Leitura acima de 25 ppm com forno desligado indica acúmulo de CO de outro processo ou problema de ventilação.",
+              "decision_threshold": "< 25 ppm: área segura / > 25 ppm com forno desligado: acionar manutenção para investigar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Limpar a bancada de vazamento: escória solidificada, respingos de metal",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que não há material metálico residual fora dos recipientes de custódia",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que a câmera de segurança está gravando o cofre (câmera de monitoramento contínuo)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Área de fusão sem material metálico residual",
+              "expected": "Sem fragmentos de doré ou escória com Au fora dos recipientes designados",
+              "deviation": {
+                "condition": "Fragmento de doré ou escória metálica identificado no piso ou bancada",
+                "action": "Coletar e pesar; registrar em FP Seção G; se escória com teor expressivo: re-fundir na próxima oportunidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Evento de CO, derramamento, teor XRF anômalo, discrepância de custódia ou qualquer ocorrência do turno",
+              "fill_trigger_description": "Registrar: ocorrência, cronologia, responsáveis, ação tomada, status final"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Ao encerrar o turno",
+            "elapsed_minutes": -15
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Reconciliação tripla: corridas na FP = barras no cofre; Σ Au estimado coerente com o precipitado recebido de CA-09."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: cada corrida com peso de barra assinado pelo encarregado?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Conferir: Σ Au estimado (Seção E) coerente com precipitado recebido de CA-09?",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar reconciliação: nº corridas na FP = nº barras no cofre",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Peso de cada barra com assinatura do encarregado na FP",
+              "expected": "100% das linhas de corrida na Seção D com peso assinado pelo encarregado",
+              "deviation": {
+                "condition": "Linha sem assinatura",
+                "action": "Obter assinatura do encarregado antes de encerrar o turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: eventos de CO, derramamentos, barras re-fundidas, anomalias de XRF, discrepâncias. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta na casa de fusão"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral: temperatura do forno no encerramento, CO no encerramento, barras no cofre (relação de barra nº e peso), precipitado remanescente para o próximo turno, VCQs abertas, estado do cadinho",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Operador entrante confirma custódia do cofre",
+              "expected": "Operador entrante verifica fisicamente a relação de barras no cofre vs. FP e assina confirmação",
+              "deviation": {
+                "condition": "Discrepância entre FP e barras físicas no cofre",
+                "action": "Investigar com encarregado antes de assinar; NÃO assinar passagem com discrepância de custódia sem resolução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa com pesos assinados pelo encarregado, reconciliação de barras confirmada, Seção G preenchida"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: barras no cofre vs. FP, temperatura do forno, CO atual, EPI disponível (face shield IR, luvas aluminizadas, detector CO)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

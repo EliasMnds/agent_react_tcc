@@ -1,0 +1,2098 @@
+{
+  "document": {
+    "code": "IT-CA03",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-03",
+    "step_name": "Britagem Secundária / Terciária",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito de britagem)",
+    "equipment": [
+      "Britador de cone (secundário + terciário)",
+      "Peneira vibratória",
+      "Correia de retorno (oversize)",
+      "Correia de produto"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA03_RT_FP_PDS.docx",
+      "FP": "DOC_CA03_RT_FP_PDS.docx",
+      "PDS": "DOC_CA03_RT_FP_PDS.docx"
+    },
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-03",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco em: operação de cone britador, circuito fechado com peneira, LO/TO, ruído (> 85 dB — prot. auricular obrigatório), risco de entupimento e liberação hidráulica",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Presença de todos os operadores",
+              "expected": "Todos presentes e confirmados",
+              "deviation": {
+                "condition": "Operador ausente",
+                "action": "Não iniciar operação sem substituto designado"
+              }
+            },
+            {
+              "item": "EPI completo para britagem",
+              "components": [
+                "Capacete",
+                "Óculos de proteção",
+                "Protetor auricular tipo concha (NR-15 — ruído > 85 dB)",
+                "Máscara PFF2 (poeira de sílica)",
+                "Botina com biqueira de aço",
+                "Luvas de raspa"
+              ],
+              "deviation": {
+                "condition": "Qualquer item faltando",
+                "action": "Operador não entra em operação"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 11 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Inspeção geral do cone, peneira e correias",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Inspeção de quatro equipamentos do circuito fechado + estoque de alimentação."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Inspecionar o cone britador externamente: proteções, grades, estado visual do manto e do côncavo",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar a peneira vibratória: telas (sem rasgos ou furos), molas de suspensão, estrutura",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar correia de retorno (oversize): centrada nos tambores, sem rasgos nem emendas soltas",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar correia de produto: estado geral, raspadores posicionados",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível de estoque de alimentação (produto de CA-02) disponível para o turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Telas da peneira vibratória",
+              "expected": "Sem rasgos, furos ou deformações; bordas bem fixadas nas calhas de suporte",
+              "deviation": {
+                "condition": "Tela rasgada, furada ou solta",
+                "action": "NÃO operar circuito; aplicar LO/TO; substituir tela antes do start-up; registrar em FP Seção G — tela danificada passa oversize direto para moagem sem britagem"
+              }
+            },
+            {
+              "item": "Manto e côncavo do cone",
+              "expected": "Desgaste uniforme visível; sem lascamento ou fratura visível no revestimento",
+              "deviation": {
+                "condition": "Lascamento, fratura ou desgaste assimétrico visível",
+                "action": "Acionar manutenção para avaliação antes do start-up; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Molas de suspensão da peneira",
+              "expected": "Molas íntegras, sem fratura ou compressão permanente evidente",
+              "deviation": {
+                "condition": "Mola fraturada ou permanentemente comprimida",
+                "action": "NÃO operar peneira; acionar manutenção; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Nível de estoque de alimentação (CA-02)",
+              "expected": "≥ 4 h de alimentação disponível no silo/stockpile entre CA-02 e CA-03",
+              "deviation": {
+                "condition": "Estoque < 4 h",
+                "action": "Comunicar encarregado e CA-02 antes do start-up; iniciar operação com taxa reduzida conforme instrução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — Cone britador inspecionado (manto e côncavo)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspeção visual do cone sem anomalias"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 2 dir. — Tela de classificação (peneira vibratória) inspecionada",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar telas sem rasgo ou dano"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Correia de retorno (oversize) inspecionada",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspecionar correia de retorno centrada e sem dano"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 6 esq. — Nível de ROM secundário (alimentação CA-03) verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar estoque de alimentação ≥ 4 h"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia identificada na inspeção geral",
+              "fill_trigger_description": "Registrar: componente com anomalia, localização, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Verificação do sistema de lubrificação do cone",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção geral concluída sem bloqueios",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo de lubrificação (°C)",
+              "use": "Ler temperatura do óleo com sistema em stand-by (britador parado). Temperatura ambiente esperada (40–55 °C quando o sistema já aqueceu levemente na parada). Temperatura acima de 65 °C antes do start-up indica calor residual de problema no turno anterior — investigar antes de ligar.",
+              "decision_threshold": "< 55 °C antes do start-up: normal / 55–65 °C: ligar sistema de resfriamento e aguardar / > 65 °C: acionar manutenção antes de ligar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar nível de óleo no reservatório do sistema de lubrificação do cone",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar pressão no manômetro do circuito de lubrificação com a bomba de pré-lubrificação ativa",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler temperatura do óleo no SEN-CON-02 antes de qualquer partida",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível de óleo no reservatório",
+              "expected": "Entre MIN e MAX do visor; óleo sem turbidez, escurecimento excessivo ou partículas metálicas visíveis",
+              "deviation": {
+                "condition": "Nível abaixo do MIN, óleo turvo ou com partículas metálicas",
+                "action": "NÃO ligar cone; acionar manutenção; registrar em FP Seção G — partículas metálicas indicam desgaste interno"
+              }
+            },
+            {
+              "item": "Pressão de lubrificação (bomba de pré-lubrificação)",
+              "expected": "Dentro da faixa especificada pelo fabricante antes do start-up (consultar manual)",
+              "deviation": {
+                "condition": "Pressão insuficiente ou zero com bomba ativa",
+                "action": "NÃO ligar cone; investigar: obstrução na linha, falha na bomba; acionar manutenção"
+              }
+            },
+            {
+              "item": "Temperatura do óleo SEN-CON-02 (pré-start-up)",
+              "expected": "< 55 °C — temperatura de stand-by normal",
+              "deviation": {
+                "condition": "SEN-CON-02 > 65 °C antes do start-up",
+                "action": "Investigar causa; ligar resfriador de óleo e aguardar retorno < 55 °C antes de ligar o cone; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 dir. — Sistema de lubrificação (nível e pressão de óleo)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando nível OK, pressão OK e SEN-CON-02 < 55 °C confirmados"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia no sistema de lubrificação",
+              "fill_trigger_description": "Registrar: parâmetro anômalo, valor, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Medição do CSS e verificação do sistema hidráulico de ajuste",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Sistema de lubrificação validado",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 25,
+            "typical": 35,
+            "max": 60,
+            "alert_threshold": 70,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado por LO/TO + medição com chumbo em 3 posições angulares. Mínimo = CSS no alvo (sem ajuste hidráulico); máximo = ajuste + repetição."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-03",
+              "role": "decision_reference",
+              "variable": "Pressão hidráulica CSS (bar)",
+              "use": "Verificar pressão do sistema hidráulico de ajuste de CSS antes de qualquer operação de ajuste. Pressão inadequada pode indicar vazamento no cilindro de ajuste ou falha na bomba hidráulica — não ajustar CSS com pressão fora da faixa.",
+              "decision_threshold": "Faixa operacional conforme manual do fabricante; pressão abaixo indica falha no circuito hidráulico"
+            }
+          ],
+          "actions": [
+            {
+              "text": "OBRIGATÓRIO: aplicar LO/TO no cone britador E no alimentador antes de qualquer acesso",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inserir 3 pedaços de chumbo em posições angulares distribuídas (0°, 120°, 240°) entre o manto e o côncavo",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Girar o manto lentamente (via sistema de giro lento ou manualmente com autorização de manutenção) para comprimir os chumbus",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Retirar e medir cada chumbo com paquímetro; calcular média das 3 medições = CSS real",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar pressão do SEN-CON-03 com sistema hidráulico de ajuste ativo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ajustar CSS via sistema hidráulico se fora do alvo; repetir medição pós-ajuste",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Retirar LO/TO após confirmar câmara fechada e limpa",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "LO/TO aplicado antes do acesso ao cone",
+              "expected": "Cadeado pessoal do operador no dispositivo de isolamento do cone E do alimentador",
+              "deviation": {
+                "condition": "LO/TO incompleto",
+                "action": "PARAR IMEDIATAMENTE — NÃO acessar o cone sem LO/TO; risco de acionamento acidental = morte"
+              }
+            },
+            {
+              "item": "CSS medido vs. CSS alvo",
+              "expected": "CSS medido dentro de ±5 mm do alvo definido pelo encarregado",
+              "deviation": {
+                "condition": "CSS fora de ±5 mm do alvo",
+                "action": "Ajustar via sistema hidráulico; repetir medição; registrar ajuste na FP Seção D"
+              }
+            },
+            {
+              "item": "Pressão hidráulica SEN-CON-03",
+              "expected": "Dentro da faixa operacional do fabricante durante o ajuste",
+              "deviation": {
+                "condition": "Pressão fora da faixa durante ajuste",
+                "action": "Interromper ajuste; acionar manutenção de hidráulica; registrar em FP Seção G — ajuste com pressão inadequada pode danificar o cilindro"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 dir. (segunda parte) — CSS medido com chumbo antes do início do turno",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após medição com chumbo e confirmação dentro do alvo"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 4 dir. — Sistema hidráulico de ajuste do CSS verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar pressão SEN-CON-03 dentro da faixa operacional"
+            },
+            {
+              "section": "D",
+              "field": "CSS (mm) — primeira entrada do log (início de turno)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar CSS médio medido com chumbo (média das 3 peças); indicar se foi ajustado e quantas vezes",
+              "note": "Campo manual: CSS é medido fisicamente com chumbo — SEN-CON-03 monitora pressão do circuito hidráulico mas não mede o CSS diretamente"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "CSS fora do alvo mesmo após ajuste hidráulico, ou SEN-CON-03 fora da faixa",
+              "fill_trigger_description": "Registrar: CSS medido, CSS alvo, nº de ajustes, pressão hidráulica, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Teste do metal detector e confirmação da instrução operacional",
+          "trigger": {
+            "type": "step_completion",
+            "description": "LO/TO retirado e câmara do cone liberada",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Testar metal detector da correia de alimentação com a peça padrão de calibração",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar travas e sensores de posição de todas as grades de proteção do cone e da peneira",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar sistema de aspersão de pó (bocais ativos, pressão ≥ 2 bar)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar com encarregado: taxa de alimentação alvo, CSS alvo e meta de produção do turno",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Metal detector — resposta ao padrão",
+              "expected": "Alarme dispara e correia para automaticamente",
+              "deviation": {
+                "condition": "Metal detector não dispara com peça padrão",
+                "action": "NÃO operar; acionar instrumentação; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Aspersão de pó",
+              "expected": "Todos os bocais ativos; pressão ≥ 2 bar",
+              "deviation": {
+                "condition": "Aspersão inativa ou pressão < 2 bar",
+                "action": "NÃO receber material; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 3 dir. — Metal detector na alimentação testado e ativo",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando metal detector testado e disparando corretamente"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 4 esq. — Sistema de aspersão de pó verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando bocais ativos e pressão ≥ 2 bar confirmados"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 6 dir. — Instrução de CSS alvo confirmada com encarregado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando taxa alvo, CSS alvo e meta de turno confirmados"
+            },
+            {
+              "section": "E",
+              "field": "Meta britagem secund. turno (t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar meta informada pelo encarregado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up do circuito fechado",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Sequência de partida — circuito fechado",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todas as verificações pré-turno concluídas (A.5 OK)",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui 2 min de circulação de pré-lube fixados pelo texto antes da sequência de partida dos 5 componentes."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo de lubrificação (°C)",
+              "use": "Verificar temperatura do óleo imediatamente antes de ligar o cone. O sistema de lubrificação deve estar circulando (bomba de pré-lubrificação ativa) por pelo menos 2 min antes da partida do cone.",
+              "decision_threshold": "40–55 °C com bomba ativa por ≥ 2 min: OK para ligar o cone"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar bomba de pré-lubrificação do cone; aguardar 2 min de circulação de óleo antes de prosseguir",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar SEN-CON-02 entre 40–55 °C e pressão de lubrificação estável",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar na seguinte sequência (aguardar funcionamento confirmado de cada componente antes do próximo):",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  1. Correia de descarga de produto final",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  2. Peneira vibratória",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  3. Correia de retorno (oversize da peneira para o cone)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  4. Correia de alimentação nova (fresh feed)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  5. Cone britador (iniciar em vazio)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Pré-lubrificação ativa por ≥ 2 min antes do cone",
+              "expected": "Bomba ativa, circulação confirmada, SEN-CON-02 entre 40–55 °C",
+              "deviation": {
+                "condition": "Cone ligado sem pré-lubrificação ativa",
+                "action": "Desligar cone imediatamente; aguardar 2 min de pré-lubrificação; religar"
+              }
+            },
+            {
+              "item": "Sequência de partida",
+              "expected": "Cada componente confirma funcionamento antes do próximo ser ligado",
+              "deviation": {
+                "condition": "Qualquer componente não liga ou gera alarme",
+                "action": "Parar sequência; investigar componente com falha; não ligar os seguintes; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Peneira vibratória na partida",
+              "expected": "Vibração uniforme, sem ruído de impacto, amplitude crescendo para o nominal",
+              "deviation": {
+                "condition": "Ruído de impacto ou vibração desequilibrada na peneira na partida",
+                "action": "Desligar peneira; inspecionar telas e molas de suspensão; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia durante a sequência de partida",
+              "fill_trigger_description": "Registrar: componente com problema, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Operação em vazio — verificação de 2 minutos",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Cone britador ligado (B.1 concluído)",
+            "elapsed_minutes": 2
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 5,
+            "alert_threshold": 8,
+            "basis": "estimativa_engenharia",
+            "notes": "Espera de 2 min em vazio fixada pelo texto."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Em vazio, potência deve corresponder apenas ao torque de inércia — tipicamente 5–15% do nominal. Valor acima de 20% em vazio indica material retido na câmara ou problema mecânico.",
+              "decision_threshold": "< 20% do nominal em vazio: normal / > 20%: material retido — parar e inspecionar com LO/TO"
+            },
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo (°C)",
+              "use": "Monitorar tendência durante os 2 min em vazio. Temperatura deve subir levemente (< 3 °C em 2 min). Subida rápida indica problema de circulação ou volume insuficiente de óleo.",
+              "decision_threshold": "Subida ≤ 3 °C em 2 min: normal / > 5 °C em 2 min: investigar lubrificação antes de alimentar"
+            },
+            {
+              "id": "SEN-PEN-01",
+              "role": "decision_reference",
+              "variable": "Vibração da peneira (mm)",
+              "use": "Verificar que a amplitude de vibração da peneira atingiu o nível nominal operacional nos 2 min em vazio. Amplitude abaixo do nominal = material não é peneirado corretamente.",
+              "decision_threshold": "Amplitude nominal ± 10%: OK / Abaixo de 80% do nominal: verificar contrapesos e molas"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Aguardar 2 minutos com todo o circuito funcionando em vazio",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar cone e peneira; verificar SEN-CON-01, SEN-CON-02 e SEN-PEN-01",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Ruído do cone em vazio",
+              "expected": "Uniforme, sem batimentos ou rangidos metálicos",
+              "deviation": {
+                "condition": "Ruído anormal no cone",
+                "action": "PARAR imediatamente; acionar manutenção; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-CON-01 potência em vazio",
+              "expected": "< 20% do nominal",
+              "deviation": {
+                "condition": "> 20% em vazio",
+                "action": "PARAR cone; verificar câmara com LO/TO; material retido da operação anterior"
+              }
+            },
+            {
+              "item": "SEN-PEN-01 amplitude da peneira",
+              "expected": "Amplitude nominal ± 10%",
+              "deviation": {
+                "condition": "Amplitude < 80% do nominal",
+                "action": "Verificar contrapesos e molas; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Leitura de qualquer sensor fora da faixa de vazio",
+              "fill_trigger_description": "Registrar: sensor, valor anômalo, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Início da alimentação e estabilização da carga circulante",
+          "trigger": {
+            "type": "step_completion",
+            "description": "2 minutos em vazio sem anomalias (B.2 OK)",
+            "prerequisite": "B.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 45,
+            "typical": 55,
+            "max": 90,
+            "alert_threshold": 105,
+            "basis": "estimativa_engenharia",
+            "notes": "Rampa textual 30%→100% (7 × 5 min = 35 min) + estabilização da carga circulante (~15 min): o circuito fechado entra em regime mais devagar que o aberto."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Regra de incremento: NÃO aumentar taxa se potência estiver acima de 85% do nominal. A carga circulante amplifica o efeito — um aumento de taxa nova de 10% pode gerar incremento de 20–30% na potência do cone quando o circuito está em regime.",
+              "decision_threshold": "< 85%: pode aumentar taxa / 85–95%: aguardar estabilização / > 95%: reduzir taxa — C.2"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Monitorar taxa de alimentação nova (fresh feed) durante a rampa. A carga circulante adiciona fluxo de retorno — o cone recebe (fresh feed + oversize retorno). O SEN-COR-01 mede apenas o fresh feed.",
+              "decision_threshold": "Acompanhar incrementos de 10% a cada 5 min até a taxa alvo"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Iniciar alimentação nova a 30% da taxa alvo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aumentar taxa em incrementos de 10% a cada 5 min, verificando SEN-CON-01 antes de cada incremento",
+              "duration": {
+                "typical": 35,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar estabilização da carga circulante: o circuito entra em regime quando a carga circulante para de crescer (tipicamente após 15–20 min na taxa alvo)",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular carga circulante estimada quando em regime estável: observar volume de retorno na correia de oversize vs. volume de fresh feed",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Potência (SEN-CON-01) a cada incremento",
+              "expected": "< 85% do nominal antes de cada novo aumento de taxa",
+              "deviation": {
+                "condition": "Potência 85–95% no momento do incremento",
+                "action": "Aguardar 5 min adicionais sem aumentar taxa"
+              }
+            },
+            {
+              "item": "Carga circulante estimada em regime",
+              "expected": "150–300% (circuito fechado normal)",
+              "deviation": {
+                "condition": "Carga circulante > 350% estimada visualmente (correia de retorno muito carregada para a taxa de fresh feed)",
+                "action": "Reduzir taxa de fresh feed em 15%; aguardar estabilização antes de tentar aumentar novamente; comunicar encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha completa do log (ao atingir regime estável)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher primeira linha ao atingir operação estável: Horário, Alimentação (t/h) fresh feed, Potência (kW) do SEN-CON-01, CSS atual (mm), P80 estimado (mm), Carga circulante (% estimada), Status: 'Partida OK'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário e monitoramento de parâmetros do circuito",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos de operação OU imediatamente após qualquer ajuste de CSS, mudança de taxa ou evento relevante",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após ajuste de CSS, mudança de taxa ou resolução de alarme"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 16,
+            "alert_threshold": 20,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui estimativa visual de carga circulante e de P80 do passante."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Ler valor atual e tendência. Potência crescente sem aumento de taxa de fresh feed indica CSS fechando por desgaste do manto — investigar. Registrar no log horário.",
+              "decision_threshold": "< 85%: normal / 85–95%: alerta, reduzir taxa / > 95%: PARAR alimentação — C.2"
+            },
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo (°C)",
+              "use": "Tendência crescente entre leituras horárias (> 2 °C/h sem mudança de carga) indica deterioração do sistema de resfriamento ou volume de óleo baixo. Agir antes de atingir o limiar crítico.",
+              "decision_threshold": "40–65 °C: normal / 65–70 °C: alerta — C.3 / > 70 °C: PARAR cone — C.3"
+            },
+            {
+              "id": "SEN-PEN-01",
+              "role": "decision_reference",
+              "variable": "Vibração da peneira (mm)",
+              "use": "Variação na amplitude de vibração pode indicar quebra de mola de suspensão (amplitude cai) ou tela parcialmente entupida (amplitude sobe e cai de forma irregular). Qualquer tendência fora do normal requer inspeção visual imediata.",
+              "decision_threshold": "Amplitude nominal ± 15%: normal / Desvio > 20%: inspecionar fisicamente antes da próxima leitura"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "auto_validated",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Sistema registra automaticamente a taxa média de fresh feed do período. Operador valida coerência com os ajustes do alimentador realizados na hora.",
+              "auto_fills_fp_field": "Seção D — Alimentação (t/h) do log horário"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-CON-01, SEN-CON-02 e SEN-PEN-01",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Validar valor do SEN-COR-01 no log",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Estimar carga circulante: observar visualmente o volume de retorno de oversize vs. fresh feed; registrar estimativa em %",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Estimar P80 do produto (passante da peneira): amostra visual na correia de produto ou peneiramento de campo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores na linha do log horário da FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "P80 do produto passante pela peneira",
+              "expected": "Dentro do alvo definido pelo encarregado — tipicamente 15–30 mm para alimentação da moagem",
+              "deviation": {
+                "condition": "P80 acima do alvo por 2 leituras consecutivas",
+                "action": "Verificar condição das telas (C.4) antes de ajustar o CSS — tela rasgada passa oversize e simula P80 grosso; se telas OK: ajustar CSS em -5 mm"
+              }
+            },
+            {
+              "item": "Carga circulante estimada",
+              "expected": "150–300%",
+              "deviation": {
+                "condition": "Carga circulante estimada > 350% (correia de retorno muito mais carregada que fresh feed)",
+                "action": "Reduzir taxa de fresh feed em 15%; verificar se CSS está muito aberto (produz muito oversize); comunicar encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata da leitura"
+            },
+            {
+              "section": "D",
+              "field": "Alimentação (t/h)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Validar valor do SEN-COR-01; confirmar coerência com ajuste do alimentador",
+              "note": "Sistema preenche automaticamente a partir do SEN-COR-01; operador confirma"
+            },
+            {
+              "section": "D",
+              "field": "Potência (kW)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual lido do SEN-CON-01"
+            },
+            {
+              "section": "D",
+              "field": "CSS (mm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar CSS atual: valor de A.4 se sem ajuste, ou valor pós-ajuste mais recente"
+            },
+            {
+              "section": "D",
+              "field": "P80 produto (mm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar estimativa por amostra visual ou peneiramento de campo",
+              "note": "Campo manual: não há sensor inline de P80 na saída do britador secundário"
+            },
+            {
+              "section": "D",
+              "field": "Carga circulante (%)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar estimativa visual: (volume retorno / volume fresh feed) × 100, ou medir com belt scales nos dois fluxos se disponíveis",
+              "note": "Campo manual: a carga circulante exige belt scale na correia de retorno; se não instalado, registrar estimativa visual com nota 'EST'"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste, alarme ou observação relevante no período",
+              "fill_trigger_description": "Descrever: ajuste realizado, alarme ocorrido, anomalia identificada"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Resposta a alarme de sobrecarga de potência",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-CON-01",
+            "threshold": "Potência ≥ 90% do nominal por > 5 minutos consecutivos",
+            "description": "Alerta emitido pelo SCADA/CLP a partir do SEN-CON-01"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 4,
+            "typical": 8,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "A inércia da carga circulante retarda a resposta do cone à redução de fresh feed; mínimo = resposta imediata como em circuito aberto. Nota informativa sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "trigger",
+              "variable": "Potência do cone (kW)",
+              "use": "Neste passo o SEN-CON-01 É o gatilho — o sistema emitiu o alerta.",
+              "alert_threshold": "≥ 90% do nominal por > 5 min consecutivos"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Reduzir taxa de fresh feed em 15% imediatamente via ajuste do alimentador",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 3 minutos e verificar se potência retornou abaixo de 85%",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Nota: no circuito fechado, a redução de fresh feed demora mais para afetar a potência do cone porque o oversize em circulação ainda alimenta o cone — aguardar até 5 min antes de nova redução"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Potência após redução de 15% de fresh feed",
+              "ranges": [
+                {
+                  "condition": "Potência retornou < 85% em 5 min",
+                  "classification": "Controlado",
+                  "action": "Manter taxa reduzida por 15 min; tentar recuperar gradualmente (5% a cada 10 min); registrar em log horário"
+                },
+                {
+                  "condition": "Potência ainda 85–95% após redução de 30% de fresh feed",
+                  "classification": "Alerta",
+                  "action": "Comunicar encarregado; verificar se CSS está fechando por desgaste (CSS real menor que o nominal); abrir VCQ-CA03-01"
+                },
+                {
+                  "condition": "Potência ≥ 95% ou não melhora com redução de taxa",
+                  "classification": "Crítico",
+                  "action": "PARAR alimentação; aguardar cone estabilizar; acionar encarregado + manutenção; abrir VCQ-CA03-01"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: horário do alarme SEN-CON-01, valor de potência, % redução de fresh feed, status após redução"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA03-01 — Sobrecarga (potência ≥ 95% nominal)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Potência ≥ 95% ou situação não controlada com redução de taxa",
+              "fill_trigger_description": "Registrar: potência máxima atingida, taxa de fresh feed na época, CSS medido recente, ações tomadas, status"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Resposta a alarme de temperatura do óleo",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-CON-02",
+            "threshold": "Temperatura do óleo ≥ 65 °C",
+            "description": "Alerta emitido pelo SCADA/CLP a partir do SEN-CON-02"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-02",
+              "role": "trigger",
+              "variable": "Temperatura do óleo de lubrificação (°C)",
+              "use": "Neste passo o SEN-CON-02 É o gatilho. O sistema emitiu o alerta.",
+              "alert_threshold": "≥ 65 °C (alerta) / ≥ 70 °C (crítico — parar cone)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar imediatamente: o resfriador de óleo está ativo e com fluxo de água/ar adequado?",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível de óleo no reservatório — nível baixo reduz capacidade de dissipação de calor",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Reduzir taxa de fresh feed em 10% para diminuir a geração de calor no cone",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Temperatura do óleo SEN-CON-02 após ações",
+              "ranges": [
+                {
+                  "condition": "65–70 °C e temperatura estabilizando ou caindo",
+                  "classification": "Alerta Controlado",
+                  "action": "Manter taxa reduzida; verificar resfriador; monitorar a cada 15 min; registrar no log horário"
+                },
+                {
+                  "condition": "65–70 °C e temperatura subindo continuamente",
+                  "classification": "Alerta Progressivo",
+                  "action": "Preparar para parada programada; comunicar encarregado; abrir VCQ-CA03-03"
+                },
+                {
+                  "condition": "≥ 70 °C em qualquer leitura",
+                  "classification": "Crítico",
+                  "action": "PARAR cone imediatamente; NÃO religar sem autorização de manutenção; abrir VCQ-CA03-03"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: horário do alarme SEN-CON-02, valor de temperatura, tendência (subindo/estabilizando), ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA03-03 — Temperatura de óleo do cone ≥ 70 °C",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Temperatura ≥ 70 °C ou situação progressiva não controlada",
+              "fill_trigger_description": "Registrar: temperatura máxima atingida, hora, causa identificada, cone parado (sim/não), responsável acionado"
+            }
+          ]
+        },
+        {
+          "id": "C.4",
+          "name": "Verificação periódica das telas da peneira",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 4 horas de operação OU quando SEN-PEN-01 mostrar desvio de amplitude > 20% do nominal OU quando P80 do produto se elevar acima do alvo sem mudança de CSS",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 240,
+                "description": "Inspeção periódica a cada 4 h"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-PEN-01",
+                "threshold": "Desvio de amplitude > 20% do nominal"
+              },
+              {
+                "type": "visual_observation",
+                "description": "P80 elevado sem causa de CSS"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 30,
+            "alert_threshold": 35,
+            "occurrence": "por inspeção de telas",
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui redução/parada da alimentação e LO/TO da peneira antes do contato com as telas."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PEN-01",
+              "role": "decision_reference",
+              "variable": "Vibração da peneira (mm)",
+              "use": "Comparar amplitude atual com o valor nominal. Se a inspeção visual das telas identificar tela rasgada, a amplitude pode ter mudado por desequilíbrio de carga — o SEN-PEN-01 pode ter dado o sinal antes da inspeção visual.",
+              "decision_threshold": "Amplitude nominal ± 15%: normal / Desvio > 20%: inspecionar telas fisicamente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "REDUZIR taxa de fresh feed para mínimo operacional ou PARAR alimentação antes de inspecionar",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aplicar LO/TO na peneira antes de qualquer contato físico com as telas",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar visualmente todas as telas: verificar rasgos, furos, bordas soltas, acúmulo de material entravado",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Condição das telas da peneira",
+              "ranges": [
+                {
+                  "condition": "Telas íntegras — sem rasgo, furo ou borda solta",
+                  "classification": "Normal",
+                  "action": "Retirar LO/TO e retomar operação na taxa anterior; registrar inspeção em FP Seção D Obs."
+                },
+                {
+                  "condition": "Tela com rasgo pequeno (< 10% da área) ou borda iniciando descolamento",
+                  "classification": "Atenção",
+                  "action": "Registrar em FP Seção G; programar substituição para a próxima parada planejada; monitorar P80 com maior frequência"
+                },
+                {
+                  "condition": "Tela com rasgo grande (> 10% da área) ou tela solta",
+                  "classification": "Crítico",
+                  "action": "PARAR circuito; aplicar LO/TO; substituir tela antes de retomar; abrir VCQ-CA03-04 — tela rasgada passa oversize direto para moagem comprometendo P80"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora da inspeção",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: horário da inspeção, condição das telas (OK / atenção / substituída), gatilho da inspeção (periódica / SEN-PEN-01 / P80 elevado)"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA03-04 — Peneira vibratória danificada (tela rompida)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Tela com rasgo > 10% ou tela solta identificada",
+              "fill_trigger_description": "Registrar: tela afetada (identificar posição na peneira), tamanho estimado do rasgo, hora, circuito parado (sim/não), tela substituída (sim/não)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Gestão de entupimento do cone",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "Detecção e parada por entupimento do cone",
+          "trigger": {
+            "type": "compound",
+            "description": "Alarme do metal detector NA correia de alimentação OU queda súbita de SEN-CON-01 para zero com alimentação ativa (cone travado) OU ausência de descarga visível na saída do cone com fresh feed ativo",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Metal detector",
+                "threshold": "Alarme de objeto metálico"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CON-01",
+                "threshold": "Queda súbita para < 5% do nominal com alimentação ativa (cone travado)"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Ausência de descarga visível na saída do cone com fresh feed ativo"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 6,
+            "alert_threshold": 8,
+            "basis": "estimativa_engenharia",
+            "notes": "Instrução de segurança (não religar entupido) sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Diferença entre entupimento e sobrecarga: sobrecarga = potência ALTA / entupimento = potência cai subitamente para quase zero (cone parou de girar). Confirmar qual condição está ocorrendo antes de agir.",
+              "decision_threshold": "Potência > 90%: sobrecarga — C.2 / Potência < 5% com alimentação ativa: cone travado / entupido — D.2"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PARAR fresh feed imediatamente",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "PARAR correia de retorno de oversize",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter peneira e correia de descarga girando para esvaziar o que já está no circuito",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar se o sistema hidráulico de liberação de tramp (tramp release) já tentou abrir automaticamente o CSS",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NÃO tentar religar o cone com a câmara entupida — risco de dano ao manto e ao cilindro hidráulico"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tipo de evento identificado pelo SEN-CON-01",
+              "ranges": [
+                {
+                  "condition": "Potência caiu para < 5% com fresh feed ativo",
+                  "classification": "Entupimento",
+                  "action": "Confirmar entupimento visualmente (ausência de descarga); prosseguir para D.2"
+                },
+                {
+                  "condition": "O sistema hidráulico de tramp release abriu o CSS e o cone voltou a girar",
+                  "classification": "Tramp release efetivo",
+                  "action": "Aguardar CSS retornar ao valor original; monitorar SEN-CON-01 por 5 min; retomar alimentação gradualmente se estável; registrar em FP Seção G"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA03-02 — Entupimento do cone britador",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Entupimento confirmado — cone não gira com alimentação parada",
+              "fill_trigger_description": "Registrar: horário, valor do SEN-CON-01 no momento, se tramp release foi acionado, ação imediata tomada"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: tipo de evento (entupimento / tramp release efetivo), hora, duração da parada (início), referência à VCQ aberta"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "LO/TO e limpeza do cone entupido",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Entupimento confirmado e circuito parcialmente esvaziado (D.1 concluído)",
+            "prerequisite": "D.1"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 35,
+            "typical": 60,
+            "max": 240,
+            "alert_threshold": 240,
+            "basis": "estimativa_engenharia",
+            "notes": "Típico = liberação hidráulica funciona e material sai com garra/manual. Desmontagem parcial pela manutenção excede o máximo — tratar como parada maior."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Aguardar peneira e correia de descarga esvaziarem o material remanescente; então desligar toda a sequência",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aplicar LO/TO no cone, no alimentador e nas correias de retorno e descarga",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar manutenção; acionar supervisor",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Tentar liberação hidráulica manual (se disponível no painel local) para abrir o CSS antes do acesso físico",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se liberação hidráulica funcionar e câmara abrir: remover material com garra hidráulica ou manualmente com ferramental longo — NUNCA inserir mãos",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se liberação hidráulica não funcionar: manutenção especializada necessária para desmontagem parcial"
+            }
+          ],
+          "checks": [
+            {
+              "item": "LO/TO aplicado em todos os componentes do circuito",
+              "expected": "Cadeado do operador E do responsável de manutenção — mínimo 2 cadeados",
+              "deviation": {
+                "condition": "LO/TO incompleto",
+                "action": "NÃO acessar o cone; risco de acionamento acidental pelo sistema hidráulico automático = risco de vida"
+              }
+            },
+            {
+              "item": "Câmara do cone após limpeza",
+              "expected": "Câmara visualmente livre; manto e côncavo sem dano visível por tramp",
+              "deviation": {
+                "condition": "Manto ou côncavo com lascamento ou deformação visível",
+                "action": "Registrar dano; acionar manutenção para avaliação; NÃO religar sem inspeção de manutenção"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora do LO/TO, responsáveis envolvidos, método de limpeza (hidráulico / manual), material retirado (descrição do objeto se houver tramp), hora de conclusão, estado do manto e côncavo"
+            }
+          ]
+        },
+        {
+          "id": "D.3",
+          "name": "Retomada após entupimento",
+          "trigger": {
+            "type": "step_completion",
+            "description": "LO/TO retirado, câmara limpa e liberada por manutenção e encarregado",
+            "prerequisite": "D.2"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 55,
+            "typical": 72,
+            "max": 115,
+            "alert_threshold": 130,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pela reexecução da Sequência B, incluindo reestabilização da carga circulante."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Verificar potência em vazio nos primeiros 2 min após retomada — igual ao B.2. Qualquer potência > 20% em vazio indica problema não resolvido.",
+              "decision_threshold": "< 20% em vazio: retomada normal / > 20% em vazio: parar e inspecionar novamente"
+            },
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo (°C)",
+              "use": "Após parada forçada, verificar se temperatura do óleo retornou a nível operacional antes de carregar o cone.",
+              "decision_threshold": "< 55 °C: OK para retomada / 55–65 °C: aguardar resfriamento"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Executar sequência de partida igual à Sequência B (B.1 → B.2 → B.3)",
+              "duration": {
+                "typical": 70,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Documentar hora de retomada e hora de retorno à taxa alvo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Partida em vazio após entupimento",
+              "expected": "Mesmos critérios de B.2: potência < 20%, vibração peneira normal, ruído uniforme",
+              "deviation": {
+                "condition": "Parâmetro fora da faixa de vazio na retomada",
+                "action": "PARAR novamente; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha do horário de retomada",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora de retomada da alimentação, taxa de início da rampa, referência ao evento (VCQ nº)"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Atualizar estimativa após o evento: ((h planejadas − h paradas) / h planejadas) × 100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Esvaziamento do circuito fechado",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado ou horário planejado de parada"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 16,
+            "max": 30,
+            "alert_threshold": 35,
+            "basis": "estimativa_engenharia",
+            "notes": "Circuito fechado esvazia mais devagar: o retorno de oversize precisa zerar (visual) além da taxa zero no sensor."
+          },
+          "sensors": [
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Confirmar que fresh feed caiu para zero após parar o alimentador. Após isso, monitorar até o circuito se esvaziar: a correia de retorno de oversize ficará ativa por alguns minutos enquanto o material em circuito é processado.",
+              "decision_threshold": "= 0 t/h fresh feed: alimentador parado / Aguardar correia de retorno reduzir visualmente antes de parar o cone"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Parar o alimentador de fresh feed",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter todo o circuito girando (cone, correia de retorno, peneira, correia de descarga) até o circuito se esvaziar",
+              "duration": {
+                "typical": 14,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "O circuito está vazio quando: correia de retorno de oversize para de transportar material (visual) E SEN-COR-01 = 0 por ≥ 60 s",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de circuito vazio",
+              "expected": "SEN-COR-01 = 0 por ≥ 60 s E correia de retorno visivelmente sem material",
+              "deviation": {
+                "condition": "Desligar cone antes do circuito esvaziar",
+                "action": "NÃO desligar — material no circuito fecha o cone e obriga LO/TO para limpar; aguardar esvaziamento completo"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar 'Shut-down iniciado — fresh feed parado' com horário"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Desligamento em sequência",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Circuito esvaziado confirmado (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 15,
+            "alert_threshold": 18,
+            "basis": "estimativa_engenharia",
+            "notes": "Confirmar potência do cone < 15% antes de desligá-lo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-01",
+              "role": "decision_reference",
+              "variable": "Potência do cone (kW)",
+              "use": "Confirmar potência caiu para nível de vazio (< 15% nominal) antes de desligar o cone — confirma câmara vazia.",
+              "decision_threshold": "< 15% do nominal: câmara vazia confirmada — pode desligar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar na sequência inversa à partida (B.1):",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  1. Alimentador (já parado desde E.1)",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  2. Correia de alimentação nova",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  3. Correia de retorno (oversize)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  4. Cone britador — confirmar SEN-CON-01 < 15% antes de desligar",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  5. Peneira vibratória",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  6. Correia de descarga de produto final",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Sequência de desligamento",
+              "expected": "Cada componente confirmado parado antes do desligamento do seguinte",
+              "deviation": {
+                "condition": "Peneira desligada antes do cone — material pode entupir a passagem",
+                "action": "Religar peneira até cone parar completamente; repetir desligamento em sequência correta"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Horas efetivas de operação (h)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora de início do B.3 − hora de E.1 − total de horas de paradas não programadas do turno"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "((h planejadas − h paradas não programadas) / h planejadas) × 100"
+            }
+          ]
+        },
+        {
+          "id": "E.3",
+          "name": "Inspeção pós-turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os equipamentos parados (E.2 concluído)",
+            "prerequisite": "E.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 24,
+            "basis": "estimativa_engenharia",
+            "notes": "Inspeção de telas exige LO/TO da peneira."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CON-02",
+              "role": "decision_reference",
+              "variable": "Temperatura do óleo (°C)",
+              "use": "Registrar temperatura final do óleo para o próximo turno. Temperatura acima de 60 °C no encerramento indica que o sistema de resfriamento está dimensionado no limite — informar explicitamente ao operador entrante.",
+              "decision_threshold": "< 55 °C: normal / 55–65 °C: informar ao operador entrante como condição de atenção"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar visualmente manto e côncavo do cone: estimar % de desgaste",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar telas da peneira após o turno (com LO/TO aplicado)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar correias de retorno e de descarga: emendas, desgaste de borda",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler temperatura final do SEN-CON-02 para registro na passagem de turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Desgaste do manto e do côncavo",
+              "expected": "Espessura residual estimada > 20% — perfil de britagem ainda definido",
+              "deviation": {
+                "condition": "Desgaste > 80% estimado (perfil muito reduzido)",
+                "action": "Registrar em FP Seção G; programar troca para o próximo turno com manutenção — CSS se fechará automaticamente e causará sobrecarga"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "CSS registrado início/fim turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: CSS medido em A.4 (início) e estimativa do CSS atual no fim (se houve ajuste hidráulico durante o turno, registrar último valor ajustado)"
+            },
+            {
+              "section": "E",
+              "field": "Desgaste manto/côncavo (mm)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar estimativa visual do % de desgaste do manto e do côncavo; indicar se há programação de troca"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Desgaste > 80%, tela com atenção, temperatura óleo > 55 °C no encerramento",
+              "fill_trigger_description": "Registrar: componente, condição específica, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-COR-01",
+              "role": "auto_validated",
+              "variable": "Taxa de alimentação acumulada (t total de fresh feed no turno)",
+              "use": "Valor acumulado do turno para calcular o total britado. O sistema acumula; operador valida coerência com o log da Seção D.",
+              "auto_fills_fp_field": "Seção E — Britado no turno (t) — base no fresh feed acumulado"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas do log horário preenchidas?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com totais do turno",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar status de todas as VCQs abertas",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Completude do log horário (Seção D)",
+              "expected": "Uma linha para cada hora de operação; linhas de eventos registradas no horário do evento",
+              "deviation": {
+                "condition": "Hora de operação sem registro",
+                "action": "Reconstruir a partir do SCADA; indicar em Seção G que foi reconstrução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Britado no turno (t)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Validar valor acumulado do SEN-COR-01; comparar com soma da coluna 'Alimentação' do log Seção D",
+              "note": "Refere-se ao fresh feed acumulado — o total de produto depende do P80 alvo; registrar ambos se disponíveis"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Valor calculado em E.2 — confirmar e registrar definitivamente"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: entupimentos, alarmes, trocas de tela, ajustes de CSS, condições de desgaste. Se sem ocorrências: registrar 'Turno sem ocorrências'",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-03"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral cobrindo: CSS atual (mm) e data da última medição com chumbo, temperatura do óleo no encerramento (SEN-CON-02), estado das telas da peneira (última inspeção e condição), desgaste do manto e côncavo, anomalias e VCQs abertas, próxima manutenção preventiva, ocorrências do turno",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante",
+              "expected": "Confirma verbalmente: CSS atual, estado das telas, temperatura do óleo no encerramento e anomalias abertas",
+              "deviation": {
+                "condition": "Operador entrante com dúvida não esclarecida",
+                "action": "Esclarecer antes de assinar — a assinatura é confirmação de entendimento e transferência de responsabilidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa, Seção G preenchida, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: CSS atual, estado das telas, temperatura do óleo, anomalias abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

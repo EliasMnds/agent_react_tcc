@@ -1,0 +1,1588 @@
+{
+  "document": {
+    "code": "IT-CA06",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-06",
+    "step_name": "Concentração Gravimétrica (Knelson / Falcon)",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito gravimétrico)",
+    "equipment": [
+      "Concentrador centrífugo (Knelson / Falcon / Mozley)",
+      "Balança calibrada de concentrado",
+      "XRF portátil (análise rápida de Au)",
+      "Receptáculo de concentrado (recipiente identificado e fechado)"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA06_RT_FP_PDS.docx",
+      "FP": "DOC_CA06_RT_FP_PDS.docx",
+      "PDS": "DOC_CA06_RT_FP_PDS.docx"
+    },
+    "process_note": "CA-06 opera em CICLOS DISCRETOS — não é operação contínua. Cada ciclo envolve: concentração (alimentação ativa) → descarga (coleta do concentrado) → reinício. O registro na FP Seção D é por ciclo, não por hora. O concentrado produzido é material de alto valor — protocolos de segurança patrimonial são obrigatórios em cada descarga.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-06",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco em: alta rotação do concentrador (risco de desbalanceamento), protocolo obrigatório de segurança na descarga do concentrado, controle de acesso durante a coleta",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para concentrador centrífugo",
+              "components": [
+                "Capacete",
+                "Óculos de proteção",
+                "Protetor auricular (motor de alta velocidade)",
+                "Máscara PFF2",
+                "Botina com biqueira de aço"
+              ],
+              "deviation": {
+                "condition": "Qualquer item faltando",
+                "action": "Operador não entra na área do concentrador sem EPI completo"
+              }
+            },
+            {
+              "item": "Presença de todos os operadores",
+              "expected": "Todos presentes",
+              "deviation": {
+                "condition": "Operador ausente",
+                "action": "Não iniciar operação sem substituto designado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 9 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Inspeção do concentrador — tigela, raspadores e selos",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 14,
+            "alert_threshold": 17,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Inspecionar a tigela (bowl): estado interno do revestimento, presença de material sinterizado do turno anterior",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar os raspadores (se modelo com raspagem automática): posição correta, sem desgaste excessivo ou deformação",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar os selos do eixo: sem vazamento de polpa ou água ao redor do eixo de rotação",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar se o receptáculo de coleta de concentrado está posicionado, limpo e identificado",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tigela interna do concentrador",
+              "expected": "Sem acúmulo de material sinterizado (gold soldering — ouro cimentado que não descarregou no turno anterior); revestimento sem trinca",
+              "deviation": {
+                "condition": "Material sinterizado na tigela",
+                "action": "Aplicar LO/TO; realizar lavagem da tigela com água antes da partida; material sinterizado pode indicar problema de fluidização no turno anterior; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Selos do eixo de rotação",
+              "expected": "Sem gotejamento de polpa ou água ao redor do eixo",
+              "deviation": {
+                "condition": "Vazamento de polpa ou água no eixo",
+                "action": "NÃO ligar concentrador; acionar manutenção para substituição dos selos; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Receptáculo de concentrado",
+              "expected": "Limpo, identificado com etiqueta (turno + data + nº do ciclo inicial) e posicionado corretamente abaixo da saída de descarga",
+              "deviation": {
+                "condition": "Receptáculo ausente, sujo com concentrado de turno anterior ou sem identificação",
+                "action": "NÃO iniciar ciclo sem receptáculo limpo e identificado — concentrado misturado com o de outro turno compromete rastreabilidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — Knelson/Falcon inspecionado (tigela, raspadores, selos)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspeção completa sem anomalias que bloqueiem a partida"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Material sinterizado, vazamento de selos ou receptáculo com problema",
+              "fill_trigger_description": "Registrar: anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Verificação da água de fluidização",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção do concentrador concluída",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 1,
+            "typical": 2,
+            "max": 5,
+            "alert_threshold": 8,
+            "basis": "estimativa_engenharia",
+            "notes": "Teste de 30 s da válvula de fluidização + leitura de pressão local."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-02",
+              "role": "decision_reference",
+              "variable": "Fluxo de água de fluidização (L/min)",
+              "use": "Abrir manualmente a válvula de fluidização sem ligar o concentrador e verificar o SEN-GRV-02. O fluxo deve atingir a faixa operacional (tipicamente 8–20 L/min, conforme especificação do modelo) em menos de 10 s após a abertura da válvula. Fluxo insuficiente = recuperação de ouro comprometida desde o início do ciclo.",
+              "decision_threshold": "8–20 L/min (conforme modelo) ao abrir a válvula: sistema OK / < 5 L/min: pressão insuficiente na linha — NÃO operar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Abrir a válvula de fluidização por 30 s e ler o SEN-GRV-02",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar também a pressão na linha de água de fluidização (manômetro local)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Fluxo de água de fluidização (SEN-GRV-02)",
+              "expected": "8–20 L/min (ou faixa especificada pelo fabricante para o modelo instalado)",
+              "deviation": {
+                "condition": "Fluxo < 5 L/min ou ausente",
+                "action": "NÃO operar concentrador; verificar pressão na linha de água, válvulas de isolamento e possível entupimento de filtro; acionar manutenção se pressão adequada mas fluxo insuficiente; registrar em FP Seção G e abrir VCQ-CA06-01"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 dir. — Água de fluidização: pressão e fluxo verificados",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando SEN-GRV-02 dentro da faixa operacional confirmado"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA06-01 — Fluxo de água de fluidização abaixo do mínimo",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Fluxo < 5 L/min ou ausente na verificação pré-turno",
+              "fill_trigger_description": "Registrar: fluxo medido, pressão na linha, causa identificada, ação tomada"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Fluxo fora da faixa ou pressão insuficiente",
+              "fill_trigger_description": "Registrar: valor do SEN-GRV-02, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Calibração do XRF portátil e confirmação da instrução operacional",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Água de fluidização validada",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 14,
+            "alert_threshold": 17,
+            "basis": "estimativa_engenharia",
+            "notes": "Leitura do padrão certificado de Au deve fechar em ±10% — fora disso o XRF não opera no turno."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Ligar o XRF portátil e verificar certificado de calibração: data ≤ 30 dias",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Executar leitura do padrão de referência certificado (Au): resultado deve estar dentro de ±10% do valor certificado",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar com encarregado: frequência de ciclos (a cada N horas ou após X toneladas), velocidade alvo da tigela, fluxo alvo de fluidização",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "XRF portátil — leitura do padrão de referência Au",
+              "expected": "Leitura dentro de ±10% do valor certificado do padrão",
+              "deviation": {
+                "condition": "Desvio > 10% no padrão",
+                "action": "NÃO usar o XRF para análise de concentrado; acionar instrumentação para calibração; registrar em FP Seção G — análise de concentrado com XRF fora de calibração é dado inválido"
+              }
+            },
+            {
+              "item": "Instrução operacional do turno confirmada",
+              "expected": "Frequência de ciclos, velocidade alvo (RPM) e fluxo de fluidização alvo (L/min) confirmados pelo encarregado",
+              "deviation": {
+                "condition": "Instrução não confirmada",
+                "action": "Aguardar confirmação do encarregado antes de iniciar o primeiro ciclo"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 5 esq. — XRF portátil calibrado para análise rápida do concentrado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando XRF calibrado e padrão de referência dentro de ±10%"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 6 esq. — Instrução de frequência de ciclos confirmada com encarregado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando frequência de ciclos, velocidade e fluidização alvo confirmados"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Início do ciclo de concentração",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Ativação da água de fluidização e partida da rotação",
+          "trigger": {
+            "type": "compound",
+            "description": "Início do primeiro ciclo do turno (após A.4 OK) OU reinício após descarga do ciclo anterior (D.4 concluído)",
+            "sub_triggers": [
+              {
+                "type": "step_completion",
+                "description": "Verificações pré-turno concluídas",
+                "prerequisite": "A.4"
+              },
+              {
+                "type": "step_completion",
+                "description": "Ciclo anterior descarregado e tigela lavada",
+                "prerequisite": "D.4"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 3,
+            "typical": 4,
+            "max": 8,
+            "alert_threshold": 10,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Intertravamento textual: rotação SOMENTE após fluxo de fluidização confirmado."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-02",
+              "role": "decision_reference",
+              "variable": "Fluxo de água de fluidização (L/min)",
+              "use": "CRÍTICO: a água de fluidização DEVE estar ativa e dentro da faixa ANTES de ligar a rotação e ANTES de abrir a alimentação. A sequência obrigatória é: água → rotação → alimentação. Invertê-la causa compactação do leito e perda de ouro.",
+              "decision_threshold": "Fluxo na faixa alvo confirmado → OK para ligar rotação / Fluxo < mínimo → NÃO ligar rotação"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Abrir a válvula de fluidização — confirmar SEN-GRV-02 na faixa alvo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "SOMENTE após confirmar fluxo: ligar o motor de rotação",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar a rotação atingir a velocidade nominal (SEN-GRV-01 estabilizar na faixa alvo)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Sequência obrigatória: água ANTES da rotação",
+              "expected": "SEN-GRV-02 na faixa alvo ANTES de acionar o motor",
+              "deviation": {
+                "condition": "Motor acionado sem fluxo de água confirmado",
+                "action": "DESLIGAR motor imediatamente; abrir fluidização; aguardar fluxo estabilizar; religar motor — leito compactado sem água perde ouro irreversivelmente no primeiro ciclo"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Sequência invertida (motor antes da água) ou fluxo insuficiente na partida",
+              "fill_trigger_description": "Registrar: hora, sequência executada, ação corretiva tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Verificação em vazio e abertura da alimentação",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Motor de rotação ativo e SEN-GRV-01 estabilizado na velocidade nominal (B.1 concluído)",
+            "elapsed_minutes": 1
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 6,
+            "alert_threshold": 8,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Verificação de 1 min em vazio fixada pelo texto antes de abrir a alimentação."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-01",
+              "role": "decision_reference",
+              "variable": "Velocidade da tigela (RPM)",
+              "use": "Verificar que a velocidade atingiu e estabilizou na faixa nominal antes de abrir a alimentação. Velocidade instável ou abaixo do nominal indica problema no motor ou transmissão — investigar antes de alimentar.",
+              "decision_threshold": "Nominal ± 5%: OK para abrir alimentação / Desvio > 10% ou instabilidade: investigar motor/transmissão antes de alimentar"
+            },
+            {
+              "id": "SEN-GRV-03",
+              "role": "decision_reference",
+              "variable": "Vibração do concentrador (mm/s)",
+              "use": "Verificar vibração em vazio por 1 min. Vibração em vazio deve ser baixa (< 3 mm/s). Vibração alta em vazio indica desbalanceamento da tigela ou problema de rolamento — NÃO alimentar.",
+              "decision_threshold": "< 3 mm/s em vazio: normal / 3–6 mm/s: verificar fixações / > 6 mm/s: PARAR — D.2"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Aguardar 1 minuto com o concentrador em vazio observando SEN-GRV-01 e SEN-GRV-03",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que não há ruído anormal (ranger, vibração audível, impacto)",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar que o overflow de CA-05 está disponível e dentro do P80 especificado",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Abrir a alimentação para o concentrador",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-GRV-01 e SEN-GRV-03 em vazio (1 min)",
+              "expected": "RPM nominal ± 5% e vibração < 3 mm/s por 1 min consecutivo",
+              "deviation": {
+                "condition": "Qualquer parâmetro fora da faixa em vazio",
+                "action": "PARAR motor; investigar antes de alimentar; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Disponibilidade do overflow de CA-05",
+              "expected": "Fluxo de alimentação disponível e confirmado com operador de CA-05",
+              "deviation": {
+                "condition": "CA-05 sem fluxo disponível",
+                "action": "Aguardar CA-05; não operar concentrador sem alimentação — operação em vazio por > 15 min pode superaquecer o motor"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 10 esq. — Fluxo de alimentação do overflow de CA-05 verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando CA-05 confirmou fluxo disponível para CA-06"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Monitoramento do ciclo em andamento",
+          "trigger": {
+            "type": "periodic_interval",
+            "description": "A cada 30 minutos durante o ciclo de concentração OU imediatamente quando SEN-GRV-02 ou SEN-GRV-03 emitir alarme",
+            "interval_minutes": 30,
+            "note": "O ciclo de concentração dura tipicamente 1–4 horas conforme instrução do encarregado. O monitoramento a cada 30 min é mais frequente que o log horário dos passos anteriores porque a água de fluidização é o parâmetro crítico e pode variar sem alarme imediato."
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 6,
+            "alert_threshold": 8,
+            "occurrence": "por ronda de monitoramento do ciclo",
+            "basis": "estimativa_engenharia",
+            "notes": "Frequência definida pelo gatilho periódico durante o ciclo em andamento."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-01",
+              "role": "decision_reference",
+              "variable": "Velocidade da tigela (RPM)",
+              "use": "Verificar que a velocidade está mantida dentro da faixa nominal. Queda de velocidade pode indicar sobrecarga do motor ou problema de transmissão. Velocidade acima do nominal pode indicar falha no controle de velocidade.",
+              "decision_threshold": "Nominal ± 5%: normal / Desvio > 10% persistente: comunicar manutenção"
+            },
+            {
+              "id": "SEN-GRV-02",
+              "role": "decision_reference",
+              "variable": "Fluxo de água de fluidização (L/min)",
+              "use": "Verificar ATIVAMENTE a cada 30 min — não apenas quando houver alarme. Queda gradual de fluxo (entupimento do filtro da linha) pode não disparar alarme antes de cair abaixo do crítico. Tendência de queda é o sinal precoce mais importante.",
+              "decision_threshold": "Faixa alvo: normal / Queda > 20% do alvo sem alarme ainda: ajustar pressão ou verificar filtro imediatamente"
+            },
+            {
+              "id": "SEN-GRV-03",
+              "role": "decision_reference",
+              "variable": "Vibração do concentrador (mm/s)",
+              "use": "Monitorar tendência. A vibração aumenta gradualmente à medida que o leito de concentrado cresce na tigela. Aumento súbito indica problema mecânico; aumento gradual é normal dentro dos limites.",
+              "decision_threshold": "< 3 mm/s: normal / 3–6 mm/s: atenção — verificar se é leito saturando ou problema mecânico / > 8 mm/s: PARAR — D.2"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-GRV-01, SEN-GRV-02 e SEN-GRV-03",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar visualmente que a alimentação está chegando ao concentrador (fluxo visível na calha de entrada)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que o overflow do concentrador (rejeito) está escoando normalmente para CA-07/CA-08",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todos os três sensores na faixa normal",
+              "expected": "SEN-GRV-01 nominal ± 5%, SEN-GRV-02 na faixa alvo, SEN-GRV-03 < 6 mm/s",
+              "deviation": {
+                "condition": "Qualquer sensor fora da faixa",
+                "action": "Ver sequência C (eventos) conforme o sensor afetado"
+              }
+            },
+            {
+              "item": "Verificação do horário de encerramento do ciclo",
+              "expected": "Confirmar se o ciclo deve ser encerrado nesta verificação ou se continua (baseado na instrução de frequência recebida em A.4)",
+              "deviation": {
+                "condition": "Horário de descarga atingido",
+                "action": "Prosseguir para Sequência D (descarga)"
+              }
+            }
+          ],
+          "fp_fields": []
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Gestão de eventos durante o ciclo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Resposta a queda de fluxo de fluidização",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-GRV-02",
+            "threshold": "Fluxo < mínimo especificado (tipicamente < 5 L/min) por > 30 s consecutivos",
+            "description": "Alerta emitido pelo sistema a partir do SEN-GRV-02 OU detecção proativa na verificação de 30 min de B.3"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 4,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia",
+            "notes": "Janela textual de 2 min para restaurar o fluxo; não restaurado → descarga de emergência (D.1). Material na tigela permanece parcialmente recuperável com rotação mantida."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-02",
+              "role": "trigger",
+              "variable": "Fluxo de água de fluidização (L/min)",
+              "use": "Neste passo o SEN-GRV-02 É o gatilho. O leito está compactando sem água adequada — cada segundo de operação sem fluidização perde ouro para o rejeito.",
+              "alert_threshold": "< 5 L/min por > 30 s"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PARAR alimentação de polpa imediatamente",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter rotação e fluidização abertas — o material retido na tigela ainda pode ser parcialmente recuperado se o fluxo voltar",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar: válvula de fluidização (posição), filtro da linha (entupimento), pressão de água na rede",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se fluxo restaurado em < 2 min: retomar alimentação com cautela; registrar a interrupção",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se fluxo NÃO restaurado em 2 min: PARAR rotação e executar descarga de emergência (D.1)"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Restauração do fluxo SEN-GRV-02",
+              "ranges": [
+                {
+                  "condition": "Fluxo retornou à faixa alvo em < 2 min",
+                  "classification": "Controlado",
+                  "action": "Retomar alimentação; registrar interrupção em FP Seção G com duração e fluxo mínimo atingido"
+                },
+                {
+                  "condition": "Fluxo não restaurado em > 2 min",
+                  "classification": "Crítico",
+                  "action": "PARAR rotação; executar descarga de emergência (D.1) para coletar o que ficou na tigela; acionar manutenção da linha de água; abrir VCQ-CA06-01"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA06-01 — Fluxo de água de fluidização abaixo do mínimo",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Fluxo < 5 L/min por > 2 min durante ciclo",
+              "fill_trigger_description": "Registrar: hora, duração, fluxo mínimo atingido (SEN-GRV-02), ciclo interrompido (sim/não), concentrado parcial coletado"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer interrupção de fluidização mesmo recuperada em < 2 min",
+              "fill_trigger_description": "Registrar: hora, duração, SEN-GRV-02 mínimo, ação tomada, ciclo continuado ou encerrado"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Resposta a alarme de vibração excessiva",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-GRV-03",
+            "threshold": "Vibração ≥ 8 mm/s",
+            "description": "Alerta emitido pelo sistema a partir do SEN-GRV-03"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 8,
+            "typical": 15,
+            "max": 40,
+            "alert_threshold": 45,
+            "basis": "estimativa_engenharia",
+            "notes": "Desaceleração gradual obrigatória (nunca parada abrupta com tigela carregada); inspeção física após parada completa."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-03",
+              "role": "trigger",
+              "variable": "Vibração do concentrador (mm/s)",
+              "use": "Neste passo o SEN-GRV-03 É o gatilho. Vibração acima de 8 mm/s em concentrador de alta rotação = risco de colapso estrutural ou dano irreversível ao rolamento.",
+              "alert_threshold": "≥ 8 mm/s"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PARAR alimentação imediatamente",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Reduzir velocidade da tigela gradualmente (se variador de frequência disponível) — NÃO parar abruptamente em alta velocidade",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após parada completa: inspecionar fisicamente a tigela e o sistema de fixação",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Identificar causa: material estranho na tigela? rolamento com folga? fixação do chassi solta?",
+              "duration": {
+                "typical": 3.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-GRV-03 após parada",
+              "ranges": [
+                {
+                  "condition": "Vibração retornou a 0 com equipamento parado — causa identificada e corrigida",
+                  "classification": "Controlado",
+                  "action": "Religar em vazio por 2 min; verificar SEN-GRV-03 < 3 mm/s em vazio antes de alimentar; registrar em FP Seção G; abrir VCQ-CA06-02"
+                },
+                {
+                  "condition": "Causa não identificada ou correção não possível no turno",
+                  "classification": "Crítico",
+                  "action": "NÃO religar; acionar manutenção; abrir VCQ-CA06-02; comunicar encarregado"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA06-02 — Vibração excessiva ou desbalanceamento da tigela",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-GRV-03 ≥ 8 mm/s",
+              "fill_trigger_description": "Registrar: hora, valor de SEN-GRV-03, causa identificada, ação tomada, concentrador reiniciado (sim/não)"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Vibração ≥ 8 mm/s",
+              "fill_trigger_description": "Registrar: hora, valor de vibração, causa encontrada, duração da parada, reinício (sim/não)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Descarga e rastreabilidade do concentrado",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "Parada da alimentação e preparação da descarga",
+          "trigger": {
+            "type": "compound",
+            "description": "Horário ou tonelagem de ciclo atingidos (conforme instrução de A.4) OU descarga de emergência por falha de fluidização (C.1 não resolvida)",
+            "sub_triggers": [
+              {
+                "type": "elapsed_time",
+                "description": "Duração do ciclo atingida conforme instrução do encarregado"
+              },
+              {
+                "type": "step_completion",
+                "description": "Descarga de emergência por falha de fluidização não resolvida — C.1"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 3,
+            "typical": 4,
+            "max": 8,
+            "alert_threshold": 10,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Drenagem de 60 s fixada pelo texto; presença do encarregado e CFTV ativa são pré-condições de custódia."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "PARAR alimentação de polpa — fechar a válvula de entrada",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 60 s com rotação e fluidização mantidas — permite que o material residual na calha de entrada seja processado antes da descarga",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar o encarregado — presença OBRIGATÓRIA durante toda a descarga e pesagem",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar que a câmara de segurança (CFTV) está ativa e gravando na área de descarga",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Encarregado presente antes do início da descarga",
+              "expected": "Encarregado fisicamente na área de descarga antes de abrir qualquer válvula de descarga",
+              "deviation": {
+                "condition": "Encarregado não chegou após chamado",
+                "action": "NÃO iniciar descarga sem encarregado — material de alto valor; aguardar; registrar hora de chamado em FP Seção G"
+              }
+            },
+            {
+              "item": "Câmera de segurança ativa na área de descarga",
+              "expected": "Imagem visível no monitor da área; gravação ativa (confirmar com CCO ou verificar luz de gravação)",
+              "deviation": {
+                "condition": "Câmera offline ou sem gravação",
+                "action": "Reportar ao CCO antes da descarga; só prosseguir com autorização do encarregado e supervisor — descarga sem câmera é irregular"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Descarga de emergência (fluidização falhou) ou câmera offline",
+              "fill_trigger_description": "Registrar: tipo de descarga (programada/emergência), hora de acionamento do encarregado, status da câmera"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "Desaceleração e descarga da tigela",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Alimentação parada por 60 s, encarregado presente e câmera ativa (D.1 OK)",
+            "prerequisite": "D.1"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 25,
+            "alert_threshold": 30,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Típico = ciclo de descarga automática (Knelson); descarga manual com raspagem (Falcon) tende ao máximo. Caminhos por modelo são alternativos."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-01",
+              "role": "decision_reference",
+              "variable": "Velocidade da tigela (RPM)",
+              "use": "Monitorar a desaceleração da tigela até zero antes de abrir para acesso. Alguns modelos descarregam automaticamente em alta rotação (Knelson); outros precisam parar antes (Falcon). Seguir o procedimento do fabricante para o modelo instalado.",
+              "decision_threshold": "Confirmar velocidade = 0 RPM antes de qualquer acesso físico à tigela em modelos que exigem parada completa"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Seguir o procedimento de descarga específico do modelo (automática ou manual):"
+            },
+            {
+              "text": "Para Knelson: acionar ciclo de descarga automática (a tigela desacelera, água de descarga flui, concentrado é arrastado para o receptáculo)",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para Falcon: desacelerar e parar a tigela; abrir a tampa de acesso; raspar manualmente o concentrado para o receptáculo"
+            },
+            {
+              "text": "Manter fluidização ativa durante a descarga para facilitar a remoção do concentrado da tigela",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Concentrado coletado integralmente no receptáculo",
+              "expected": "Nenhum material caindo fora do receptáculo; todo o concentrado da descarga contido",
+              "deviation": {
+                "condition": "Derramamento de concentrado para fora do receptáculo",
+                "action": "PARAR a descarga; coletar todo o material derramado antes de prosseguir; registrar em FP Seção G e abrir VCQ-CA06-04 — material perdido fora do receptáculo deve ser rastreado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA06-04 — Perda de concentrado (derramamento durante descarga)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer concentrado que caiu fora do receptáculo durante a descarga",
+              "fill_trigger_description": "Registrar: ciclo nº, volume estimado de perda, área de derramamento, material recuperado (sim/parcial/não), ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "D.3",
+          "name": "Pesagem, análise XRF e registro do concentrado",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Descarga da tigela concluída e concentrado integralmente no receptáculo (D.2 OK)",
+            "prerequisite": "D.2"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Pesagem com encarregado presente + XRF em 3–5 pontos com média."
+          },
+          "sensors": [
+            {
+              "id": "SEN-GRV-04",
+              "role": "decision_reference",
+              "variable": "Peso do concentrado por ciclo (kg)",
+              "use": "O SEN-GRV-04 fornece o peso da balança calibrada. O operador lê o valor no display e transcreve na FP. Esta é uma leitura manual por ciclo — não automática. O valor de peso registrado tem implicação de cadeia de custódia.",
+              "decision_threshold": "Peso muito abaixo do histórico para o mesmo ciclo: possível falha de fluidização ou ciclo curto / Peso muito acima: possível material estéril contaminando o concentrado"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Pesar o receptáculo de concentrado em balança calibrada — encarregado presente",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular peso líquido do concentrado: peso bruto (concentrado + receptáculo) − tara do receptáculo vazio",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Coletar subamostra do concentrado para análise XRF (3–5 pontos diferentes no receptáculo para amostra representativa)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Executar leitura XRF em cada ponto e calcular a média — registrar o teor médio estimado de Au (g/t)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Peso do concentrado vs. histórico do turno",
+              "expected": "Dentro da variação histórica para ciclos de mesma duração (± 30% do peso médio dos ciclos anteriores do turno)",
+              "deviation": {
+                "condition": "Peso < 50% do histórico para mesma duração de ciclo",
+                "action": "Investigar: fluidização foi adequada? ciclo foi interrompido? Registrar observação na FP Seção D e comunicar encarregado"
+              }
+            },
+            {
+              "item": "Teor XRF do concentrado vs. esperado",
+              "expected": "Dentro da faixa histórica para o tipo de minério (verificar referência do encarregado)",
+              "deviation": {
+                "condition": "Teor XRF < 50% do esperado histórico sem causa operacional identificada",
+                "action": "Registrar e acionar encarregado; verificar: P80 do overflow de CA-05 está correto? concentrador está operando na velocidade certa? Abrir VCQ-CA06-03"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclo nº",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar número sequencial do ciclo no turno (ex.: 1, 2, 3...)"
+            },
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora de início da descarga"
+            },
+            {
+              "section": "D",
+              "field": "Equip.",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Identificar o concentrador (ex.: Knelson-01 ou Falcon-A) se houver mais de uma unidade"
+            },
+            {
+              "section": "D",
+              "field": "Vel. tigela (RPM)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar velocidade média durante o ciclo (lida do SEN-GRV-01 na última verificação de B.3)"
+            },
+            {
+              "section": "D",
+              "field": "Água fluido. (L/min)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar fluxo médio durante o ciclo (lido do SEN-GRV-02 na última verificação de B.3)"
+            },
+            {
+              "section": "D",
+              "field": "Peso conc. (kg)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar peso líquido lido da balança calibrada com encarregado presente — SEN-GRV-04 como referência, valor transcrito manualmente para cadeia de custódia",
+              "note": "Campo manual mesmo com SEN-GRV-04 disponível: a pesagem tem implicação de cadeia de custódia e exige presença e assinatura do encarregado"
+            },
+            {
+              "section": "D",
+              "field": "Teor XRF (Au g/t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar média de 3–5 leituras do XRF portátil; indicar número de pontos amostrados"
+            },
+            {
+              "section": "D",
+              "field": "Obs.",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Peso fora do histórico, teor XRF baixo, interrupção de ciclo ou qualquer evento relevante",
+              "fill_trigger_description": "Descrever: tipo de observação, causa identificada, ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA06-03 — Teor do concentrado abaixo do esperado",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Teor XRF < 50% do esperado histórico",
+              "fill_trigger_description": "Registrar: ciclo nº, peso do concentrado, teor XRF medido, teor histórico esperado, causa investigada"
+            }
+          ]
+        },
+        {
+          "id": "D.4",
+          "name": "Acondicionamento do concentrado, lavagem da tigela e reinício",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Pesagem e análise XRF concluídas e registradas na FP (D.3 OK)",
+            "prerequisite": "D.3"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "occurrence": "por ciclo de concentração",
+            "basis": "estimativa_engenharia",
+            "notes": "Lavagem de 30 s da tigela fixada pelo texto; fecha a cadeia de custódia do ciclo e arma o próximo."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Fechar o receptáculo de concentrado: tampar, identificar com etiqueta (turno, data, ciclo nº, peso, teor XRF) e mover para o local de armazenamento seguro (cofre ou área de acesso restrito) — encarregado assina etiqueta",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Lavar a tigela com água limpa por 30 s para remover residuos antes do próximo ciclo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que o receptáculo do próximo ciclo está limpo, pesado (tara registrada) e posicionado",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar com encarregado: há outro ciclo no turno? ou é o último ciclo antes do shut-down?",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Receptáculo de concentrado lacrado e identificado antes de mover para armazenamento",
+              "expected": "Etiqueta com todos os campos: turno, data, ciclo nº, peso, teor XRF, assinatura do operador e do encarregado",
+              "deviation": {
+                "condition": "Receptáculo movido sem etiqueta completa ou sem assinatura do encarregado",
+                "action": "PARAR movimentação; completar etiqueta e obter assinatura antes de mover — material sem rastreabilidade completa é irregularidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ciclos realizados no turno — atualização",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Atualizar contagem após cada ciclo concluído"
+            },
+            {
+              "section": "E",
+              "field": "Peso total de concentrado (kg) — atualização",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Somar o peso do ciclo concluído ao acumulado do turno"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Receptáculo com irregularidade na etiqueta ou armazenamento, lavagem de tigela com anomalia",
+              "fill_trigger_description": "Registrar: tipo de irregularidade, ação corretiva tomada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Encerramento do turno e shut-down",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Descarga final do turno e parada do concentrador",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado ou horário de encerramento do turno — executar descarga final independentemente do horário do ciclo"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 25,
+            "typical": 36,
+            "max": 60,
+            "alert_threshold": 70,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pela execução do protocolo completo de descarga (D.1→D.4) para o ciclo parcial de encerramento."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Executar descarga programada mesmo que o ciclo não tenha atingido a duração normal — registrar como 'ciclo parcial' na FP",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Seguir protocolo completo de descarga (D.1 → D.2 → D.3 → D.4) para o ciclo parcial",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após coleta do concentrado final: PARAR alimentação → PARAR rotação → FECHAR fluidização nessa sequência",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar hora de encerramento do último ciclo e peso total de concentrado do turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todo o concentrado do turno acondicionado e armazenado com rastreabilidade",
+              "expected": "Todos os receptáculos de concentrado do turno identificados, lacrados e no armazenamento seguro",
+              "deviation": {
+                "condition": "Qualquer receptáculo ainda fora do armazenamento seguro",
+                "action": "Guardar imediatamente antes de liberar a área; NÃO deixar concentrado sem custódia ao final do turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ciclos realizados no turno — total definitivo",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar total de ciclos do turno incluindo o ciclo parcial final"
+            },
+            {
+              "section": "E",
+              "field": "Peso total de concentrado (kg) — total definitivo",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Somar todos os ciclos do turno — este valor vai para a reconciliação de ouro"
+            },
+            {
+              "section": "E",
+              "field": "Teor médio do concentrado (Au g/t) — turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Média ponderada dos teores XRF de todos os ciclos do turno: (Σ peso_ciclo × teor_ciclo) / peso_total"
+            },
+            {
+              "section": "E",
+              "field": "Estimativa Au rec. gravimétrico (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Peso total concentrado (kg) × teor médio XRF (g/t) ÷ 1000 = Au estimado recuperado no turno (g)"
+            },
+            {
+              "section": "E",
+              "field": "Concentrado encaminhado para CA-10",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: Sim (transferência ao cofre/CA-10 realizada) / Aguardando (concentrado em armazenamento seguro para turno seguinte)"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Inspeção pós-turno do concentrador",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Concentrador parado e todo o concentrado acondicionado (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 16,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Inspecionar a tigela após lavagem final: sem material retido, revestimento integro",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar raspadores (se aplicável): desgaste, posição",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar selos: sem vazamento após o turno de operação",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar quaisquer observações relevantes para o próximo turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tigela limpa e revestimento sem dano novo",
+              "expected": "Sem material sinterizado, sem nova trinca no revestimento identificada no turno",
+              "deviation": {
+                "condition": "Revestimento com nova trinca ou material sinterizado após lavagem",
+                "action": "Registrar em FP Seção G; acionar manutenção para avaliação antes do próximo turno; NÃO ocultar dano identificado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia identificada na inspeção pós-turno",
+              "fill_trigger_description": "Registrar: componente, tipo de dano ou observação, hora, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui conferência física: nº de receptáculos acondicionados = nº de ciclos registrados."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas de ciclo preenchidas com todos os campos? peso e teor XRF em cada linha?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Conferir: número de receptáculos de concentrado acondicionados = número de ciclos na Seção D?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com totais e estimativa de Au recuperado",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar VCQs abertas",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Reconciliação: nº de ciclos na FP vs. nº de receptáculos acondicionados",
+              "expected": "Nº de linhas da Seção D (com peso preenchido) = nº de receptáculos no armazenamento seguro",
+              "deviation": {
+                "condition": "Discrepância entre FP e receptáculos físicos",
+                "action": "Investigar imediatamente antes da passagem de turno; acionar encarregado; NÃO concluir passagem sem reconciliação"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Rejeito encaminhado para (CA-07/CA-08)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar para qual circuito o overflow (rejeito) do concentrador foi direcionado durante o turno"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: interrupções de fluidização, vibração, teor baixo, irregularidades na descarga. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-06"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral cobrindo: nº de ciclos realizados e peso total de concentrado do turno, estimativa de Au recuperado, localização e status dos receptáculos (no cofre ou aguardando transferência para CA-10), estado do concentrador (tigela, selos, fluidização), anomalias e VCQs abertas",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante",
+              "expected": "Confirma: localização física dos receptáculos de concentrado, estado da água de fluidização, anomalias abertas",
+              "deviation": {
+                "condition": "Dúvida sobre localização ou custódia do concentrado",
+                "action": "Esclarecer e verificar fisicamente antes de assinar — concentrado sem custódia confirmada é irregularidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa, reconciliação nº de ciclos vs. receptáculos confirmada, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: localização dos receptáculos de concentrado, estado do concentrador, anomalias abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

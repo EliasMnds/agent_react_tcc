@@ -1,0 +1,2093 @@
+{
+  "document": {
+    "code": "IT-CA04",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-04",
+    "step_name": "Moagem (Moinho SAG / Bolas)",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito de moagem)",
+    "equipment": [
+      "Moinho SAG ou Rod Mill + Ball Mill",
+      "Sistema de lubrificação de mancais (jacking oil + lube principal)",
+      "Bomba de descarga do moinho",
+      "Correia de alimentação",
+      "Medidores de fluxo de água de adição"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA04_RT_FP_PDS.docx",
+      "FP": "DOC_CA04_RT_FP_PDS.docx",
+      "PDS": "DOC_CA04_RT_FP_PDS.docx"
+    },
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-04",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco em: operação de moinho (ruído > 100 dB — maior que britagem), LO/TO em moinho, jacking oil obrigatório na partida, risco de polpa quente na bomba de descarga",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para operação de moinho",
+              "components": [
+                "Capacete",
+                "Óculos de proteção",
+                "Protetor auricular tipo CONCHA (NR-15 — ruído típico 100–115 dB em moinho SAG)",
+                "Máscara PFF2",
+                "Botina com biqueira de aço",
+                "Luvas de raspa"
+              ],
+              "deviation": {
+                "condition": "Protetor auricular tipo plug (moldado simples) sem concha dupla",
+                "action": "Não autorizado para operação próxima ao moinho — ruído > 100 dB exige atenuação mínima NRRsf ≥ 25 dB; operador troca o EPI antes de entrar na área"
+              }
+            },
+            {
+              "item": "Presença de todos os operadores",
+              "expected": "Todos presentes",
+              "deviation": {
+                "condition": "Operador ausente",
+                "action": "Não iniciar operação sem substituto designado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 9 — EPI completo (prot. auricular obrigatório > 100 dB)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS com EPI completo confirmado para todos"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Inspeção geral do moinho e equipamentos auxiliares",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Inspecionar externamente o corpo do moinho: tampas, selagens, parafusos de revestimento visíveis acessíveis",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar correia de alimentação do moinho: centrada, sem emendas soltas, calha de descarga posicionada",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar bomba de descarga do moinho: sem vazamentos visíveis, tubulações sem obstrução",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar área ao redor do moinho: livre de objetos, ferramentas ou pessoas não autorizadas",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Selagem dos mancais de escora (trunnion seals)",
+              "expected": "Sem vazamento de óleo ou polpa nas selagens dos mancais de entrada e saída",
+              "deviation": {
+                "condition": "Vazamento de óleo ou polpa nas selagens",
+                "action": "Comunicar manutenção; avaliar gravidade antes do start-up; registrar em FP Seção G — vazamento de polpa contamina o óleo de lubrificação"
+              }
+            },
+            {
+              "item": "Correia de alimentação",
+              "expected": "Centrada nos tambores, sem emendas soltas, raspadores e calhas de descarga posicionados",
+              "deviation": {
+                "condition": "Desalinhamento ou emenda comprometida",
+                "action": "Acionar manutenção antes do start-up; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Bomba de descarga",
+              "expected": "Sem vazamentos, tubulação de sucção livre, acoplamento protegido",
+              "deviation": {
+                "condition": "Vazamento ou obstrução visível",
+                "action": "Acionar manutenção; NÃO operar moinho sem bomba de descarga funcional — risco de alagamento da câmara"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 5 esq. — Correia de alimentação do moinho inspecionada",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspeção da correia sem anomalias"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 6 esq. — Bomba de descarga do moinho inspecionada",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar bomba sem vazamentos e tubulação livre"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia identificada na inspeção geral",
+              "fill_trigger_description": "Registrar: componente, anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Verificação do sistema de lubrificação de mancais",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção geral concluída",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 15,
+            "alert_threshold": 18,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui 3 min de circulação da pré-lube fixados pelo texto antes das leituras."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-02",
+              "role": "decision_reference",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Com a bomba de pré-lubrificação (lube principal) ativa, verificar pressão no manômetro e no display do SCADA. A pressão deve estar dentro da faixa da curva do fabricante para o modo estático (moinho parado). Pressão insuficiente com bomba ativa indica falha na linha ou nível de óleo baixo.",
+              "decision_threshold": "Curva do fabricante (modo estático): pressão adequada → OK para prosseguir / Pressão insuficiente com bomba ativa → NÃO partir"
+            },
+            {
+              "id": "SEN-MOI-03",
+              "role": "decision_reference",
+              "variable": "Temperatura dos mancais (°C)",
+              "use": "Ler temperatura dos mancais principais com o moinho parado. Temperatura ambiente esperada (< 35 °C). Temperatura acima de 40 °C com moinho parado indica calor residual excessivo do turno anterior — verificar sistema de resfriamento antes de partir.",
+              "decision_threshold": "< 35 °C com moinho parado: normal / 35–45 °C: ligar resfriamento e aguardar < 35 °C / > 45 °C: acionar manutenção antes de partir"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar bomba de pré-lubrificação (lube principal); aguardar 3 minutos de circulação antes de ler",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível de óleo no reservatório do sistema de lubrificação",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler SEN-MOI-02 e SEN-MOI-03 com circulação ativa",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar sistema de selagem (sealing water): pressão e fluxo adequados para proteger os mancais da polpa",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível de óleo no reservatório de lubrificação",
+              "expected": "Entre MIN e MAX do visor; óleo sem turbidez, escurecimento ou emulsificação (polpa misturada ao óleo = cor leitosa)",
+              "deviation": {
+                "condition": "Óleo emulsificado (aparência leitosa) ou com partículas de polpa",
+                "action": "NÃO partir; acionar manutenção — polpa contaminou o óleo; troca de óleo necessária antes do start-up; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Pressão SEN-MOI-02 com lube ativo (modo estático)",
+              "expected": "Dentro da faixa da curva do fabricante para moinho parado",
+              "deviation": {
+                "condition": "Pressão insuficiente com bomba ativa",
+                "action": "NÃO partir; verificar nível de óleo, obstrução na linha e estado da bomba; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Temperatura mancais SEN-MOI-03 (pré-start-up)",
+              "expected": "< 35 °C",
+              "deviation": {
+                "condition": "> 45 °C com moinho parado",
+                "action": "Acionar manutenção; verificar sistema de resfriamento; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 dir. — Sistema de lubrificação dos mancais verificado (pressão e temperatura)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando SEN-MOI-02 dentro da faixa estática, SEN-MOI-03 < 35 °C e nível de óleo OK"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 4 esq. — Sistema de selagem do mancal verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando pressão e fluxo de sealing water dentro da especificação"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Óleo emulsificado, pressão insuficiente ou temperatura > 45 °C",
+              "fill_trigger_description": "Registrar: parâmetro anômalo, valor medido, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Verificação do nível de carga de bolas",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Sistema de lubrificação validado",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 4,
+            "typical": 7,
+            "max": 12,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia",
+            "notes": "Acionamento de manutenção para adição de bolas (carga < 28%) é caminho condicional sem duração própria — a adição em si é o passo D.2."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Consultar registro do último ensaio de carga (medição do nível de bolas realizada pela manutenção)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Consultar o registro de adições de bolas do turno anterior na FP Seção E e calcular consumo estimado desde o último ensaio",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular carga estimada atual: carga do último ensaio (%) − consumo estimado desde então",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se carga estimada abaixo de 28%: acionar manutenção para adição de bolas antes do start-up (procedimento D.2)"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível estimado de carga de bolas / hastes",
+              "ranges": [
+                {
+                  "condition": "Carga estimada ≥ 30% do volume do moinho",
+                  "classification": "Normal",
+                  "action": "Registrar estimativa em FP Seção E e prosseguir"
+                },
+                {
+                  "condition": "Carga estimada 25–30%",
+                  "classification": "Atenção",
+                  "action": "Programar adição de bolas durante o turno (D.2); registrar em FP Seção E — carga baixa eleva consumo energético e reduz P80 alcançável"
+                },
+                {
+                  "condition": "Carga estimada < 25%",
+                  "classification": "Crítico",
+                  "action": "Acionar manutenção para adição ANTES do start-up; NÃO operar com carga < 25% — risco de sub-moagem grave e dano por impacto direto no revestimento; abrir FP VCQ-CA04-05"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — Nível de carga de bolas verificado (último ensaio de carga)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar estimativa de carga atual ≥ 25%"
+            },
+            {
+              "section": "E",
+              "field": "Carga de bolas adicionada (t) — leitura inicial de turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: carga estimada atual (%), data do último ensaio, consumo estimado desde o ensaio"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA04-05 — Nível de carga de bolas abaixo do mínimo operacional",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Carga estimada < 25% no início do turno",
+              "fill_trigger_description": "Registrar: carga estimada (%), data do último ensaio, ação tomada (adição de bolas / aguardando manutenção)"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Verificação dos medidores de água e bomba de descarga",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Nível de carga de bolas verificado",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 14,
+            "alert_threshold": 17,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui teste de 30 s da bomba de descarga sem polpa e verificação do densímetro com água limpa."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Verificar medidores de fluxo de água de adição: zerar e testar com uma abertura manual da válvula",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar bomba de descarga do moinho: acionar manualmente por 30 s sem carga (polpa) e confirmar sem ruído anormal",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar densímetro de descarga: realizar leitura de verificação com água limpa (deve ler 1,0 g/cm³ ou 0% sólidos)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Medidor de fluxo de água de adição",
+              "expected": "Leitura de zero sem fluxo; responde imediatamente à abertura manual da válvula",
+              "deviation": {
+                "condition": "Medidor preso em zero ou não responde à abertura da válvula",
+                "action": "Acionar instrumentação; NÃO operar moinho sem medidor de água funcional — controle de densidade fica sem referência; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Densímetro de descarga (verificação com água limpa)",
+              "expected": "Leitura de 0% sólidos (ou 1,0 g/cm³) com água limpa na linha",
+              "deviation": {
+                "condition": "Leitura diferente de 0% sólidos com água limpa",
+                "action": "Acionar instrumentação para calibração; registrar em FP Seção G; operar moinho somente com estimativa manual de densidade se manutenção autorizar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Água de adição ao moinho operacional (medidores calibrados)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando medidor de fluxo responde corretamente e densímetro calibrado"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 7 dir. — Instrumentos do moinho: densímetros, medidores de fluxo calibrados",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificação funcional de todos os instrumentos de processo"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer instrumento com leitura anômala ou sem resposta",
+              "fill_trigger_description": "Registrar: instrumento, anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.6",
+          "name": "Confirmação da instrução operacional do turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os sistemas verificados",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 4,
+            "max": 8,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Confirmar com encarregado: taxa de alimentação alvo (t/h), densidade alvo de descarga (% sólidos), P80 alvo (µm), meta de produção do turno (t)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Instrução operacional completa",
+              "expected": "Taxa alvo, densidade alvo, P80 alvo e meta de produção confirmados pelo encarregado",
+              "deviation": {
+                "condition": "Instrução não confirmada",
+                "action": "NÃO iniciar start-up; aguardar confirmação do encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 10 — Instrução de taxa de alimentação confirmada com encarregado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando taxa, densidade, P80 alvo e meta de turno confirmados"
+            },
+            {
+              "section": "E",
+              "field": "Meta de moagem no turno (t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar meta informada pelo encarregado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up — sequência crítica de partida",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Ativação do jacking oil e pré-lubrificação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todas as verificações pré-turno concluídas (A.6 OK)",
+            "prerequisite": "A.6"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 6,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia",
+            "notes": "Barreira absoluta: 2 min de jacking oil ativo (texto) antes de qualquer tentativa de girar o moinho."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-02",
+              "role": "decision_reference",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Verificar que o sistema de jacking oil atingiu a pressão de levantamento (tipicamente 100–200 bar de alta pressão, separado do lube principal) ANTES de qualquer tentativa de girar o moinho. Sem pressão de jacking, o eixo do moinho repousa sobre o metal do mancal — qualquer rotação = dano catastrófico e irreversível ao mancal.",
+              "decision_threshold": "Pressão de jacking oil na faixa do fabricante E SEN-MOI-02 (lube principal) dentro da faixa dinâmica → OK para ligar motor / Qualquer pressão insuficiente → NÃO ligar motor"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Confirmar que a bomba de lube principal está ativa desde A.3 (circulação mínima de 3 min)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar sistema de jacking oil (bomba de alta pressão): aguardar confirmação de pressão no manômetro específico do jacking (painel local ou SCADA)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar visualmente (ou pelo SCADA) que a cascata de óleo está ativa nos mancais de entrada e saída",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 2 minutos com jacking oil ativo antes de qualquer tentativa de girar o moinho",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Pressão do sistema de jacking oil",
+              "expected": "Dentro da faixa especificada pelo fabricante — confirmar no manômetro do painel local do sistema de lubrificação",
+              "deviation": {
+                "condition": "Pressão de jacking insuficiente após 2 min com bomba ativa",
+                "action": "NÃO ligar o motor do moinho sob hipótese alguma; acionar manutenção; registrar em FP Seção G — partida sem jacking = destruição do mancal"
+              }
+            },
+            {
+              "item": "Cascata de óleo nos mancais (visual)",
+              "expected": "Fluxo de óleo visível ou confirmado no visor de fluxo em ambos os mancais (entrada e saída do moinho)",
+              "deviation": {
+                "condition": "Sem fluxo visível em qualquer mancal",
+                "action": "NÃO ligar motor; verificar filtros de óleo entupidos e válvulas de distribuição; acionar manutenção"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Pressão de jacking oil insuficiente ou ausência de fluxo em mancal",
+              "fill_trigger_description": "Registrar: tipo de problema, hora, ação tomada, responsável de manutenção acionado"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Partida do motor do moinho em vazio",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Jacking oil ativo com pressão confirmada e lube circulando por ≥ 2 min (B.1 OK)",
+            "prerequisite": "B.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 4,
+            "max": 7,
+            "alert_threshold": 10,
+            "basis": "estimativa_engenharia",
+            "notes": "Espera de 2 min fixada pelo texto; escuta em paralelo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "decision_reference",
+              "variable": "Potência do moinho (kW)",
+              "use": "Em vazio, a potência deve corresponder apenas ao torque de inércia do corpo do moinho girando sem carga — tipicamente 8–15% da potência nominal para SAG. Potência em vazio acima de 20% indica material retido da operação anterior ou problema mecânico.",
+              "decision_threshold": "< 20% em vazio: normal / > 20% em vazio: possível material retido — inspecionar com LO/TO antes de alimentar"
+            },
+            {
+              "id": "SEN-MOI-02",
+              "role": "decision_reference",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Confirmar que a pressão do lube principal subiu para a faixa dinâmica (moinho girando) conforme a curva do fabricante. A pressão dinâmica é diferente (geralmente maior) da pressão estática verificada em A.3.",
+              "decision_threshold": "Curva do fabricante modo dinâmico: dentro da faixa → OK / Fora da faixa → reduzir para vazio, investigar"
+            },
+            {
+              "id": "SEN-MOI-03",
+              "role": "decision_reference",
+              "variable": "Temperatura dos mancais (°C)",
+              "use": "Monitorar nos primeiros 2 min em vazio. Temperatura deve subir levemente mas de forma controlada. Subida acima de 5 °C em 2 min com moinho vazio indica problema de lubrificação — parar e investigar antes de alimentar.",
+              "decision_threshold": "Subida ≤ 5 °C em 2 min em vazio: normal / > 8 °C em 2 min: PARAR — problema de lubrificação"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Acionar motor do moinho",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 2 minutos observando SEN-MOI-01, SEN-MOI-02 e SEN-MOI-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Escutar o moinho: ruído deve ser uniforme, sem batimentos ou impactos isolados",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Ruído do moinho em vazio",
+              "expected": "Uniforme, crescendo suavemente com a aceleração até velocidade nominal; sem batimentos isolados ou impactos",
+              "deviation": {
+                "condition": "Impacto isolado ou ruído de material rolando solto na câmara",
+                "action": "PARAR motor imediatamente; aguardar parada completa; aplicar LO/TO; inspecionar câmara (material retido ou bolas partidas); registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-MOI-01 potência em vazio",
+              "expected": "< 20% do nominal após atingir velocidade de operação",
+              "deviation": {
+                "condition": "> 20% em vazio após atingir velocidade nominal",
+                "action": "PARAR motor; aplicar LO/TO; inspecionar câmara; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-MOI-03 temperatura mancais",
+              "expected": "Subida ≤ 5 °C em 2 min",
+              "deviation": {
+                "condition": "Subida > 8 °C em 2 min",
+                "action": "PARAR motor; verificar lubrificação; NÃO alimentar; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Ruído anormal, potência > 20% em vazio ou temperatura subindo > 8 °C em 2 min",
+              "fill_trigger_description": "Registrar: sensor com leitura anômala, valor, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Início da alimentação e adição de água — rampa",
+          "trigger": {
+            "type": "step_completion",
+            "description": "2 minutos em vazio sem anomalias (B.2 OK)",
+            "prerequisite": "B.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 55,
+            "typical": 65,
+            "max": 100,
+            "alert_threshold": 115,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: estabilização inicial do densímetro 5–10 min; rampa 25%→100% em incrementos de 10%/5 min (~40 min); 15 min estáveis finais."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "decision_reference",
+              "variable": "Potência do moinho (kW)",
+              "use": "Monitorar a cada incremento de taxa. O moinho SAG tem um comportamento não-linear: potência aumenta com a carga até um máximo, depois pode cair se o moinho ficar muito cheio (over-filling). Não ultrapassar 90% do nominal durante a rampa.",
+              "decision_threshold": "< 85%: pode aumentar taxa / 85–90%: aguardar estabilização / > 90%: reduzir taxa — C.2"
+            },
+            {
+              "id": "SEN-MOI-04",
+              "role": "decision_reference",
+              "variable": "Densidade da descarga (% sólidos)",
+              "use": "Monitorar desde o início da adição de água. A densidade deve atingir a faixa alvo (70–78% sólidos) antes de atingir a taxa alvo de alimentação. Se a densidade estiver alta antes de atingir a taxa alvo, aumentar água antes de aumentar a taxa.",
+              "decision_threshold": "70–78% sólidos: faixa alvo / > 82%: aumentar água imediatamente antes de novo incremento de taxa / < 65%: reduzir água"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Confirmar que cada incremento de taxa está sendo entregue ao moinho. Discrepância entre o ajuste do alimentador e o SEN-COR-01 indica problema no alimentador — não assumir que a taxa desejada está sendo entregue.",
+              "decision_threshold": "Leitura deve acompanhar ajuste do alimentador com ≤ 30 s de defasagem"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar alimentador a 25% da taxa alvo; simultaneamente abrir adição de água a ~50% do fluxo calculado para a densidade alvo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar SEN-MOI-04 estabilizar próximo a 70–78% sólidos (tipicamente 5–10 min)",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aumentar taxa em incrementos de 10% a cada 5 min, ajustando água proporcionalmente para manter SEN-MOI-04 na faixa alvo",
+              "duration": {
+                "typical": 40,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ao atingir a taxa alvo: aguardar 15 min de operação estável antes de registrar a primeira linha do log horário",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-MOI-04 densidade a cada incremento",
+              "expected": "70–78% sólidos antes de cada novo aumento de taxa",
+              "deviation": {
+                "condition": "SEN-MOI-04 > 82% antes de aumentar taxa",
+                "action": "Aumentar água de adição antes de aumentar taxa; aguardar densidade cair para < 78% antes de prosseguir"
+              }
+            },
+            {
+              "item": "SEN-MOI-01 potência durante rampa",
+              "expected": "< 85% nominal durante qualquer incremento",
+              "deviation": {
+                "condition": "Potência ≥ 85% durante incremento",
+                "action": "Aguardar 5 min sem novo incremento; só prosseguir quando < 85%"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha do log horário (ao atingir regime estável)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher primeira linha após 15 min de operação estável: Horário, Alimentação (t/h) de SEN-COR-01, Potência (kW) de SEN-MOI-01, Pressão mancal (kPa) de SEN-MOI-02, Densidade descarga (% sól.) de SEN-MOI-04, Água adicionada (m³/h), Status: 'Partida OK'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário, energia específica e monitoramento de parâmetros",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos de operação OU imediatamente após qualquer ajuste de taxa, água ou evento relevante",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após ajuste de taxa, água ou resolução de alarme"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 15,
+            "alert_threshold": 20,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui cálculo de energia específica (kWh/t) e ajuste fino de água."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "decision_reference",
+              "variable": "Potência do moinho (kW)",
+              "use": "Registrar no log e calcular energia específica = Potência (kW) / Taxa (t/h). Energia específica crescente sem mudança de taxa indica CSS da descarga fechando (carga de bolas baixa ou desgaste de revestimento) — investigar. Energia específica decrescente indica moagem menos eficiente.",
+              "decision_threshold": "< 90% nominal: normal / 90–95%: alerta — C.2 / > 95%: PARAR alimentação — C.2"
+            },
+            {
+              "id": "SEN-MOI-02",
+              "role": "decision_reference",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Verificar que a pressão segue a curva do fabricante para a carga atual do moinho. Pressão abaixo da curva esperada para a potência atual indica deterioração do sistema de lubrificação.",
+              "decision_threshold": "Dentro da curva do fabricante: normal / Abaixo da curva por > 10 min: investigar lubrificação — C.2 (risco de dano ao mancal)"
+            },
+            {
+              "id": "SEN-MOI-03",
+              "role": "decision_reference",
+              "variable": "Temperatura dos mancais (°C)",
+              "use": "Qualquer tendência de subida acima de 3 °C/h sem mudança de carga deve ser investigada. A temperatura dos mancais de um moinho operando corretamente deve ser estável.",
+              "decision_threshold": "< 55 °C: normal / 55–65 °C: alerta — aumentar frequência de monitoramento / ≥ 70 °C: PARAR — C.3"
+            },
+            {
+              "id": "SEN-MOI-04",
+              "role": "decision_reference",
+              "variable": "Densidade da descarga (% sólidos)",
+              "use": "Verificar que a densidade está na faixa alvo. Se fora, ajustar a água de adição (não a taxa de alimentação) como primeiro recurso. Registrar no log.",
+              "decision_threshold": "70–78%: faixa alvo / < 65%: reduzir água / > 82%: aumentar água — C.4"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "auto_validated",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Sistema registra automaticamente. Operador valida coerência com o ajuste do alimentador.",
+              "auto_fills_fp_field": "Seção D — Alimentação (t/h) do log horário"
+            },
+            {
+              "id": "SEN-MOI-05",
+              "role": "decision_reference",
+              "variable": "P80 do produto — analisador inline (µm)",
+              "use": "Ler o P80 atual e comparar com o alvo definido pelo encarregado. P80 muito grosso = moagem insuficiente (carga de bolas baixa ou taxa alta demais). P80 muito fino = over-grinding (taxa baixa demais = desperdício de energia). Registrar no log.",
+              "decision_threshold": "Dentro do alvo ± 15%: normal / Desvio > 20% por > 2 h: VCQ-CA04-03 — D.1"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-MOI-01, SEN-MOI-02, SEN-MOI-03, SEN-MOI-04 e SEN-MOI-05",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Validar SEN-COR-01 no log",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular energia específica: Potência (kW) ÷ Taxa (t/h) = kWh/t; registrar na FP Seção E",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ajustar água de adição se SEN-MOI-04 fora da faixa",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores no log horário da FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Energia específica calculada",
+              "expected": "Dentro do intervalo histórico do turno (conforme referência do projeto — tipicamente 5–20 kWh/t dependendo do minério)",
+              "deviation": {
+                "condition": "Energia específica 20% acima do histórico sem mudança de minério",
+                "action": "Investigar: carga de bolas baixa (D.2)? revestimento desgastado? comunicar encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata da leitura"
+            },
+            {
+              "section": "D",
+              "field": "Alimentação (t/h)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Validar valor do SEN-COR-01 contra o ajuste do alimentador",
+              "note": "Sistema preenche a partir do SEN-COR-01; operador confirma coerência"
+            },
+            {
+              "section": "D",
+              "field": "Potência (kW)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual lido do SEN-MOI-01"
+            },
+            {
+              "section": "D",
+              "field": "Pressão mancal (kPa)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual lido do SEN-MOI-02"
+            },
+            {
+              "section": "D",
+              "field": "Densidade descarga (% sól.)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual lido do SEN-MOI-04"
+            },
+            {
+              "section": "D",
+              "field": "Água add. (m³/h)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar fluxo atual do medidor de água de adição"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste, alarme ou observação relevante",
+              "fill_trigger_description": "Descrever: tipo de ajuste, alarme ocorrido e ação, anomalia"
+            },
+            {
+              "section": "E",
+              "field": "Energia específica (kWh/t) — atualização horária",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Calcular e registrar: Potência atual (kW) ÷ Taxa atual (t/h); comparar com turno anterior"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Resposta a alarme de sobrecarga de potência ou pressão de mancal",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-MOI-01 ≥ 90% nominal por > 5 min OU SEN-MOI-02 abaixo da curva do fabricante por > 10 min",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-MOI-01",
+                "threshold": "≥ 90% nominal por > 5 min consecutivos"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-MOI-02",
+                "threshold": "Abaixo da curva do fabricante por > 10 min"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 5,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Alarmes de potência e de pressão de mancal são caminhos distintos; pressão de mancal baixa NÃO admite operação continuada (desvio manda parar)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "trigger",
+              "variable": "Potência do moinho (kW)",
+              "use": "Neste passo, SEN-MOI-01 É o gatilho se o alerta foi de sobrecarga.",
+              "alert_threshold": "≥ 90% nominal por > 5 min"
+            },
+            {
+              "id": "SEN-MOI-02",
+              "role": "trigger",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Neste passo, SEN-MOI-02 É o gatilho se o alerta foi de pressão abaixo da curva.",
+              "alert_threshold": "Abaixo da curva do fabricante por > 10 min"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Para alarme de potência: reduzir taxa de alimentação em 10% imediatamente",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para alarme de pressão de mancal: verificar imediatamente bomba de lube, nível de óleo e filtros — NÃO reduzir taxa como primeira ação",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tipo e resposta ao alarme",
+              "ranges": [
+                {
+                  "condition": "Potência ≥ 90% — retornou < 85% após redução de 10% de taxa",
+                  "classification": "Sobrecarga Controlada",
+                  "action": "Manter taxa reduzida por 15 min; retomar gradualmente (5% a cada 10 min); registrar em log horário"
+                },
+                {
+                  "condition": "Potência ≥ 95% ou não melhora com redução de 20% de taxa",
+                  "classification": "Sobrecarga Crítica",
+                  "action": "PARAR alimentação; acionar encarregado + manutenção; verificar carga de bolas (D.2); abrir VCQ-CA04-01"
+                },
+                {
+                  "condition": "Pressão SEN-MOI-02 abaixo da curva — causa identificada (filtro, nível, bomba)",
+                  "classification": "Pressão Controlada",
+                  "action": "Resolver a causa (trocar filtro, repor nível, reativar bomba); monitorar retorno à curva; registrar em FP Seção G"
+                },
+                {
+                  "condition": "Pressão SEN-MOI-02 abaixo da curva — causa não identificada em 5 min",
+                  "classification": "Pressão Crítica",
+                  "action": "PARAR moinho; acionar manutenção; NÃO religar sem investigação; abrir VCQ-CA04-01"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: sensor que disparou o alarme, valor, hora, % redução de taxa ou ação de lubrificação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA04-01 — Pressão de mancal acima do limite / sobrecarga",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Potência ≥ 95% não controlada ou pressão de mancal crítica sem causa identificada",
+              "fill_trigger_description": "Registrar: sensor, valor crítico, hora, moinho parado (sim/não), ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Resposta a alarme de temperatura de mancal",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-MOI-03",
+            "threshold": "Temperatura dos mancais ≥ 55 °C",
+            "description": "Alerta emitido pelo SCADA/CLP a partir do SEN-MOI-03"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-03",
+              "role": "trigger",
+              "variable": "Temperatura dos mancais (°C)",
+              "use": "Neste passo o SEN-MOI-03 É o gatilho.",
+              "alert_threshold": "≥ 55 °C (alerta) / ≥ 70 °C (crítico — parar moinho)"
+            },
+            {
+              "id": "SEN-MOI-02",
+              "role": "decision_reference",
+              "variable": "Pressão de lubrificação dos mancais (kPa)",
+              "use": "Correlacionar com a temperatura: pressão baixa + temperatura alta confirma falha de lubrificação. Pressão normal + temperatura alta pode indicar problema no sistema de resfriamento do óleo.",
+              "decision_threshold": "Pressão baixa + temperatura alta: falha de lubrificação — mais urgente / Pressão normal + temperatura alta: sistema de resfriamento"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar imediatamente: sistema de resfriamento de óleo está ativo? fluxo de água de resfriamento (se aplicável)?",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar correlação SEN-MOI-02 vs. SEN-MOI-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Reduzir taxa de alimentação em 10% para reduzir a geração de calor",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Temperatura mancal após ações",
+              "ranges": [
+                {
+                  "condition": "55–65 °C e estabilizando com resfriamento ativo",
+                  "classification": "Alerta Controlado",
+                  "action": "Manter taxa reduzida; monitorar a cada 15 min; registrar em log horário"
+                },
+                {
+                  "condition": "55–65 °C e subindo progressivamente",
+                  "classification": "Alerta Progressivo",
+                  "action": "Preparar para parada; acionar encarregado; abrir VCQ-CA04-02"
+                },
+                {
+                  "condition": "≥ 70 °C em qualquer leitura",
+                  "classification": "Crítico",
+                  "action": "PARAR moinho imediatamente; NÃO religar sem autorização de manutenção; abrir VCQ-CA04-02"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: horário do alarme SEN-MOI-03, valor de temperatura, correlação com SEN-MOI-02, ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA04-02 — Temperatura do motor / mancal acima do limite",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Temperatura progressiva > 65 °C ou ≥ 70 °C",
+              "fill_trigger_description": "Registrar: temperatura máxima atingida, correlação com pressão, hora, moinho parado (sim/não)"
+            }
+          ]
+        },
+        {
+          "id": "C.4",
+          "name": "Controle de densidade e ajuste de água de adição",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-MOI-04",
+            "threshold": "Densidade da descarga < 65% sólidos ou > 82% sólidos por > 3 leituras consecutivas de 1 min",
+            "description": "Alerta emitido pelo SCADA a partir do SEN-MOI-04"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Densidade alta e baixa são caminhos alternativos; típico = um ajuste de ±15% + 3 leituras do densímetro (ciclo do SEN-MOI-04)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-04",
+              "role": "trigger",
+              "variable": "Densidade da descarga (% sólidos)",
+              "use": "Neste passo o SEN-MOI-04 É o gatilho — o sistema emitiu o alerta de densidade fora da faixa.",
+              "alert_threshold": "< 65% sólidos (polpa muito diluída) ou > 82% sólidos (polpa muito densa)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Para densidade > 82%: aumentar fluxo de água de adição em 15% e aguardar 3 leituras do SEN-MOI-04",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para densidade < 65%: reduzir fluxo de água de adição em 15% e aguardar 3 leituras do SEN-MOI-04"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Densidade após ajuste de água",
+              "ranges": [
+                {
+                  "condition": "Retornou à faixa 70–78% após ajuste de 15%",
+                  "classification": "Normalizado",
+                  "action": "Registrar ajuste no log horário; manter monitoramento normal"
+                },
+                {
+                  "condition": "Não retornou à faixa após 2 ajustes de 15%",
+                  "classification": "Persistente",
+                  "action": "Comunicar encarregado; verificar: sensor SEN-MOI-04 está calibrado? taxa de alimentação está correta? bomba de descarga com vazão adequada? — causa pode não ser a água"
+                },
+                {
+                  "condition": "Densidade persistentemente > 82% sem resposta à água (já no máximo)",
+                  "classification": "Crítico",
+                  "action": "Verificar bomba de descarga; polpa muito densa pode causar entupimento na bomba — VCQ-CA04-04"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Água add. (m³/h) + Obs. — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: valor anterior de água, novo valor após ajuste, valor do SEN-MOI-04 antes e depois"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Gestão de eventos específicos",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "P80 fora de especificação por mais de 2 horas",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-MOI-05",
+            "threshold": "P80 desviando > 20% do alvo por > 2 leituras horárias consecutivas",
+            "description": "Identificado pelo operador nas leituras horárias de C.1 ou alerta do SCADA baseado no SEN-MOI-05"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 8,
+            "typical": 15,
+            "max": 45,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "O gatilho já implica 2 h de desvio acumulado; típico = diagnóstico + primeira correção (caminho sub-moagem). P80 fino é caminho alternativo; acompanhamento segue nas rondas C.1."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-05",
+              "role": "trigger",
+              "variable": "P80 do produto — analisador inline (µm)",
+              "use": "Neste passo, o SEN-MOI-05 é o gatilho — confirmou P80 persistentemente fora do alvo. O operador age sobre as causas.",
+              "alert_threshold": "Desvio > 20% do alvo por ≥ 2 leituras horárias consecutivas"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Identificar a direção do desvio: P80 grosso (acima do alvo) ou P80 fino (abaixo do alvo)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para P80 grosso (sub-moagem): reduzir taxa de alimentação em 10%; verificar nível de carga de bolas (A.4 estimativa vs. atual); verificar densidade (SEN-MOI-04 — densidade alta também gera P80 grosso)",
+              "duration": {
+                "typical": 12,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para P80 fino (over-grinding): aumentar taxa de alimentação em 5% e monitorar SEN-MOI-05 nas próximas 2 leituras"
+            }
+          ],
+          "checks": [
+            {
+              "item": "P80 após ajuste de taxa e verificação de carga de bolas",
+              "ranges": [
+                {
+                  "condition": "P80 retornou à faixa alvo ± 15% na próxima leitura de C.1",
+                  "classification": "Normalizado",
+                  "action": "Registrar causa e correção no log horário; monitorar tendência nas próximas 2 h"
+                },
+                {
+                  "condition": "P80 persistentemente grosso mesmo com taxa reduzida e carga de bolas OK",
+                  "classification": "Persistente",
+                  "action": "Comunicar encarregado; verificar condição do revestimento interno do moinho (desgaste pode reduzir ação de moagem); abrir VCQ-CA04-03"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha das horas do desvio",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: valores de P80 nas horas com desvio, direção (grosso/fino), ajuste tomado, P80 após ajuste"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA04-03 — P80 fora de especificação por > 2 h",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "P80 persistentemente fora mesmo após ajustes",
+              "fill_trigger_description": "Registrar: P80 medido vs. alvo, desvio %, hora de início, ajustes realizados, causa identificada ou investigada"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "Adição de carga de bolas",
+          "trigger": {
+            "type": "compound",
+            "description": "Carga estimada abaixo de 28% do volume (calculado no início do turno em A.4) OU após atingir tonelagem de consumo programada (tonelagem acumulada no turno ÷ taxa de consumo específico de bolas = kg de bolas consumidas → comparar com inventário)",
+            "sub_triggers": [
+              {
+                "type": "calculation_result",
+                "description": "Carga estimada < 28% com base no consumo acumulado"
+              },
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 480,
+                "description": "Adição programada a cada turno conforme protocolo de consumo específico (kg bolas / t moída)"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 15,
+            "typical": 25,
+            "max": 45,
+            "alert_threshold": 55,
+            "occurrence": "por adição de carga de bolas",
+            "basis": "estimativa_engenharia",
+            "notes": "Adição com moinho em operação; frequência ditada pelo cálculo de consumo (gatilho composto)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "decision_reference",
+              "variable": "Potência do moinho (kW)",
+              "use": "A potência do moinho cai quando a carga de bolas está baixa (menos massa no interior para absorver energia). Tendência de queda de potência sem mudança de taxa ou densidade pode confirmar carga baixa antes do cálculo formal.",
+              "decision_threshold": "Queda de potência > 5% em relação ao início do turno sem mudança operacional: sinal de carga baixa — antecipar a adição"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Calcular quantidade de bolas a adicionar: taxa de consumo específico (kg/t, conforme projeto) × tonelagem acumulada desde a última adição",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Preparar as bolas no carregador/funil de adição (verificar se o tamanho das bolas está correto para o moinho — geralmente 50–100 mm para ball mill)",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Adicionar bolas com o moinho em operação pelo sistema de carregamento (porta de adição ou funil na boca do moinho) — NUNCA parar o moinho para adicionar bolas",
+              "duration": {
+                "typical": 11,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar peso adicionado e tonelagem acumulada desde a última adição",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tamanho das bolas a adicionar",
+              "expected": "Diâmetro conforme especificação do projeto (ex.: 75 mm ou 90 mm) — bolas de tamanho errado comprometem a eficiência de moagem",
+              "deviation": {
+                "condition": "Bolas com diâmetro diferente do especificado no estoque",
+                "action": "NÃO adicionar bolas com diâmetro errado sem autorização do encarregado; registrar discrepância em FP Seção G"
+              }
+            },
+            {
+              "item": "Potência após adição de bolas",
+              "expected": "Subida gradual da potência em 15–30 min após a adição, indicando aumento da carga efetiva",
+              "deviation": {
+                "condition": "Sem subida de potência 30 min após adição",
+                "action": "Verificar se as bolas foram efetivamente entregues ao moinho (sistema de carregamento funcionou?); registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Carga de bolas adicionada (t) — atualização no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora da adição, peso adicionado (t), tonelagem acumulada desde a última adição, novo nível estimado de carga (%)"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora da adição",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: 'Adição de bolas: Xt adicionadas às HH:MM — nível estimado: Y%'"
+            }
+          ]
+        },
+        {
+          "id": "D.3",
+          "name": "Resposta a falha na bomba de descarga",
+          "trigger": {
+            "type": "compound",
+            "description": "Alarme de falha da bomba de descarga OU SEN-MOI-04 subindo abruptamente para > 85% sólidos sem ajuste de água (polpa acumulando sem escoar)",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Bomba de descarga — alarme de corrente ou vibração"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-MOI-04",
+                "threshold": "> 85% sólidos sem ajuste de água — sinal de acúmulo"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 4,
+            "typical": 10,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Máximo = janela segura antes de a polpa começar a sedimentar no moinho; bomba reserva indisponível → parada imediata (caminho condicional)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-04",
+              "role": "decision_reference",
+              "variable": "Densidade da descarga (% sólidos)",
+              "use": "Confirmar se a densidade está subindo rapidamente (bomba não está escoando a polpa) ou se é variação normal respondendo à água. Subida rápida acima de 85% sem mudança de água = bomba não está funcionando.",
+              "decision_threshold": "> 85% sólidos subindo rapidamente sem causa de água: bomba de descarga parou — agir imediatamente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PARAR alimentação imediatamente — não deixar acumular polpa sem escoamento",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar se a bomba de reserva (stand-by pump) está disponível e acionar",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter moinho girando sem alimentação até bomba de reserva estar ativa (para não deixar polpa solidificar)",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se bomba reserva também falhou ou não disponível: PARAR moinho — não operar moinho sem escoamento de descarga"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Bomba reserva disponível e acionada",
+              "ranges": [
+                {
+                  "condition": "Bomba reserva ativa e SEN-MOI-04 voltando à faixa normal em 5 min",
+                  "classification": "Controlado",
+                  "action": "Retomar alimentação gradualmente (B.3); registrar evento em FP Seção G e abrir VCQ-CA04-04"
+                },
+                {
+                  "condition": "Sem bomba reserva ou SEN-MOI-04 ainda > 85% com bomba reserva ativa",
+                  "classification": "Crítico",
+                  "action": "Manter moinho parado; acionar manutenção urgente; abrir VCQ-CA04-04; comunicar encarregado e gerência"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA04-04 — Falha na bomba de descarga",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Bomba de descarga parou e não escoou polpa",
+              "fill_trigger_description": "Registrar: hora da falha, valor do SEN-MOI-04 no momento, bomba reserva acionada (sim/não), moinho parado (sim/não), duração da parada"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: hora da falha da bomba, ação imediata, referência à VCQ"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Esvaziamento progressivo — parada da alimentação e água",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado ou horário planejado de parada"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Lavagem de 5 min com água fixada pelo texto após parada dos sólidos."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-04",
+              "role": "decision_reference",
+              "variable": "Densidade da descarga (% sólidos)",
+              "use": "Monitorar durante o esvaziamento. À medida que a alimentação para, a densidade deve cair gradualmente (mais água, menos sólidos no moinho). Quando SEN-MOI-04 se aproximar de 0% sólidos (ou água pura), a câmara está esvaziando.",
+              "decision_threshold": "Tendência de queda contínua: esvaziamento normal / Estabilização em > 50% sólidos: material retido — não desligar ainda"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Confirmar que o alimentador está em zero após a parada da correia de alimentação.",
+              "decision_threshold": "= 0 t/h: alimentação parada confirmada"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Parar o alimentador de sólidos; manter adição de água por mais 5 min para diluir e escoar a polpa residual",
+              "duration": {
+                "typical": 5.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Parar a adição de água após 5 min de lavagem",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter moinho girando e bomba de descarga ativa até SEN-MOI-04 indicar polpa escoada",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de câmara praticamente vazia de polpa",
+              "expected": "SEN-MOI-04 caindo continuamente; SEN-MOI-01 voltando próximo ao nível de vazio",
+              "deviation": {
+                "condition": "Desligar o moinho com polpa densa retida (SEN-MOI-04 > 60%)",
+                "action": "NÃO desligar — polpa retida solidifica e causa entupimento catastrófico; continuar girando com lavagem adicional de água"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar 'Shut-down iniciado — alimentação parada' com horário"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Desligamento em sequência",
+          "trigger": {
+            "type": "step_completion",
+            "description": "SEN-MOI-04 indicando câmara esvaziada e SEN-MOI-01 próximo ao nível de vazio (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 20,
+            "typical": 23,
+            "max": 35,
+            "alert_threshold": 40,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui 15 min de lube principal pós-parada (resfriamento dos mancais) fixados pelo texto; jacking oil ativo até parada completa."
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-01",
+              "role": "decision_reference",
+              "variable": "Potência do moinho (kW)",
+              "use": "Confirmar retorno à faixa de vazio (< 15% nominal) antes de desligar o motor — confirma câmara praticamente vazia de polpa.",
+              "decision_threshold": "< 15% nominal: câmara vazia confirmada — pode desligar motor"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar motor do moinho; aguardar parada completa do corpo do moinho",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter jacking oil ativo até o moinho parar completamente (jacking oil protege o mancal durante a desaceleração)",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após parada completa: desligar alimentador (já parado desde E.1)",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Desligar bomba de descarga após confirmar que não há mais polpa fluindo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter lube principal ativo por 15 min após a parada do moinho (resfriamento dos mancais)",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após 15 min: desligar lube principal e jacking oil",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Jacking oil ativo até parada completa do moinho",
+              "expected": "Jacking oil ativo durante toda a desaceleração do moinho",
+              "deviation": {
+                "condition": "Jacking oil desligado antes do moinho parar completamente",
+                "action": "Reativar jacking oil imediatamente; a massa do moinho decelerando sem jacking = dano ao mancal"
+              }
+            },
+            {
+              "item": "Lube principal ativo por 15 min pós-parada",
+              "expected": "Lube principal circulando por 15 min após a parada do motor para resfriar os mancais",
+              "deviation": {
+                "condition": "Lube desligado imediatamente após a parada do motor",
+                "action": "Reativar lube; registrar em FP Seção G — parar lube cedo = temperatura de mancal sobe sem lubrificação"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Horas efetivas de operação (h)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Hora de início do B.3 − hora do E.1 − total de horas de paradas não programadas do turno"
+            },
+            {
+              "section": "E",
+              "field": "Energia específica (kWh/t) — acumulada do turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Energia total consumida no turno (kWh) ÷ tonelagem moída (t) — calcular e registrar; comparar com referência do projeto"
+            }
+          ]
+        },
+        {
+          "id": "E.3",
+          "name": "Inspeção pós-turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os equipamentos parados e lube desligado após 15 min (E.2 concluído)",
+            "prerequisite": "E.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 16,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-MOI-03",
+              "role": "decision_reference",
+              "variable": "Temperatura dos mancais (°C)",
+              "use": "Registrar temperatura final dos mancais para o próximo turno. Temperatura acima de 45 °C no encerramento (com lube já desligado há 5 min) é informação relevante — indica que o sistema de resfriamento pode estar subdimensionado para a carga.",
+              "decision_threshold": "< 45 °C após lube desligado há 5 min: normal / > 45 °C: informar explicitamente ao operador entrante"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar correia de alimentação: emendas, desgaste",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar bomba de descarga: sem vazamentos, impelidor sem barulho de raspagem",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar medidores de fluxo de água de adição",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler temperatura final do SEN-MOI-03 para registro na passagem de turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível estimado de carga de bolas ao final do turno",
+              "expected": "Calcular: carga no início (A.4) − consumo do turno (taxa consumo específico × tonelagem moída)",
+              "deviation": {
+                "condition": "Carga estimada no final do turno < 28%",
+                "action": "Informar operador entrante; programar adição de bolas para D.2 no próximo turno antes de atingir 25%"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "P80 estimado (µm) — final do turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar último valor lido do SEN-MOI-05 durante a operação"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Temperatura mancal > 45 °C no encerramento, carga de bolas < 28%, qualquer alarme do turno",
+              "fill_trigger_description": "Registrar: condição, valor, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui cálculo da energia específica acumulada do turno."
+          },
+          "sensors": [
+            {
+              "id": "SEN-COR-01",
+              "role": "auto_validated",
+              "variable": "Tonelagem acumulada do turno (t)",
+              "use": "Valor acumulado para o total moído no turno. Validar contra soma das colunas de alimentação do log Seção D.",
+              "auto_fills_fp_field": "Seção E — Moído no turno (t)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas do log horário completas?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular e registrar energia específica final acumulada do turno na Seção E",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com carga de bolas adicionada total, P80 final, disponibilidade",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar status de todas as VCQs abertas",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Completude do log horário Seção D",
+              "expected": "Uma linha para cada hora de operação; linhas de eventos no horário do evento",
+              "deviation": {
+                "condition": "Hora sem registro",
+                "action": "Reconstruir com dados do SCADA; indicar em Seção G que foi reconstrução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Moído no turno (t)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Validar valor acumulado do SEN-COR-01; confirmar coerência com log Seção D",
+              "note": "Sistema acumula automaticamente; operador valida coerência"
+            },
+            {
+              "section": "E",
+              "field": "Energia específica (kWh/t) — definitiva do turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Energia elétrica total consumida no turno (do medidor elétrico do moinho) ÷ tonelagem total moída"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "((h planejadas − h paradas não programadas) / h planejadas) × 100"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências: alarmes de mancal, adições de bolas, variações de P80, falhas de bomba. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-04"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral cobrindo: temperatura dos mancais no encerramento (SEN-MOI-03), estado do sistema de lubrificação (pressão, nível de óleo — emulsificação?), carga de bolas estimada atual (%) e quando foi a última adição, P80 no final do turno (SEN-MOI-05), anomalias e VCQs abertas, próxima manutenção preventiva",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante",
+              "expected": "Confirma: temperatura mancais, estado lubrificação, carga de bolas estimada, anomalias abertas",
+              "deviation": {
+                "condition": "Operador entrante com dúvida",
+                "action": "Esclarecer antes de assinar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa, Seção G preenchida, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: estado dos mancais, carga de bolas estimada, anomalias abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

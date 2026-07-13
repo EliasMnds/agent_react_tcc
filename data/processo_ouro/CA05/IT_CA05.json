@@ -1,0 +1,1701 @@
+{
+  "document": {
+    "code": "IT-CA05",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-05",
+    "step_name": "Classificação por Hidrociclones",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (estação de ciclones)",
+    "equipment": [
+      "Cluster de hidrociclones",
+      "Bomba de alimentação dos ciclones (ciclone feed pump)",
+      "Caixa de alimentação (feed box)",
+      "Manifold de distribuição"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA05_RT_FP_PDS.docx",
+      "FP": "DOC_CA05_RT_FP_PDS.docx",
+      "PDS": "DOC_CA05_RT_FP_PDS.docx"
+    },
+    "process_note": "CA-05 é o ponto de bifurcação do circuito: o overflow alimenta CA-06 (gravimétrico), CA-07 (flotação) e CA-08 (CIL) simultaneamente. O underflow retorna ao moinho CA-04. Qualquer desvio de P80 no overflow afeta três circuitos ao mesmo tempo.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-05",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco em: trabalho próximo a polpa pressurizada (vazamentos de ciclone podem ser violentos), inspeção visual de roping (risco de queda de material denso), LO/TO na bomba de ciclone para inspeção de ápex",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para estação de ciclones",
+              "components": [
+                "Capacete",
+                "Óculos de proteção (polpa pressurizada pode espirrar)",
+                "Protetor auricular (bomba de ciclone — > 85 dB)",
+                "Máscara PFF2",
+                "Botina com biqueira de aço",
+                "Luvas de raspa"
+              ],
+              "deviation": {
+                "condition": "Qualquer item faltando",
+                "action": "Operador não entra na área de ciclones sem EPI completo"
+              }
+            },
+            {
+              "item": "Presença de todos os operadores",
+              "expected": "Todos presentes",
+              "deviation": {
+                "condition": "Operador ausente",
+                "action": "Não iniciar operação sem substituto designado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 10 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Inspeção geral dos ciclones, manifold e caixa de alimentação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Percorrer o cluster de ciclones inspecionando: corpo dos ciclones, juntas e flanges de conexão, manifold de distribuição, caixa de alimentação (feed box)",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar válvulas de isolamento de cada ciclone individual: quais estão abertas (em operação) e quais fechadas (stand-by)?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar a configuração atual do cluster: número de ciclones disponíveis vs. número em operação no turno anterior",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Corpo dos ciclones em operação",
+              "expected": "Sem rachaduras visíveis, sem abrasão que perfurou a parede, flanges sem vazamento",
+              "deviation": {
+                "condition": "Rachadura, furo por abrasão ou flange vazando em ciclone",
+                "action": "Isolar o ciclone afetado (fechar válvula de isolamento); NÃO operar ciclone danificado; registrar em FP Seção G; acionar manutenção para substituição"
+              }
+            },
+            {
+              "item": "Caixa de alimentação (feed box)",
+              "expected": "Sem acúmulo de material solidificado do turno anterior; nível de polpa razoável se sistema ainda estava ativo",
+              "deviation": {
+                "condition": "Material solidificado na feed box",
+                "action": "Não ligar bomba com feed box entupida; desobstruir antes da partida; aplicar LO/TO na bomba antes de acessar a feed box; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 2 esq. — Ciclones inspecionados (ápex, vortex finder e corpo sem desgaste)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspeção de todos os ciclones do cluster (corpo, juntas, flanges)"
+            },
+            {
+              "section": "E",
+              "field": "Ciclones em operação / disponíveis — leitura inicial",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: número de ciclones disponíveis (sem dano) e número que estava em operação no turno anterior"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Ciclone com dano identificado",
+              "fill_trigger_description": "Registrar: posição do ciclone no cluster, tipo de dano, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Inspeção dos ápex e vortex finders — consumíveis críticos",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção geral do cluster concluída",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 12,
+            "typical": 20,
+            "max": 35,
+            "alert_threshold": 40,
+            "basis": "estimativa_engenharia",
+            "notes": "Escala com o nº de ciclones do cluster (estimado para cluster típico de 6–10 unidades); LO/TO da bomba obrigatório antes do acesso."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "OBRIGATÓRIO: aplicar LO/TO na bomba de ciclone antes de acessar fisicamente os ápex ou vortex finders",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar visualmente o ápex de cada ciclone ativo: verificar o ângulo de abertura (deve estar entre 10° e 60°)",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar o vortex finder: verificar desgaste na borda inferior (arredondamento visível = desgaste significativo)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estoque de ápex e vortex finders sobressalentes — deve haver mínimo 2 jogos de cada tamanho no almoxarifado da estação",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Ângulo de abertura do ápex (inspeção visual)",
+              "ranges": [
+                {
+                  "condition": "Ápex com abertura entre 10° e 60° — descarga em forma de leque (fan)",
+                  "classification": "Normal",
+                  "action": "Registrar em FP Seção B checklist e prosseguir"
+                },
+                {
+                  "condition": "Ápex com abertura < 10° (muito fechado)",
+                  "classification": "Atenção",
+                  "action": "Ápex provavelmente muito pequeno ou desgastado internamente para essa classe — monitorar roping na partida (B.3); programar substituição preventiva"
+                },
+                {
+                  "condition": "Ápex com descarga em forma de corda na verificação a seco (roping sem carga)",
+                  "classification": "Crítico",
+                  "action": "Substituir ápex antes da partida; manter ciclone isolado até substituição concluída"
+                }
+              ]
+            },
+            {
+              "item": "Desgaste do vortex finder",
+              "expected": "Borda inferior sem arredondamento visível; espessura de parede ≥ 50% da original estimada",
+              "deviation": {
+                "condition": "Borda arredondada ou espessura < 50%",
+                "action": "Substituir antes do próximo turno; P80 será grosseiro com vortex desgastado; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Estoque de ápex e vortex sobressalentes",
+              "expected": "Mínimo 2 jogos de cada tamanho compatível com os ciclones em operação",
+              "deviation": {
+                "condition": "Estoque insuficiente (< 2 jogos)",
+                "action": "Acionar almoxarifado para reposição urgente; registrar em FP Seção G — sem sobressalentes, um roping pode parar o circuito indefinidamente"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 2 dir. — Bomba de ciclone inspecionada (desgaste, flutuação de pressão)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspeção de ápex e vortex finders sem anomalias que bloqueiam partida"
+            },
+            {
+              "section": "E",
+              "field": "Próxima troca de ápex / vortex",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: condição atual dos ápex (normal/atenção), data/turno programado para próxima substituição conforme histórico de desgaste"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Ápex ou vortex finder com desgaste que exige substituição imediata ou estoque insuficiente",
+              "fill_trigger_description": "Registrar: componente, posição no cluster, condição, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Verificação da bomba de ciclone",
+          "trigger": {
+            "type": "step_completion",
+            "description": "LO/TO retirado após inspeção de ápex e vortex",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 4,
+            "typical": 7,
+            "max": 12,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-04",
+              "role": "decision_reference",
+              "variable": "Fluxo de polpa — alimentação dos ciclones (m³/h)",
+              "use": "Com a bomba em stand-by (parada), verificar que não há leitura residual de fluxo — confirmação de que não há bypass ou passagem indevida de polpa. Leitura > 0 m³/h com bomba parada indica válvula de check com defeito.",
+              "decision_threshold": "= 0 m³/h com bomba parada: normal / > 5 m³/h com bomba parada: válvula de check com defeito — acionar manutenção"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Retirar LO/TO aplicado em A.3 na bomba",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível do sump (silo de polpa antes da bomba): deve ter polpa suficiente para a partida",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar selos mecânicos da bomba: sem vazamento de polpa no eixo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler SEN-CIC-04 com bomba parada para confirmar ausência de bypass",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Selos mecânicos da bomba",
+              "expected": "Sem gotejamento de polpa no eixo; água de selagem circulando (se sistema com water flush)",
+              "deviation": {
+                "condition": "Vazamento de polpa no eixo da bomba",
+                "action": "NÃO ligar bomba; acionar manutenção para substituição dos selos; registrar em FP Seção G — bomba com vazamento de polpa falha rapidamente"
+              }
+            },
+            {
+              "item": "SEN-CIC-04 com bomba parada",
+              "expected": "= 0 m³/h",
+              "deviation": {
+                "condition": "> 5 m³/h com bomba parada",
+                "action": "Válvula de check da bomba com defeito; polpa bypassa os ciclones; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Bomba de ciclone inspecionada (selos, sump)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando selos sem vazamento, sump com nível adequado e SEN-CIC-04 = 0 confirmados"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Vazamento nos selos ou SEN-CIC-04 > 0 com bomba parada",
+              "fill_trigger_description": "Registrar: anomalia, valor do SEN-CIC-04, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Definição da configuração do cluster e confirmação da instrução operacional",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Bomba validada",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui confirmação de equilíbrio com a taxa de CA-04 — o circuito só opera acoplado à moagem."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Confirmar com encarregado: P80 alvo do overflow (µm), pressão de alimentação alvo (kPa), número de ciclones a operar",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular ou consultar a tabela de configuração: dado o fluxo esperado de CA-04 (t/h), qual o número de ciclones necessários para atingir a pressão alvo?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Configurar as válvulas de isolamento do cluster: abrir as válvulas dos ciclones que vão operar; fechar as dos stand-by",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar comunicação com CA-04 (moagem): o circuito de CA-05 só funciona em equilíbrio com a taxa de CA-04",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Instrução operacional confirmada",
+              "expected": "P80 alvo (µm), pressão alvo (kPa) e número de ciclones confirmados pelo encarregado",
+              "deviation": {
+                "condition": "Instrução não confirmada",
+                "action": "NÃO partir a bomba sem instrução clara — nº errado de ciclones = pressão errada = P80 errado desde o primeiro minuto"
+              }
+            },
+            {
+              "item": "Comunicação com CA-04 estabelecida",
+              "expected": "Operador de CA-04 confirmou que o moinho está em operação ou pronto para operar; taxa atual ou esperada informada",
+              "deviation": {
+                "condition": "CA-04 parada ou sem comunicação",
+                "action": "Aguardar confirmação de CA-04 antes de partir a bomba — sem fluxo de CA-04 a bomba circula água e o circuito não classifica"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 6 dir. — Instrução de P80 alvo confirmada com encarregado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando P80 alvo, pressão alvo e nº de ciclones confirmados"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 8 dir. — Comunicação com CA-04 (moagem) para equilíbrio de carga",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando CA-04 confirmou taxa atual ou prevista"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 9 esq. — Número de ciclones em operação vs. demanda de fluxo definido",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após configurar as válvulas de isolamento conforme a instrução"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up — pressurização do cluster",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Partida da bomba e pressurização gradual",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Cluster configurado, instrução confirmada e CA-04 em operação ou pronta (A.5 OK)",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "basis": "estimativa_engenharia",
+            "notes": "Pressurização gradual com variador (50% → alvo); ajuste fino do nº de ciclones abertos."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-01",
+              "role": "decision_reference",
+              "variable": "Pressão de alimentação dos ciclones (kPa)",
+              "use": "Monitorar a pressão durante a partida da bomba. A pressão deve subir gradualmente até a faixa alvo (70–150 kPa). Pressão subindo muito rápido acima de 150 kPa indica cluster com poucos ciclones abertos para o fluxo disponível — abrir mais ciclones.",
+              "decision_threshold": "70–150 kPa: faixa alvo / < 60 kPa: fluxo insuficiente ou ciclones demais abertos / > 160 kPa: ciclones insuficientes — abrir mais"
+            },
+            {
+              "id": "SEN-CIC-04",
+              "role": "decision_reference",
+              "variable": "Fluxo de polpa — alimentação dos ciclones (m³/h)",
+              "use": "Confirmar que o fluxo está crescendo com o aumento da rotação da bomba. Fluxo baixo com pressão alta indica entupimento na tubulação ou no manifold.",
+              "decision_threshold": "Fluxo crescendo proporcionalmente com pressão: normal / Pressão alta + fluxo baixo: possível entupimento — parar bomba e investigar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar a bomba de ciclone em velocidade reduzida (50% se variador de frequência disponível)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aumentar velocidade gradualmente enquanto monitora SEN-CIC-01 subindo para a faixa alvo",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ajustar número de ciclones abertos se necessário para atingir a pressão alvo",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Pressão SEN-CIC-01 atingindo a faixa alvo",
+              "expected": "70–150 kPa (conforme instrução do encarregado) com o número de ciclones configurado em A.5",
+              "deviation": {
+                "condition": "Pressão fora da faixa após ajuste de velocidade da bomba",
+                "action": "Ajustar número de ciclones: pressão alta (> 150 kPa) = abrir mais ciclones; pressão baixa (< 60 kPa) = fechar alguns ciclones; registrar nova configuração em FP Seção D"
+              }
+            },
+            {
+              "item": "Ruído da bomba na partida",
+              "expected": "Uniforme, sem cavitação (chiado ou ruído de bolhas), sem vibração excessiva",
+              "deviation": {
+                "condition": "Cavitação (chiado) ou vibração anormal na partida",
+                "action": "Reduzir velocidade da bomba; verificar nível do sump; ajustar abertura das válvulas de ciclone; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Pressão fora da faixa, cavitação ou ajuste de nº de ciclones necessário na partida",
+              "fill_trigger_description": "Registrar: pressão inicial, nº de ciclones testados, ajuste realizado, pressão final atingida"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Verificação de roping e estabilização do P80",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Bomba em operação estável na pressão alvo (B.1 concluído)",
+            "elapsed_minutes": 5
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 20,
+            "typical": 22,
+            "max": 35,
+            "alert_threshold": 40,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: inspeção de roping aos 5 min; confirmação do P80 no SEN-CIC-03 só após 20 min — mínimo do passo travado pela física da estabilização."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-02",
+              "role": "decision_reference",
+              "variable": "Densidade do underflow (% sólidos)",
+              "use": "Ler densidade do underflow após 5 min de operação. Densidade muito alta (> 85%) indica ápex muito pequeno ou entupido — risco de roping. Densidade muito baixa (< 65%) indica ápex muito grande — classificação ineficiente.",
+              "decision_threshold": "75–82%: faixa alvo / > 85%: risco de roping — inspecionar visualmente / < 65%: ápex muito grande ou pressão baixa"
+            },
+            {
+              "id": "SEN-CIC-03",
+              "role": "decision_reference",
+              "variable": "P80 do overflow — analisador inline (µm)",
+              "use": "Verificar P80 após 15–20 min de operação (tempo para o circuito estabilizar). P80 fora do alvo desde o início deve ser corrigido por ajuste de pressão (adicionar ou remover ciclones) antes de considerar problemas no ápex.",
+              "decision_threshold": "Dentro do alvo ± 15% após 20 min: estabilização normal / Fora do alvo após 20 min: C.2 (ajuste de cluster)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Aguardar 5 min após B.1 e inspecionar visualmente a descarga do underflow de CADA ciclone ativo",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar o padrão de descarga: deve ser em forma de leque (fan/umbrella), abrindo uniformemente em cone",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após 20 min, verificar SEN-CIC-03 para confirmar que P80 está se aproximando do alvo",
+              "duration": {
+                "typical": 12,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Padrão de descarga do underflow (inspeção visual — CADA ciclone ativo)",
+              "ranges": [
+                {
+                  "condition": "Descarga em leque (fan): cone uniforme, material se dispersa e cai livremente",
+                  "classification": "Normal",
+                  "action": "Registrar: OK — prosseguir para monitoramento normal (Sequência C)"
+                },
+                {
+                  "condition": "Descarga em corda (roping): fluxo condensado saindo como corda sem dispersão lateral",
+                  "classification": "Roping Detectado",
+                  "action": "Isolar o ciclone com roping imediatamente; identificar o ápex afetado; substituir o ápex — C.3; NÃO operar ciclone em roping — classificação comprometida e desgaste acelerado do ápex"
+                }
+              ]
+            },
+            {
+              "item": "SEN-CIC-02 densidade do underflow após 5 min",
+              "expected": "75–82% sólidos",
+              "deviation": {
+                "condition": "Density > 85% sólidos em qualquer ciclone",
+                "action": "Maior risco de roping nesse ciclone; inspecionar visualmente com prioridade; ver C.3"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha do log horário (ao atingir estabilização)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher após 20 min de operação estável sem roping: Horário, Pressão alim. (kPa) do SEN-CIC-01, Dens. underflow (% sól.) do SEN-CIC-02, P80 overflow (µm) do SEN-CIC-03, Carga retorno (% estimada), Ciclones ativos (nº), Status: 'Partida OK — sem roping'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário e monitoramento de parâmetros do circuito",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos OU imediatamente após qualquer ajuste de cluster (adição/remoção de ciclone), resolução de roping ou evento relevante",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após ajuste de cluster, roping ou alarme resolvido"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 16,
+            "alert_threshold": 20,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui inspeção visual de roping em todos os underflows ativos."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-01",
+              "role": "decision_reference",
+              "variable": "Pressão de alimentação dos ciclones (kPa)",
+              "use": "Ler e registrar. Tendência de queda de pressão sem mudança no cluster pode indicar desgaste de ápex (abrindo) — investigar. Tendência de alta pode indicar entupimento parcial no manifold ou ápex entupido.",
+              "decision_threshold": "70–150 kPa: normal / < 60 kPa: investigar (ápex desgastado ou ciclones demais) / > 160 kPa: ciclones insuficientes — C.2"
+            },
+            {
+              "id": "SEN-CIC-02",
+              "role": "decision_reference",
+              "variable": "Densidade do underflow (% sólidos)",
+              "use": "Monitorar tendência. Underflow progressivamente mais denso indica ápex se desgastando (fechando). Underflow muito denso = mais carga circulante = maior potência no moinho CA-04. Comunicar CA-04 se underflow > 85% por mais de 30 min.",
+              "decision_threshold": "75–82%: normal / > 85% por > 30 min: comunicar CA-04 e verificar ápex / > 88%: risco alto de roping — inspecionar visualmente"
+            },
+            {
+              "id": "SEN-CIC-03",
+              "role": "decision_reference",
+              "variable": "P80 do overflow — analisador inline (µm)",
+              "use": "O P80 do overflow é o OUTPUT crítico de CA-05 — afeta CA-06, CA-07 e CA-08 simultaneamente. Registrar em cada log e comparar com o alvo. Desvio > 20% do alvo por 2 leituras consecutivas = D.2.",
+              "decision_threshold": "Alvo ± 15%: normal / Desvio 15–20%: ajustar cluster — C.2 / Desvio > 20% por 2 leituras: D.2"
+            },
+            {
+              "id": "SEN-CIC-04",
+              "role": "auto_validated",
+              "variable": "Fluxo de polpa — alimentação dos ciclones (m³/h)",
+              "use": "Sistema registra automaticamente. Queda de fluxo sem mudança na bomba pode indicar entupimento no manifold. Operador valida coerência com o estado do cluster.",
+              "auto_fills_fp_field": "Seção D — referência de fluxo para cálculo de carga circulante"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-CIC-01, SEN-CIC-02 e SEN-CIC-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Validar SEN-CIC-04 contra o estado do cluster",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar visualmente o underflow dos ciclones ativos: todos em fan? algum em roping?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Estimar carga circulante: fluxo de retorno (underflow) como % do fluxo de alimentação nova de CA-04",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores no log horário da FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Inspeção visual do underflow de cada ciclone ativo",
+              "expected": "Todos os ciclones ativos descarregando em forma de leque (fan) — nenhum em roping",
+              "deviation": {
+                "condition": "Qualquer ciclone com descarga em corda (roping)",
+                "action": "Isolá-lo imediatamente e prosseguir para C.3"
+              }
+            },
+            {
+              "item": "Carga circulante estimada",
+              "expected": "150–350% (circuito normal com retorno ao moinho CA-04)",
+              "deviation": {
+                "condition": "Carga circulante estimada > 350%",
+                "action": "Comunicar CA-04 imediatamente — o moinho está recebendo carga excessiva de retorno; verificar se ápex está muito fechado; comunicar encarregado; abrir VCQ-CA05-05"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata da leitura"
+            },
+            {
+              "section": "D",
+              "field": "Pressão alim. (kPa)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual do SEN-CIC-01"
+            },
+            {
+              "section": "D",
+              "field": "Dens. underflow (% sól.)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual do SEN-CIC-02"
+            },
+            {
+              "section": "D",
+              "field": "P80 overflow (µm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual do SEN-CIC-03"
+            },
+            {
+              "section": "D",
+              "field": "Carga retorno (%)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Estimar e registrar: (fluxo underflow / fluxo alimentação nova CA-04) × 100; indicar com nota 'EST' se estimativa visual",
+              "note": "Campo manual: carga circulante exige belt scale no retorno; se não disponível, estimar visualmente e registrar com nota 'EST'"
+            },
+            {
+              "section": "D",
+              "field": "Ciclones ativos",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar número atual de ciclones com válvula aberta e operando"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste de cluster, roping isolado, alarme de sensor ou comunicação com CA-04",
+              "fill_trigger_description": "Descrever: tipo de evento, ação tomada, resultado"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Ajuste do número de ciclones ativos — controle de pressão e P80",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-CIC-01 persistentemente fora da faixa (< 60 kPa ou > 160 kPa) por > 10 min OU SEN-CIC-03 indicando P80 desviando > 15% do alvo",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CIC-01",
+                "threshold": "< 60 kPa ou > 160 kPa por > 10 min"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CIC-03",
+                "threshold": "P80 desviando > 15% do alvo"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 8,
+            "typical": 9,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Típico = um ajuste de 1 ciclone + 5 min de estabilização (âncora textual). Abrir/fechar são caminhos alternativos de manobra equivalente; repetições (1 ciclone por vez) levam ao máximo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-01",
+              "role": "trigger",
+              "variable": "Pressão de alimentação dos ciclones (kPa)",
+              "use": "Neste passo o SEN-CIC-01 é o gatilho ou referência para a decisão de ajuste. Pressão controla o P80: pressão alta → P80 fino; pressão baixa → P80 grosso.",
+              "alert_threshold": "< 60 kPa (ciclones demais) ou > 160 kPa (ciclones de menos)"
+            },
+            {
+              "id": "SEN-CIC-03",
+              "role": "decision_reference",
+              "variable": "P80 do overflow (µm)",
+              "use": "Verificar P80 após cada ajuste de cluster para confirmar que a pressão nova está gerando o P80 desejado.",
+              "decision_threshold": "P80 dentro do alvo ± 15% após ajuste: ajuste eficaz"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Identificar a direção do desvio e a ação correspondente:",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Pressão > 160 kPa (excesso de pressão → P80 muito fino OR risco de sobrecarga da bomba): ABRIR mais um ciclone",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Pressão < 60 kPa (pressão insuficiente → P80 muito grosso): FECHAR um ciclone"
+            },
+            {
+              "text": "Após ajuste de 1 ciclone: aguardar 5 min para estabilização e verificar SEN-CIC-01 e SEN-CIC-03",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Repetir se necessário, 1 ciclone por vez"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Pressão e P80 após ajuste",
+              "ranges": [
+                {
+                  "condition": "SEN-CIC-01 voltou para 70–150 kPa e SEN-CIC-03 se aproximando do alvo",
+                  "classification": "Normalizado",
+                  "action": "Registrar ajuste no log horário (Seção D Obs.); monitorar por mais 2 leituras horárias"
+                },
+                {
+                  "condition": "Pressão não estabiliza mesmo após ajuste de 2 ciclones",
+                  "classification": "Persistente",
+                  "action": "Comunicar encarregado; verificar se CA-04 mudou a taxa (fluxo diferente muda a pressão); verificar bomba de ciclone (D.1)"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclones ativos + Obs./Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: nº anterior de ciclones, nº novo após ajuste, pressão antes/depois, P80 antes/depois do ajuste"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA05-01 — Pressão de alimentação fora da faixa operacional",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Pressão persistentemente fora mesmo após ajuste de cluster",
+              "fill_trigger_description": "Registrar: pressão registrada, ciclones testados, causa identificada, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Resposta a roping — isolamento e substituição de ápex",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador identifica ciclone com descarga em corda (roping) durante inspeção visual do underflow — em C.1 periódico ou em B.2 na partida"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 15,
+            "typical": 25,
+            "max": 45,
+            "alert_threshold": 50,
+            "basis": "estimativa_engenharia",
+            "notes": "Substituição de ápex com o ciclone isolado e o restante do cluster em operação; LO/TO na válvula de isolamento."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-02",
+              "role": "decision_reference",
+              "variable": "Densidade do underflow (% sólidos)",
+              "use": "Após isolar o ciclone com roping, verificar se o SEN-CIC-02 apresenta queda de densidade (o ciclone problemático contribuía com underflow muito denso que eleava a média). Queda indica que a leitura estava afetada pelo roping.",
+              "decision_threshold": "Queda de densidade após isolamento: confirma que o ciclone em roping estava distorcendo a leitura média"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Fechar a válvula de isolamento do ciclone em roping — parar a alimentação nesse ciclone",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar SEN-CIC-01: a pressão subiu após o isolamento? (menos ciclones = mais pressão) — pode ser necessário ajustar o cluster (C.2)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aplicar LO/TO na válvula de isolamento desse ciclone",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Substituir o ápex do ciclone isolado pelo sobressalente correto",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Retirar LO/TO e reabrir o ciclone após substituição",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar visualmente se o ciclone reaberto está agora descarregando em fan",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de roping antes do isolamento",
+              "expected": "Inspeção visual direta pelo operador — corda vs. leque é visualmente inequívoco",
+              "deviation": {
+                "condition": "Dúvida sobre o padrão (condições de iluminação ruins ou fluxo muito baixo)",
+                "action": "Verificar com lanterna ou apoio de segundo operador; NÃO isolar ciclone sem confirmação visual — isolamento desnecessário reduz capacidade"
+              }
+            },
+            {
+              "item": "Ciclone reaberto após substituição do ápex",
+              "expected": "Descarga em leque (fan) confirmada na inspeção visual imediatamente após reabertura",
+              "deviation": {
+                "condition": "Roping persistente após substituição do ápex",
+                "action": "Isolar novamente; verificar: ápex instalado é do tamanho correto? vortex finder também desgastado? registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs./Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: ciclone afetado (posição no cluster), hora de isolamento, hora de substituição do ápex, hora de reabertura, confirmação de fan após reabertura"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA05-03 — Desgaste excessivo de ápex (roping)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Roping confirmado em qualquer ciclone",
+              "fill_trigger_description": "Registrar: ciclone afetado, hora de detecção, ápex substituído (tamanho anterior vs. novo), duração do roping estimada"
+            }
+          ]
+        },
+        {
+          "id": "C.4",
+          "name": "Inspeção periódica visual dos underflows",
+          "trigger": {
+            "type": "periodic_interval",
+            "description": "A cada 2 horas — inspecionar visualmente o underflow de CADA ciclone ativo mesmo sem alarme de sensor",
+            "interval_minutes": 120,
+            "note": "A inspeção a cada 2 h é a principal defesa contra roping não detectado pelos sensores. O SEN-CIC-02 mede a densidade média do manifold — um único ciclone em roping pode não alterar a média o suficiente para disparar alarme."
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 15,
+            "alert_threshold": 18,
+            "occurrence": "por inspeção de underflow",
+            "basis": "estimativa_engenharia",
+            "notes": "Percurso físico por todos os ciclones com válvula aberta; roping detectado → C.3."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-02",
+              "role": "decision_reference",
+              "variable": "Densidade do underflow (% sólidos)",
+              "use": "Antes da inspeção visual, ler SEN-CIC-02. Qualquer subida recente de densidade (comparar com a última leitura horária) aumenta a probabilidade de um ciclone com roping não detectado. Priorizar a inspeção visual quando a tendência é de alta.",
+              "decision_threshold": "Tendência de alta de SEN-CIC-02 desde a última leitura → prioridade máxima na inspeção visual de cada ciclone"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-CIC-02 antes de inspecionar",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Percorrer fisicamente todos os ciclones com válvula aberta",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar a descarga de cada um: leque (fan) = normal; corda (roping) = isolar e prosseguir para C.3",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Padrão de descarga de cada ciclone ativo",
+              "expected": "100% dos ciclones ativos descarregando em fan",
+              "deviation": {
+                "condition": "Qualquer ciclone em roping",
+                "action": "Tratar imediatamente conforme C.3"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs./Ajuste — linha da hora da inspeção periódica",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: '(horário) Inspeção visual de underflows — todos em fan' ou descrever ciclone com roping se identificado e ação tomada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Gestão de eventos críticos",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "Resposta a falha da bomba de ciclone",
+          "trigger": {
+            "type": "compound",
+            "description": "Alarme de falha da bomba (corrente, vibração ou temperatura do motor) OU queda súbita de SEN-CIC-04 para zero com sistema ativo OU SEN-CIC-01 caindo para zero sem mudança no cluster",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Bomba — alarme de corrente / vibração"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CIC-04",
+                "threshold": "Queda para zero com sistema ativo"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-CIC-01",
+                "threshold": "Queda para zero sem mudança no cluster"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 5,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Acoplamento crítico com CA-04: comunicação imediata; máximo = janela antes de transbordo do sump. Instrução de bloqueio sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-01",
+              "role": "decision_reference",
+              "variable": "Pressão de alimentação (kPa)",
+              "use": "Queda para zero confirma que a bomba parou. Distinguir de queda de pressão por abrir muitos ciclones (que gera pressão baixa mas não zero). Zero confirma falha total da bomba.",
+              "decision_threshold": "= 0 kPa com sistema ativo: bomba parou completamente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar imediatamente se a bomba reserva (stand-by) está disponível e acionar",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Comunicar CA-04 (moagem) que o circuito de classificação parou — CA-04 deve reduzir taxa ou parar",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NÃO deixar CA-04 alimentar sem a bomba de ciclone ativa — polpa acumula no sump e transborda"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Bomba reserva disponível e ativa",
+              "ranges": [
+                {
+                  "condition": "Bomba reserva ativa e SEN-CIC-01 voltando à faixa normal em 3 min",
+                  "classification": "Controlado",
+                  "action": "Verificar descarga dos ciclones (fan?); retomar operação normal; registrar em FP Seção G; abrir VCQ-CA05-04"
+                },
+                {
+                  "condition": "Sem bomba reserva ou bomba reserva também falhou",
+                  "classification": "Crítico",
+                  "action": "Comunicar CA-04 para parar moinho imediatamente; acionar manutenção urgente; abrir VCQ-CA05-04; comunicar encarregado e gerência"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA05-04 — Falha na bomba de ciclone",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Bomba principal parou",
+              "fill_trigger_description": "Registrar: hora da falha, valor de SEN-CIC-01 e SEN-CIC-04 no momento, bomba reserva acionada (sim/não), CA-04 notificado (sim/não), duração da parada"
+            },
+            {
+              "section": "D",
+              "field": "Obs./Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: hora da falha, ação imediata, referência à VCQ aberta"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "P80 overflow fora de especificação por mais de 2 horas",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-CIC-03",
+            "threshold": "P80 desviando > 20% do alvo por ≥ 2 leituras horárias consecutivas sem melhora após ajuste de cluster (C.2)",
+            "description": "Identificado no log horário de C.1 ou por alerta do SCADA baseado no SEN-CIC-03"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 8,
+            "typical": 15,
+            "max": 45,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "Caminho dominante = inspeção antecipada de vortex finders; ápex errado é caminho alternativo. Impacto a jusante (CA-06/07/08) exige decisão do encarregado."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-03",
+              "role": "trigger",
+              "variable": "P80 do overflow (µm)",
+              "use": "Neste passo o SEN-CIC-03 É o gatilho. P80 persistentemente fora do alvo após ajustes de pressão indica problema estrutural no circuito.",
+              "alert_threshold": "Desvio > 20% por ≥ 2 leituras consecutivas após tentativa de C.2"
+            },
+            {
+              "id": "SEN-CIC-01",
+              "role": "decision_reference",
+              "variable": "Pressão de alimentação (kPa)",
+              "use": "Verificar correlação: pressão dentro da faixa mas P80 fora = problema nos consumíveis (ápex ou vortex finder). Pressão fora + P80 fora = problema no cluster.",
+              "decision_threshold": "Pressão OK + P80 fora: verificar ápex e vortex / Pressão fora + P80 fora: ajustar cluster (C.2)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar correlação entre SEN-CIC-01 e SEN-CIC-03",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se pressão OK mas P80 grosso: verificar desgaste dos vortex finders (C.4 antecipada) — vortex desgastado eleva P80",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se pressão OK mas P80 fino: verificar se ápex menor que o nominal foi instalado erroneamente"
+            },
+            {
+              "text": "Comunicar encarregado: P80 fora por > 2h impacta CA-06, CA-07 e CA-08 — decisão de continuar ou parar é do encarregado",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Causa identificada e corrigida",
+              "ranges": [
+                {
+                  "condition": "Vortex finder desgastado identificado e substituído — P80 voltou ao alvo",
+                  "classification": "Resolvido",
+                  "action": "Registrar em FP Seção G e abrir VCQ-CA05-02 com causa e resolução"
+                },
+                {
+                  "condition": "Causa não identificada ou não corrigível no turno",
+                  "classification": "Persistente",
+                  "action": "Manter aberta a VCQ-CA05-02; comunicar CA-06/CA-07/CA-08 do desvio de P80 para que ajustem reagentes/operação; registrar em FP Seção G"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA05-02 — P80 overflow fora de especificação por > 2 h",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "P80 persistentemente fora após ajuste de cluster (C.2)",
+              "fill_trigger_description": "Registrar: P80 medido vs. alvo, desvio %, duração, ajustes tentados, causa identificada, CA-06/07/08 notificados"
+            },
+            {
+              "section": "D",
+              "field": "Obs./Ajuste — linhas das horas com desvio",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar em cada linha de log: valor de P80, ajuste tentado, resultado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Esvaziamento do sump e parada da bomba",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado — normalmente associada à parada de CA-04"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 13,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Esvaziamento do sump até SEN-CIC-04 < 10 m³/h por > 30 s; lavagem com água limpa é condicional (parada > 4 h) e adiciona ~10 min fora do típico."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-04",
+              "role": "decision_reference",
+              "variable": "Fluxo de polpa — alimentação dos ciclones (m³/h)",
+              "use": "Monitorar a queda de fluxo conforme o sump esvazia. Quando SEN-CIC-04 cair para próximo de zero, o sump está vazio e é seguro parar a bomba.",
+              "decision_threshold": "< 10 m³/h por > 30 s: sump praticamente vazio — pode parar a bomba"
+            }
+          ],
+          "actions": [
+            {
+              "text": "CA-04 deve ter parado ou estar parando a alimentação antes do shut-down de CA-05",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter a bomba de ciclone ativa até o sump esvaziar (SEN-CIC-04 < 10 m³/h por > 30 s)",
+              "duration": {
+                "typical": 12,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Após parar a bomba: lavar o circuito com água limpa se operação parada por > 4 h (evitar solidificação de polpa)"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de sump vazio antes de parar bomba",
+              "expected": "SEN-CIC-04 < 10 m³/h por ≥ 30 s consecutivos",
+              "deviation": {
+                "condition": "Parar a bomba com sump ainda cheio",
+                "action": "Polpa solidifica no sump e entope — religar a bomba até o sump esvaziar; evitar parada prematura"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar 'Shut-down — sump esvaziado, bomba parada' com horário"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Inspeção pós-turno e verificação de ápex",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Bomba parada e circuito sem fluxo (E.1 concluído)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 12,
+            "typical": 18,
+            "max": 30,
+            "alert_threshold": 35,
+            "basis": "estimativa_engenharia",
+            "notes": "Inspeção de ápex/vortex com fluxo parado — condição de visibilidade máxima dos consumíveis."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Aplicar LO/TO na bomba de ciclone",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar visualmente todos os ápex e vortex finders do cluster com a operação parada — condição melhor de inspeção que durante operação",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar condição de cada ápex: abertura estimada, desgaste visível, necessidade de substituição",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar o corpo dos ciclones: algum com perfuração por abrasão interna visível agora que o fluxo parou?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Condição dos ápex inspecionados com sistema parado",
+              "expected": "Todos os ápex com abertura uniforme e desgaste ≤ 50% da espessura original estimada",
+              "deviation": {
+                "condition": "Ápex com desgaste > 50% ou abertura claramente diferente entre ciclones do mesmo cluster",
+                "action": "Programar substituição dos ápex comprometidos para o início do próximo turno; registrar em FP Seção G e Seção E"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Bomba de ciclone — horas rodadas no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar horas de operação efetiva da bomba no turno (para controle de manutenção preditiva dos selos)"
+            },
+            {
+              "section": "E",
+              "field": "Próxima troca de ápex / vortex",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Atualizar: condição dos ápex inspecionados, ciclones que precisam de substituição, turno programado para substituição"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Ápex com desgaste > 50%, perfuração de ciclone ou qualquer anomalia identificada",
+              "fill_trigger_description": "Registrar: componente, posição no cluster, condição, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIC-03",
+              "role": "decision_reference",
+              "variable": "P80 do overflow (µm) — última leitura do turno",
+              "use": "Registrar para o operador entrante. P80 no final do turno é referência para o próximo turno verificar se houve mudança de comportamento do circuito na transição.",
+              "decision_threshold": "Informativo — registrar último valor para passagem de turno"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas do log horário preenchidas? inspeções periódicas de underflow registradas?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com totais do turno",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar status de todas as VCQs abertas",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Registro de todas as inspeções periódicas de underflow (C.4)",
+              "expected": "Pelo menos uma inspeção a cada 2 h registrada na Seção D Obs.",
+              "deviation": {
+                "condition": "Hora sem inspeção visual registrada",
+                "action": "Registrar que a inspeção foi feita (se foi) ou indicar que não foi realizada com justificativa — ausência de registro é falha de rastreabilidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Pressão de alimentação média do turno (kPa)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Calcular média aritmética dos valores de pressão registrados no log Seção D"
+            },
+            {
+              "section": "E",
+              "field": "P80 overflow médio (µm)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Calcular média das leituras de SEN-CIC-03 registradas no log Seção D"
+            },
+            {
+              "section": "E",
+              "field": "Carga circulante estimada (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Média das estimativas de carga circulante registradas no log"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: ropings, substituições de ápex, falha de bomba, desvios de P80. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-05"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral cobrindo: configuração atual do cluster (nº de ciclones ativos e pressão média), condição dos ápex (normal/atenção/substituição programada), P80 médio do turno e último valor de SEN-CIC-03, anomalias e VCQs abertas, estoque de ápex e vortex sobressalentes",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante",
+              "expected": "Confirma: configuração do cluster, condição dos ápex, P80 médio, anomalias abertas",
+              "deviation": {
+                "condition": "Operador entrante com dúvida",
+                "action": "Esclarecer antes de assinar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa, Seção G preenchida, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: configuração do cluster, condição dos ápex, P80 médio, anomalias abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

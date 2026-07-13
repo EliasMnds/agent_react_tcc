@@ -1,0 +1,2010 @@
+{
+  "document": {
+    "code": "IT-CA02",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-02",
+    "step_name": "Britagem Primária",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito de britagem)",
+    "equipment": [
+      "Britador primário (mandíbula / giratório)",
+      "Alimentador vibratório / correia",
+      "Correias transportadoras"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA02_RT_FP_PDS.docx",
+      "FP": "DOC_CA02_RT_FP_PDS.docx",
+      "PDS": "DOC_CA02_RT_FP_PDS.docx"
+    },
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "DDS com ênfase em LO/TO e ruído > 85 dB."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-02",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco em: operação de britadores, LO/TO, ruído (> 85 dB obrigatório prot. auricular), poeira de sílica",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Presença de todos os operadores",
+              "expected": "Todos presentes e confirmados",
+              "deviation": {
+                "condition": "Operador ausente",
+                "action": "Não iniciar operação sem substituto designado pelo supervisor"
+              }
+            },
+            {
+              "item": "EPI completo para britagem",
+              "components": [
+                "Capacete",
+                "Óculos de proteção",
+                "Protetor auricular tipo concha ou moldado (NR-15 — ruído > 85 dB)",
+                "Máscara PFF2 (poeira de sílica)",
+                "Botina com biqueira de aço",
+                "Luvas de raspa"
+              ],
+              "deviation": {
+                "condition": "Qualquer item de EPI faltando, especialmente protetor auricular",
+                "action": "Operador não entra em operação; ruído de britador pode exceder 100 dB — risco imediato sem EPI"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1, antes do DDS",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 11 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Inspeção geral do britador e sistemas auxiliares",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Percurso externo completo do britador, alimentador e correia de produto."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Percorrer o britador externamente inspecionando câmara, grades, proteções e correia de produto",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar alimentador (correia ou vibratório) — desgaste de correia, fixação de calhas",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estado visual das mandíbulas ou do revestimento de giro (desgaste excessivo visível?)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Grades e proteções fixas",
+              "expected": "Todas as grades no lugar, parafusadas, sem abertura que permita acesso à câmara em operação",
+              "deviation": {
+                "condition": "Grade solta, ausente ou removida",
+                "action": "NÃO ligar britador; acionar manutenção; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Câmara de britagem",
+              "expected": "Sem material retido da operação anterior, sem ferramental ou objeto estranho",
+              "deviation": {
+                "condition": "Material retido ou objeto estranho na câmara",
+                "action": "Aplicar LO/TO; remover material com ferramental apropriado; NÃO inserir mãos; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Alimentador",
+              "expected": "Correia/calha sem rasgos visíveis, fixação da calha de descarga OK",
+              "deviation": {
+                "condition": "Rasgo ou desalinhamento visível",
+                "action": "Acionar manutenção antes do start-up; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Correia transportadora de produto",
+              "expected": "Correia centrada nos tambores, sem emendas soltas, raspadores posicionados",
+              "deviation": {
+                "condition": "Desalinhamento ou emenda solta",
+                "action": "Acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — Alimentador inspecionado (correia / vibratório)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar alimentador sem anomalias"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 dir. — Correia transportadora de produto inspecionada",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspecionar correia de produto"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia identificada na inspeção geral",
+              "fill_trigger_description": "Descrever: componente com anomalia, localização, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Verificação do sistema de lubrificação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção geral concluída sem bloqueios",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-02",
+              "role": "decision_reference",
+              "variable": "Temperatura mancal principal (°C)",
+              "use": "Ler temperatura dos mancais antes do start-up. Temperatura ambiente esperada (< 40 °C) confirma que o sistema de lubrificação não aqueceu em excesso na parada. Temperatura acima de 45 °C em mancal parado indica problema de dissipação — investigar antes de ligar.",
+              "decision_threshold": "< 40 °C antes do start-up: normal / 40–45 °C: investigar / > 45 °C: acionar manutenção antes de ligar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar nível de óleo no reservatório do sistema de lubrificação — visor de nível ou dipstick",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar pressão no manômetro do circuito de lubrificação (com sistema em stand-by se aplicável)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler temperatura dos mancais no SEN-BRT-02 antes de qualquer partida",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível de óleo do britador",
+              "expected": "Entre MIN e MAX do visor de nível; óleo sem turbidez ou partículas metálicas visíveis",
+              "deviation": {
+                "condition": "Nível abaixo do MIN ou óleo turvo / com partículas",
+                "action": "NÃO ligar britador; acionar manutenção; registrar em FP Seção G com descrição do problema"
+              }
+            },
+            {
+              "item": "Temperatura SEN-BRT-02 (pré-start-up)",
+              "expected": "< 40 °C — temperatura de mancal parado deve estar próxima da temperatura ambiente",
+              "deviation": {
+                "condition": "Temperatura mancal > 45 °C com britador parado",
+                "action": "Investigar: possível falha de dissipação ou mancal aquecido da operação anterior; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 2 dir. — Sistema de lubrificação do britador verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando nível de óleo OK e temperatura mancal < 40 °C confirmados"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Nível de óleo do britador verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar nível entre MIN e MAX"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Nível de óleo fora da faixa ou temperatura mancal > 45 °C",
+              "fill_trigger_description": "Registrar: parâmetro anômalo, valor medido, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Medição e registro do CSS com LO/TO aplicado",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Sistema de lubrificação validado",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 25,
+            "typical": 35,
+            "max": 60,
+            "alert_threshold": 70,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado por LO/TO + medição com chumbo. Mínimo = CSS já no alvo (sem ajuste hidráulico); máximo = ajuste + repetição da medição."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "OBRIGATÓRIO: aplicar LO/TO (lockout/tagout) no britador e no alimentador antes de qualquer acesso à câmara",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inserir 3 pedaços de chumbo (chumbo de telhado, seção ~25×25 mm) em posições diferentes da câmara",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Girar o rotor manualmente (ou via sistema de giro lento, se disponível) para comprimir o chumbo",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Retirar os chumbus e medir a espessura de cada um com paquímetro",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular a média das 3 medições — esse é o CSS real do turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Comparar CSS medido com CSS alvo definido pela instrução do encarregado",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ajustar CSS via sistema hidráulico se fora do alvo; repetir medição após ajuste",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "LO/TO aplicado antes do acesso",
+              "expected": "Cadeado pessoal do operador aplicado no dispositivo de isolamento de energia do britador E do alimentador",
+              "deviation": {
+                "condition": "LO/TO não aplicado ou incompleto",
+                "action": "PARAR IMEDIATAMENTE — NÃO entrar na câmara sem LO/TO. Risco de acionamento acidental = amputação ou morte."
+              }
+            },
+            {
+              "item": "CSS medido vs. CSS alvo",
+              "expected": "CSS medido dentro de ±5 mm do alvo definido pelo encarregado",
+              "deviation": {
+                "condition": "CSS fora de ±5 mm do alvo",
+                "action": "Ajustar via sistema hidráulico; repetir medição até dentro da tolerância; registrar ajuste na FP Seção D"
+              }
+            },
+            {
+              "item": "Desgaste das mandíbulas / revestimento",
+              "expected": "Espessura residual > 20% da espessura original (verificar com inspeção visual — bordas das mandíbulas ainda com perfil definido)",
+              "deviation": {
+                "condition": "Desgaste visualmente > 80% ou espessura residual ≤ 20%",
+                "action": "Registrar em FP Seção G; programar troca preventiva com manutenção antes do próximo turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 4 dir. — CSS (abertura de fechamento) medido e registrado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após medição e confirmação dentro do alvo"
+            },
+            {
+              "section": "D",
+              "field": "CSS (mm) — primeira entrada do log (início de turno)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar o CSS médio medido com chumbo (média das 3 peças); indicar se foi ajustado",
+              "note": "Campo manual: CSS é medido fisicamente com chumbo — não há sensor de CSS na câmara de britagem"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Desgaste de mandíbula > 80% ou CSS fora do alvo mesmo após ajuste",
+              "fill_trigger_description": "Registrar: CSS medido, CSS alvo, nº de ajustes realizados, condição das mandíbulas, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Teste do metal detector e sistemas de segurança",
+          "trigger": {
+            "type": "step_completion",
+            "description": "LO/TO retirado após medição do CSS",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Retirar LO/TO do britador e alimentador (confirmar que câmara está limpa e fechada antes)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Testar metal detector da correia de alimentação com a peça metálica padrão de calibração",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que o alarme dispara e que a parada automática da correia é acionada",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Restaurar sistema após teste (resetar alarme, confirmar correia OK)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar travas e sensores de posição de todas as grades de proteção",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Metal detector — resposta ao padrão de calibração",
+              "expected": "Alarme sonoro e visual dispara ao passar a peça padrão; correia para automaticamente (se integrado)",
+              "deviation": {
+                "condition": "Metal detector não dispara com peça padrão",
+                "action": "NÃO operar o britador; acionar manutenção de instrumentação; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Travas e sensores de grades de proteção",
+              "expected": "Todas as travas ativadas; sistema intertravado (abertura de grade bloqueia partida)",
+              "deviation": {
+                "condition": "Sensor ou trava com defeito",
+                "action": "NÃO operar o britador sem intertravamento funcional; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 dir. — Sistema de detecção de metais ativado (metal detector)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando metal detector testado e disparando corretamente com peça padrão"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 4 esq. — Sistema de segurança (travas, grades, sensores) verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando todas as travas e sensores de proteção testados e funcionais"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Metal detector ou qualquer trava de segurança com defeito",
+              "fill_trigger_description": "Registrar: componente com falha, hora, ação tomada, responsável acionado"
+            }
+          ]
+        },
+        {
+          "id": "A.6",
+          "name": "Confirmação da instrução operacional do turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os sistemas de segurança validados",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 10,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Contatar encarregado para confirmar: taxa de alimentação alvo (t/h), CSS alvo (mm), meta de produção do turno (t)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar nível de estoque ROM disponível em CA-01 (≥ 4 h de alimentação)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Instrução de operação recebida do encarregado",
+              "expected": "Taxa alvo (t/h), CSS alvo (mm) e meta de produção (t) confirmados verbalmente ou por escrito",
+              "deviation": {
+                "condition": "Instrução não confirmada",
+                "action": "NÃO iniciar start-up sem instrução clara; aguardar confirmação do encarregado"
+              }
+            },
+            {
+              "item": "Estoque ROM em CA-01",
+              "expected": "≥ 4 h de alimentação disponível confirmado com operador de CA-01",
+              "deviation": {
+                "condition": "Estoque < 4 h",
+                "action": "Aguardar reposição antes do start-up ou iniciar com taxa reduzida conforme instrução do encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 6 dir. — Instrução de alimentação (t/h alvo) confirmada com encarregado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando taxa alvo, CSS alvo e meta do turno confirmados"
+            },
+            {
+              "section": "E",
+              "field": "Meta de britagem no turno (t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar meta informada pelo encarregado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Sequência de partida",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todas as verificações pré-turno concluídas (A.6 OK)",
+            "prerequisite": "A.6"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Partida em sequência obrigatória, com confirmação componente a componente."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-04",
+              "role": "decision_reference",
+              "variable": "Nível hopper de alimentação (%)",
+              "use": "Verificar que hopper NÃO está em nível crítico (> 90%) antes de ligar — hopper cheio + britador ainda acelerando = sobrecarga na partida. Nível ideal para start-up: 30–60%.",
+              "decision_threshold": "> 90%: aguardar escoamento antes de ligar / 30–60%: faixa ideal para partida"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar nível do hopper no SEN-BRT-04 antes de iniciar",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar na seguinte sequência obrigatória (aguardar confirmação de funcionamento de cada componente antes do próximo):",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  1. Correia transportadora de produto (destino dos fragmentos)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  2. Correia de alimentação do britador",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  3. Alimentador vibratório (ainda sem material — taxa zero)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  4. Britador principal (iniciar rotor em vazio)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Sequência de partida",
+              "expected": "Cada componente confirma funcionamento (sem alarme, velocidade nominal) antes do próximo ser ligado",
+              "deviation": {
+                "condition": "Qualquer componente não liga ou gera alarme na partida",
+                "action": "Parar sequência; NÃO ligar componentes seguintes; investigar causa; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Nível hopper (SEN-BRT-04) no momento da partida",
+              "expected": "30–60%",
+              "deviation": {
+                "condition": "Hopper > 80% antes da partida",
+                "action": "Aguardar hopper baixar para < 70% antes de iniciar — evitar sobrecarga na aceleração do rotor"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia durante a sequência de partida",
+              "fill_trigger_description": "Registrar: componente com problema, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Operação em vazio — verificação de 2 minutos",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "Britador principal ligado (B.1 concluído)",
+            "elapsed_minutes": 2
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 5,
+            "alert_threshold": 8,
+            "basis": "estimativa_engenharia",
+            "notes": "Espera de 2 min em vazio fixada pelo texto do passo; leituras de sensores em paralelo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Em vazio, a potência deve corresponder apenas ao torque de inércia do rotor — tipicamente 5–15% da potência nominal. Valor acima de 25% em vazio indica material retido ou problema mecânico. Confirmar faixa específica do fabricante antes de operar.",
+              "decision_threshold": "< 25% do nominal em vazio: normal / > 25% em vazio: possível material retido — parar e inspecionar"
+            },
+            {
+              "id": "SEN-BRT-02",
+              "role": "decision_reference",
+              "variable": "Temperatura mancal principal (°C)",
+              "use": "Acompanhar tendência durante os 2 min em vazio. Temperatura deve subir levemente (aquecimento por atrito, normal) mas não deve subir mais de 5 °C em 2 min sem carga. Subida rápida indica problema de lubrificação.",
+              "decision_threshold": "Subida ≤ 5 °C em 2 min: normal / Subida > 8 °C em 2 min: parar e verificar lubrificação"
+            },
+            {
+              "id": "SEN-BRT-03",
+              "role": "decision_reference",
+              "variable": "Vibração do britador (mm/s)",
+              "use": "Vibração em vazio deve ser baixa — partículas residuais, desequilíbrio ou problema de mancal aparecem imediatamente sem a amortização do material. Qualquer leitura > 5 mm/s em vazio é sinal de alerta.",
+              "decision_threshold": "< 5 mm/s em vazio: normal / 5–8 mm/s: investigar antes de alimentar / > 8 mm/s: PARAR"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Aguardar 2 minutos com o britador funcionando em vazio",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar e ouvir o britador: ruído deve ser uniforme, sem batimentos ou rangidos",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Consultar SEN-BRT-01, SEN-BRT-02 e SEN-BRT-03 durante o intervalo",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Ruído do britador em vazio",
+              "expected": "Uniforme, sem batimentos rítmicos, rangidos metálicos ou variações súbitas de tom",
+              "deviation": {
+                "condition": "Ruído anormal identificado",
+                "action": "PARAR britador imediatamente; acionar manutenção; registrar em FP Seção G com descrição do ruído"
+              }
+            },
+            {
+              "item": "SEN-BRT-01 potência em vazio",
+              "expected": "< 25% da potência nominal",
+              "deviation": {
+                "condition": "Potência em vazio > 25% nominal",
+                "action": "PARAR britador; verificar câmara quanto a material retido; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-BRT-03 vibração em vazio",
+              "expected": "< 5 mm/s",
+              "deviation": {
+                "condition": "Vibração > 5 mm/s em vazio",
+                "action": "PARAR britador; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Ruído anormal ou leituras de sensor fora da faixa de vazio",
+              "fill_trigger_description": "Registrar: sensor com leitura anômala, valor, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Rampa de alimentação até taxa alvo",
+          "trigger": {
+            "type": "step_completion",
+            "description": "2 minutos em vazio sem anomalias (B.2 OK)",
+            "prerequisite": "B.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 45,
+            "typical": 47,
+            "max": 75,
+            "alert_threshold": 90,
+            "basis": "estimativa_engenharia",
+            "notes": "Rampa ditada pelo texto: 30%→100% em 7 incrementos de 10% × 5 min + 10 min estáveis. Máximo = incrementos adiados por potência 85–95%."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Monitorar a cada aumento de taxa. Regra: NÃO aumentar a taxa se potência estiver acima de 85% do nominal no momento do aumento. Aguardar estabilização antes do próximo incremento.",
+              "decision_threshold": "< 85% do nominal: pode aumentar taxa / 85–95%: aguardar estabilização / > 95%: reduzir taxa imediatamente"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Confirmar que cada incremento de taxa está sendo efetivamente entregue ao britador. Taxa no belt scale deve subir junto com o ajuste do alimentador — discrepância indica problema no alimentador.",
+              "decision_threshold": "Leitura do belt scale deve acompanhar o ajuste do alimentador com defasagem ≤ 30 s"
+            },
+            {
+              "id": "SEN-BRT-04",
+              "role": "decision_reference",
+              "variable": "Nível hopper de alimentação (%)",
+              "use": "Manter nível entre 30–80% durante a rampa. Hopper muito cheio (> 80%) durante a rampa indica que a taxa está acima da capacidade de britagem naquele CSS — reduzir taxa.",
+              "decision_threshold": "30–80%: normal / > 80%: reduzir taxa do alimentador / > 90%: parar alimentação temporariamente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Iniciar alimentação a 30% da taxa alvo (ex.: se alvo = 300 t/h, iniciar em 90 t/h)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aumentar taxa em incrementos de 10% a cada 5 minutos, verificando SEN-BRT-01 antes de cada aumento",
+              "duration": {
+                "typical": 35,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ao atingir a taxa alvo: aguardar 10 minutos de operação estável antes de considerar start-up concluído",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Potência (SEN-BRT-01) a cada incremento de taxa",
+              "expected": "< 85% do nominal antes de cada novo aumento",
+              "deviation": {
+                "condition": "Potência entre 85–95% no momento do incremento",
+                "action": "Aguardar 5 min adicionais sem aumentar taxa; só prosseguir quando potência voltar < 85%"
+              }
+            },
+            {
+              "item": "Nível hopper (SEN-BRT-04) durante rampa",
+              "expected": "30–80%",
+              "deviation": {
+                "condition": "Hopper > 80% durante a rampa",
+                "action": "Parar de aumentar taxa; aguardar hopper baixar para 60% antes de novo incremento"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha completa do log horário (ao atingir taxa alvo)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher primeira linha do log quando britador atingir operação estável na taxa alvo: Horário, Alimentação (t/h) do SEN-COR-01, Potência (kW) do SEN-BRT-01, CSS (mm) medido em A.4, Status: 'Partida OK'",
+              "note": "Potência e alimentação são lidos dos sensores e transcritos manualmente no log — SEN-BRT-01 e SEN-COR-01 como decision_reference para este preenchimento"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário e monitoramento de parâmetros",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos de operação OU imediatamente após qualquer ajuste significativo (CSS, taxa, alarme resolvido)",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após qualquer ajuste de CSS, ajuste de taxa ou resolução de alarme"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 15,
+            "alert_threshold": 20,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Uma execução por hora de operação, conforme gatilho periódico."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Ler valor atual e tendência dos últimos 15 min. Tendência crescente sem aumento de taxa indica desgaste de mandíbula (CSS fechando por desgaste) — investigar. Registrar valor no log horário.",
+              "decision_threshold": "< 85%: normal / 85–95%: reduzir taxa / > 95%: parar alimentação — VCQ-CA02-02"
+            },
+            {
+              "id": "SEN-BRT-02",
+              "role": "decision_reference",
+              "variable": "Temperatura mancal principal (°C)",
+              "use": "Ler temperatura atual. Qualquer tendência de subida contínua entre leituras horárias (> 3 °C/h sem mudança de carga) indica deterioração da lubrificação — investigar antes de atingir o limiar crítico.",
+              "decision_threshold": "< 65 °C: normal / 65–75 °C: alerta — aumentar frequência de monitoramento / ≥ 80 °C: PARAR (C.3)"
+            },
+            {
+              "id": "SEN-BRT-03",
+              "role": "decision_reference",
+              "variable": "Vibração do britador (mm/s)",
+              "use": "Vibração crescente pode indicar desgaste de mancal ou desequilíbrio por desgaste assimétrico das mandíbulas. Tendência crescente entre leituras horárias mesmo sem mudança operacional deve ser reportada.",
+              "decision_threshold": "< 5 mm/s: normal / 5–8 mm/s: alerta — monitorar / ≥ 10 mm/s: PARAR"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "auto_validated",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Sistema registra automaticamente a taxa média do período. Operador valida que o valor é coerente com os ajustes feitos no alimentador durante o turno.",
+              "auto_fills_fp_field": "Seção D — Alimentação (t/h) do log horário"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-BRT-01, SEN-BRT-02 e SEN-BRT-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Validar valor do SEN-COR-01 no log",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Estimar P80 do produto: coletar amostra visual da correia de produto e comparar com gabarito de referência ou peneirar in loco",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores na linha do log horário da FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tendência dos parâmetros nas últimas 2 leituras",
+              "expected": "Parâmetros estáveis ou com variação coerente com mudanças operacionais feitas",
+              "deviation": {
+                "condition": "Qualquer parâmetro com tendência crescente sem causa operacional identificada",
+                "action": "Registrar tendência no log; aumentar frequência de monitoramento para cada 30 min; comunicar encarregado"
+              }
+            },
+            {
+              "item": "P80 do produto estimado",
+              "expected": "Dentro do alvo definido pelo encarregado — tipicamente 100–200 mm para britagem primária",
+              "deviation": {
+                "condition": "P80 acima do alvo por 2 leituras consecutivas",
+                "action": "Ajustar CSS: apertar em 5 mm; repetir medição de CSS com chumbo conforme A.4; registrar ajuste na FP"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata da leitura"
+            },
+            {
+              "section": "D",
+              "field": "Alimentação (t/h)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Validar valor do SEN-COR-01; confirmar coerência com ajuste do alimentador",
+              "note": "Sistema preenche automaticamente a partir do SEN-COR-01; operador confirma"
+            },
+            {
+              "section": "D",
+              "field": "Potência (kW)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual lido do SEN-BRT-01"
+            },
+            {
+              "section": "D",
+              "field": "P80 produto (mm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar estimativa por amostra visual ou medição de campo; indicar método (visual / peneira)",
+              "note": "Campo manual: não há sensor inline de P80 na saída do britador primário"
+            },
+            {
+              "section": "D",
+              "field": "CSS (mm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar CSS atual: usar valor de A.4 se não houve ajuste, ou valor da última medição pós-ajuste"
+            },
+            {
+              "section": "D",
+              "field": "Status",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: Normal / Ajuste de CSS / Alarme resolvido / Manutenção / Redução de taxa"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste, alarme ou observação relevante no período",
+              "fill_trigger_description": "Descrever: ajuste realizado, alarme ocorrido e ação, anomalia identificada"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Resposta a alarme de sobrecarga de potência",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-BRT-01",
+            "threshold": "Potência ≥ 90% do nominal por > 5 minutos consecutivos",
+            "description": "Alerta emitido pelo SCADA/CLP a partir do SEN-BRT-01"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 19,
+            "typical": 19,
+            "max": 40,
+            "alert_threshold": 45,
+            "basis": "estimativa_engenharia",
+            "notes": "Caminho feliz fixado pelo texto: redução + 3 min de verificação + 15 min de taxa reduzida. Máximo = segunda redução; acima do alerta → parada controlada conforme desvio."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "trigger",
+              "variable": "Potência do britador (kW)",
+              "use": "Neste passo, o SEN-BRT-01 É o gatilho — o sistema emitiu o alerta. O operador responde à notificação.",
+              "alert_threshold": "≥ 90% do nominal por > 5 min consecutivos"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Reduzir taxa de alimentação em 15% imediatamente via ajuste do alimentador",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 3 minutos e verificar se potência retornou abaixo de 85%",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se retornou: manter taxa reduzida por 15 min antes de tentar aumentar novamente",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se NÃO retornou: reduzir mais 15% e aguardar mais 3 min"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Potência após redução de 15% de taxa",
+              "ranges": [
+                {
+                  "condition": "Potência retornou < 85% em 3 min",
+                  "classification": "Controlado",
+                  "action": "Manter taxa reduzida 15 min; tentar recuperar gradualmente (5% a cada 10 min); registrar em log horário"
+                },
+                {
+                  "condition": "Potência ainda 85–95% após redução de 30%",
+                  "classification": "Alerta",
+                  "action": "Comunicar encarregado; investigar causa (CSS fechado? material mais resistente? desgaste?); abrir FP VCQ-CA02-02"
+                },
+                {
+                  "condition": "Potência ≥ 95% — não melhora com redução de taxa",
+                  "classification": "Crítico",
+                  "action": "PARAR alimentação; aguardar britador estabilizar; acionar encarregado + manutenção; abrir FP VCQ-CA02-02"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar imediatamente: horário do alarme SEN-BRT-01, valor de potência, % redução de taxa, status após redução"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA02-02 — Potência acima do limite (sobrecarga)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Potência ≥ 95% ou situação não controlada com redução de taxa",
+              "fill_trigger_description": "Registrar: potência máxima atingida, taxa na época, ações tomadas, status (controlado / parado)"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Resposta a alarme de temperatura de mancal",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-BRT-02",
+            "threshold": "Temperatura mancal ≥ 65 °C",
+            "description": "Alerta emitido pelo SCADA/CLP a partir do SEN-BRT-02"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 30,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Acima de 30 min com temperatura subindo → parada controlada conforme desvio do passo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-02",
+              "role": "trigger",
+              "variable": "Temperatura mancal principal (°C)",
+              "use": "Neste passo, o SEN-BRT-02 É o gatilho. O sistema emitiu o alerta. O operador responde à notificação.",
+              "alert_threshold": "≥ 65 °C (alerta) / ≥ 80 °C (crítico — parar britador)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar manualmente se há vazamento de óleo no sistema de lubrificação",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível de óleo no reservatório (pode ter baixado durante a operação)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar a tendência: a temperatura está subindo ou estabilizando?",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Temperatura mancal após identificação do alarme",
+              "ranges": [
+                {
+                  "condition": "65–75 °C e estabilizando",
+                  "classification": "Alerta Controlado",
+                  "action": "Verificar lubrificação; reduzir taxa em 10%; monitorar a cada 15 min; registrar em FP log horário"
+                },
+                {
+                  "condition": "65–75 °C e subindo continuamente",
+                  "classification": "Alerta Progressivo",
+                  "action": "Comunicar encarregado; preparar para parada programada; abrir FP VCQ-CA02-04"
+                },
+                {
+                  "condition": "≥ 80 °C — qualquer tendência",
+                  "classification": "Crítico",
+                  "action": "PARAR britador imediatamente; acionar manutenção; NÃO religar sem autorização de manutenção; abrir FP VCQ-CA02-04"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: horário do alarme SEN-BRT-02, valor de temperatura, tendência (subindo/estabilizando), ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA02-04 — Falha mecânica (mancal)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Temperatura ≥ 75 °C progressiva ou ≥ 80 °C",
+              "fill_trigger_description": "Registrar: temperatura máxima atingida, hora, tendência, causa identificada (vazamento? nível baixo?), britador parado ou não"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Gestão de eventos críticos — boulder e metal",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "Detecção de boulder ou metal — parada de emergência da alimentação",
+          "trigger": {
+            "type": "compound",
+            "description": "Alarme do metal detector na correia de alimentação OU observação visual de bloco > abertura máxima do britador OU pico súbito de SEN-BRT-01 seguido de queda (tentativa de britagem de sobretalho)",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Metal detector (correia alimentação)",
+                "threshold": "Alarme disparo com objeto metálico"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Bloco > abertura máxima visível no alimentador ou na grelha"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-BRT-01",
+                "threshold": "Pico súbito de potência seguido de queda — padrão de sobretalho"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 6,
+            "alert_threshold": 8,
+            "basis": "estimativa_engenharia",
+            "notes": "Observação de 2 min com alimentação parada fixada pelo texto; instrução de segurança sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Após parar alimentação: verificar se potência está caindo normalmente (britador vazio) ou continua alta (boulder preso na câmara). Potência alta com alimentação parada = câmara com material retido.",
+              "decision_threshold": "Potência caindo → boulder não preso / Potência estável ou alta com alimentação parada → boulder preso — não religar"
+            },
+            {
+              "id": "SEN-BRT-03",
+              "role": "decision_reference",
+              "variable": "Vibração do britador (mm/s)",
+              "use": "Vibração anormal após parar alimentação pode indicar boulder preso causando impacto irregular no rotor. Vibração crescente = parar britador imediatamente.",
+              "decision_threshold": "Vibração crescente com alimentação parada → PARAR britador"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PARAR alimentação imediatamente (desligar alimentador)",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter britador girando em vazio — NÃO desligar o britador imediatamente",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar SEN-BRT-01 e SEN-BRT-03 durante 2 min com alimentação parada",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se metal detector: NÃO entrar na área da correia sem LO/TO"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tipo de evento",
+              "ranges": [
+                {
+                  "condition": "Metal detector — objeto metálico confirmado na correia",
+                  "classification": "Metal",
+                  "action": "Parar correia de alimentação; aplicar LO/TO; inspecionar correia; remover objeto; verificar se passou algum fragmento para câmara antes de religar — D.2"
+                },
+                {
+                  "condition": "Boulder visual — bloco > abertura máxima no alimentador",
+                  "classification": "Boulder no alimentador",
+                  "action": "Parar alimentador; boulder ainda não entrou no britador — remover com rompedor hidráulico externo ou fragmentar com explosivo específico (RT de misfire/boulder)"
+                },
+                {
+                  "condition": "Pico de potência SEN-BRT-01 + vibração SEN-BRT-03 — boulder pode estar na câmara",
+                  "classification": "Boulder na câmara",
+                  "action": "Parar alimentação; aguardar britador vazio (SEN-BRT-01 cair para nível de vazio); se câmara travada: desligar britador e aplicar D.2"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA02-01 — Sobretamanho (boulder) bloqueando o britador",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Boulder detectado na câmara ou no alimentador",
+              "fill_trigger_description": "Registrar: horário, tipo de evento (câmara / alimentador), valores dos sensores no momento, ação imediata tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA02-03 — Detecção de metal",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Metal detector disparou e objeto confirmado na correia",
+              "fill_trigger_description": "Registrar: horário, objeto identificado (se possível), ação tomada, dano à correia (sim/não)"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: tipo de evento, hora, duração da parada (início), referência à VCQ aberta"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "LO/TO e tratamento do boulder ou remoção de metal",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Alimentação parada e britador em vazio estável ou parado (D.1 concluído)",
+            "prerequisite": "D.1"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 30,
+            "typical": 60,
+            "max": 180,
+            "alert_threshold": 180,
+            "basis": "estimativa_engenharia",
+            "notes": "Típico = caminho boulder com rompedor hidráulico; remoção de metal na correia tende ao mínimo. Uso de explosivo (RT específica) pode exceder o máximo — tratar como parada maior."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Se britador ainda girando: aguardar parada completa antes de qualquer acesso à câmara",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aplicar LO/TO no britador, no alimentador e na correia de alimentação",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar encarregado e equipe de manutenção antes de entrar na câmara",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para boulder na câmara: usar rompedor hidráulico ou explosivo conforme RT específica — NUNCA entrar na câmara com britador com possibilidade de partida",
+              "duration": {
+                "typical": 42,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para metal na correia: inspecionar toda a extensão da correia; retirar objeto; verificar dano à correia e às mandíbulas"
+            }
+          ],
+          "checks": [
+            {
+              "item": "LO/TO aplicado",
+              "expected": "Cadeado pessoal do operador E do responsável de manutenção no dispositivo de isolamento — mínimo 2 cadeados",
+              "deviation": {
+                "condition": "LO/TO incompleto (menos de 2 cadeados ou acesso possível)",
+                "action": "NÃO entrar; completar LO/TO antes de qualquer acesso — risco de vida"
+              }
+            },
+            {
+              "item": "Câmara após remoção do boulder",
+              "expected": "Câmara visualmente limpa; sem fragmentos de boulder retidos acima do CSS; mandíbulas sem lascamento visível",
+              "deviation": {
+                "condition": "Mandíbula lascada ou deformada",
+                "action": "Registrar dano; acionar manutenção para avaliação antes de religar; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora de início do LO/TO, responsáveis envolvidos, método de tratamento (rompedor / explosivo / remoção manual), hora de conclusão e liberação da câmara, danos identificados"
+            }
+          ]
+        },
+        {
+          "id": "D.3",
+          "name": "Retomada após tratamento de evento",
+          "trigger": {
+            "type": "step_completion",
+            "description": "LO/TO retirado e câmara liberada por manutenção e encarregado",
+            "prerequisite": "D.2"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 50,
+            "typical": 62,
+            "max": 95,
+            "alert_threshold": 110,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pela reexecução completa da Sequência B (B.1→B.3)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Igual ao B.2: verificar potência em vazio nos primeiros 2 min após retomada. Qualquer potência > 25% do nominal em vazio indica problema não resolvido.",
+              "decision_threshold": "< 25% em vazio: retomada normal / > 25% em vazio: parar e investigar novamente"
+            },
+            {
+              "id": "SEN-BRT-02",
+              "role": "decision_reference",
+              "variable": "Temperatura mancal (°C)",
+              "use": "Após parada forçada, mancal pode ter aquecido. Verificar temperatura antes de carregar o britador.",
+              "decision_threshold": "< 50 °C: OK para retomada / 50–65 °C: ligar em vazio e aguardar estabilizar antes de alimentar"
+            },
+            {
+              "id": "SEN-BRT-03",
+              "role": "decision_reference",
+              "variable": "Vibração do britador (mm/s)",
+              "use": "Verificar vibração na retomada — dano não detectado ao mancal ou desequilíbrio por lascamento de mandíbula aparecem como vibração elevada na partida.",
+              "decision_threshold": "< 5 mm/s na retomada em vazio: normal / > 5 mm/s: parar e acionar manutenção"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Executar sequência de partida igual à Sequência B (B.1 → B.2 → B.3)",
+              "duration": {
+                "typical": 60,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Documentar hora de retomada e hora de retorno à taxa alvo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Partida em vazio após evento",
+              "expected": "Mesmos critérios de B.2: ruído normal, potência < 25% nominal, vibração < 5 mm/s",
+              "deviation": {
+                "condition": "Qualquer parâmetro fora da faixa de vazio na retomada",
+                "action": "PARAR novamente; acionar manutenção; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste — linha do horário de retomada",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: hora de retomada da alimentação, taxa de início da rampa, referência ao evento (VCQ nº)"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Atualizar estimativa de disponibilidade do turno após o evento: ((horas planejadas − horas paradas) / horas planejadas) × 100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Esvaziamento do britador — parada da alimentação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado ou horário planejado de parada"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 15,
+            "max": 30,
+            "alert_threshold": 35,
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pelo nível do hopper no momento da parada (esvaziar até SEN-BRT-04 < 5%)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-04",
+              "role": "decision_reference",
+              "variable": "Nível hopper de alimentação (%)",
+              "use": "Monitorar esvaziamento do hopper. Quando SEN-BRT-04 atingir < 5%, o britador está recebendo os últimos fragmentos. Aguardar SEN-COR-01 cair a zero antes de desligar o britador.",
+              "decision_threshold": "< 5%: hopper praticamente vazio — aguardar câmara esvaziar"
+            },
+            {
+              "id": "SEN-COR-01",
+              "role": "decision_reference",
+              "variable": "Taxa de alimentação — belt scale (t/h)",
+              "use": "Confirmar que a taxa caiu para zero na correia de produto — indica que a câmara está vazia. Somente após SEN-COR-01 mostrar zero por ≥ 30 s é seguro desligar o britador.",
+              "decision_threshold": "= 0 por ≥ 30 s: câmara vazia — pode desligar o britador"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar o alimentador — parar entrada de novo material",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter o britador e as correias girando até hopper vazio (SEN-BRT-04 < 5%) e taxa zero (SEN-COR-01 = 0 por ≥ 30 s)",
+              "duration": {
+                "typical": 14,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de câmara vazia",
+              "expected": "SEN-BRT-04 < 5% E SEN-COR-01 = 0 t/h por ≥ 30 s consecutivos",
+              "deviation": {
+                "condition": "Desligar britador sem confirmar câmara vazia",
+                "action": "NÃO desligar britador com material na câmara — causa entupimento e necessidade de LO/TO para limpeza forçada"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar 'Shut-down iniciado — alimentação parada' com horário"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Desligamento em sequência",
+          "trigger": {
+            "type": "step_completion",
+            "description": "SEN-BRT-04 < 5% e SEN-COR-01 = 0 por ≥ 30 s (câmara vazia confirmada)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "basis": "estimativa_engenharia",
+            "notes": "Sequência inversa à partida; aguardar parada completa do britador antes das correias."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Confirmar que potência caiu para o nível de vazio antes de desligar o britador — indica que a câmara está realmente vazia e o rotor está girando livre.",
+              "decision_threshold": "< 15% do nominal: câmara vazia confirmada — pode desligar"
+            },
+            {
+              "id": "SEN-COR-02",
+              "role": "decision_reference",
+              "variable": "Velocidade da correia (m/s)",
+              "use": "Confirmar que a correia de produto parou completamente antes de deixar a área. Correia girando com britador parado e sem operador presente é risco de acidente.",
+              "decision_threshold": "= 0 m/s: correia parada — área pode ser deixada"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar na sequência inversa à partida (B.1):",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  1. Britador principal (aguardar parada completa)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  2. Alimentador (já parado desde E.1)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  3. Correia de alimentação",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "  4. Correia transportadora de produto",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Sequência de desligamento",
+              "expected": "Cada componente para completamente antes do desligamento do próximo",
+              "deviation": {
+                "condition": "Correia de produto desligada antes do britador parar completamente",
+                "action": "Material pode acumular na câmara — religar correia até britador parar; depois desligar novamente em sequência correta"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Horas efetivas de operação (h)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Calcular e registrar: hora de início de B.3 − hora de E.1 − tempo total de paradas por eventos do turno"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "((horas planejadas − total de horas de parada não programada) / horas planejadas) × 100"
+            }
+          ]
+        },
+        {
+          "id": "E.3",
+          "name": "Inspeção pós-operação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os equipamentos parados e confirmados (E.2 concluído)",
+            "prerequisite": "E.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-02",
+              "role": "decision_reference",
+              "variable": "Temperatura mancal (°C)",
+              "use": "Registrar temperatura final dos mancais para o próximo turno. Temperatura acima de 55 °C no encerramento é informação relevante — mancal aqueceu mais do que o normal e pode indicar necessidade de atenção.",
+              "decision_threshold": "< 55 °C no encerramento: normal / > 55 °C: informar explicitamente ao operador entrante"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar visualmente as mandíbulas ou revestimento: estimar % de desgaste",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estado da correia de produto: emendas, desgaste de borda",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estado do alimentador",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler temperatura final do SEN-BRT-02 para registro na passagem de turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Desgaste das mandíbulas / revestimento de giro",
+              "expected": "Espessura residual estimada > 20% — bordas com perfil definido",
+              "deviation": {
+                "condition": "Desgaste estimado > 80% (bordas arredondadas, perfil muito reduzido)",
+                "action": "Registrar em FP Seção G; programar troca com manutenção para o próximo turno — CSS fechará automaticamente e sobrecarregará o britador"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ajuste de CSS realizado no turno?",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: Sim / Não; se Sim: nº de ajustes e amplitude (ex.: '2 ajustes de 5 mm cada — CSS final = 130 mm')"
+            },
+            {
+              "section": "E",
+              "field": "Próxima manutenção preventiva",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: próxima PM programada (data/horário) e itens identificados neste turno que requerem atenção na próxima PM"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Desgaste de mandíbula > 80% ou temperatura mancal > 55 °C no encerramento",
+              "fill_trigger_description": "Registrar: componente com desgaste, estimativa %, temperatura final dos mancais, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do horário de encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Cresce com o nº de linhas do log horário do turno."
+          },
+          "sensors": [
+            {
+              "id": "SEN-BRT-01",
+              "role": "decision_reference",
+              "variable": "Potência do britador (kW)",
+              "use": "Registrar valor atual — útil para o operador entrante saber o estado energético do equipamento no início do próximo turno.",
+              "decision_threshold": "Informativo — registrar valor atual para passagem de turno"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas do log horário completas? Cada hora de operação tem registro?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar campos da Seção E com totais do turno",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que todas as VCQs abertas têm status atualizado",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Completude do log horário (Seção D)",
+              "expected": "Uma linha para cada hora de operação; linhas de eventos (alarmes, ajustes de CSS, paradas) registradas no horário do evento",
+              "deviation": {
+                "condition": "Hora de operação sem registro no log",
+                "action": "Reconstruir a linha a partir da memória e dos dados do SCADA; indicar na Seção G que foi reconstrução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Britado no turno (t)",
+              "fill_type": "auto_validated",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Validar valor acumulado do SEN-COR-01 para o turno; comparar com soma das colunas 'Alimentação' do log da Seção D",
+              "note": "Sistema acumula automaticamente; operador valida coerência com registros manuais do log"
+            },
+            {
+              "section": "E",
+              "field": "Disponibilidade mecânica (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Valor calculado em E.2 — confirmar e registrar definitivamente"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências relevantes do turno: eventos de boulder, alarmes, ajustes de CSS, condições de desgaste. Se sem ocorrências: registrar 'Turno sem ocorrências'",
+              "note": "Obrigatório — 'sem ocorrências' deve ser declarado explicitamente"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-02"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral cobrindo obrigatoriamente: CSS atual (mm) e data da última medição, temperatura dos mancais no encerramento (SEN-BRT-02), anomalias abertas e VCQs com status, próxima manutenção preventiva programada, estado de desgaste das mandíbulas, ocorrências do turno (boulder, alarmes, ajustes)",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante",
+              "expected": "Operador entrante confirma verbalmente: CSS atual, estado das mandíbulas, anomalias abertas",
+              "deviation": {
+                "condition": "Operador entrante com dúvida não esclarecida",
+                "action": "Esclarecer antes de assinar — a assinatura é confirmação formal de entendimento e transferência de responsabilidade"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa, Seção G preenchida, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: CSS atual, estado de mancais e mandíbulas, anomalias abertas do turno"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

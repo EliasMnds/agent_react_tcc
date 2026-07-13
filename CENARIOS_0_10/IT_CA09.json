@@ -1,0 +1,1594 @@
+{
+  "document": {
+    "code": "IT-CA09",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-09",
+    "step_name": "Eluição, Lavagem Ácida e Eletrodeposição (EW)",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (casa de eluição / sala de EW)",
+    "equipment": [
+      "Coluna de eluição (pressão e temperatura — processo AARL ou Zadra)",
+      "Células de eletrodeposição (EW) com catodos de lã de aço (steel wool)",
+      "Sistema de lavagem ácida (HCl diluído)",
+      "Forno de regeneração de carbono",
+      "Tanque de solução de eluição (NaCN + NaOH)"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA09_RT_FP_PDS.docx",
+      "FP": "DOC_CA09_RT_FP_PDS.docx",
+      "PDS": "DOC_CA09_RT_FP_PDS.docx"
+    },
+    "critical_safety_note": "RISCOS MÚLTIPLOS: (1) HCN RESIDUAL — carbono carregado traz cianeto de CA-08; verificar SEN-HCN-01 antes de entrar; EPI: filtro ABEK + SCBA disponível. (2) ÁCIDO HCl — lavagem ácida exige face shield, luvas de neoprene e avental de PVC; nunca misturar HCl com solução cianídrica — gera HCN. (3) ALTA TEMPERATURA E PRESSÃO NA COLUNA — 80–110 °C e até 4 bar; NUNCA abrir válvulas da coluna com pressão > 0,5 bar; aguardar resfriamento e despressurização completos. (4) RISCO ELÉTRICO na sala de EW — alta corrente DC (> 200 A); nunca tocar nos eletrodos com a célula energizada.",
+    "process_note": "CA-09 opera em CICLOS LONGOS (8–24 h) que podem iniciar e terminar em turnos diferentes. O log da FP Seção D é por ciclo com leituras periódicas dentro do ciclo. A Au barren (SEN-EW-03) é o indicador de qualidade do ciclo: < 2 mg/L = eluição e EW eficientes; ≥ 2 mg/L = ciclo incompleto, re-eluir ou ajustar EW.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — verificação de segurança e status do ciclo",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI — múltiplos riscos",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "DDS cobre quatro riscos simultâneos (HCN, HCl, NaCN/NaOH quente, elétrico); detector pessoal ativo por operador."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe NO POSTO EXTERNO à casa de eluição",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS cobrindo os quatro riscos simultâneos: HCN residual (carbono carregado), HCl (lavagem ácida), temperatura/pressão (coluna de eluição), eletricidade DC (sala de EW)",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar e ativar o detector pessoal de HCN (clip-on) de cada operador",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI por risco — cada operador confirma o conjunto adequado para cada subsistema",
+              "components": [
+                "ÁREA DE ELUIÇÃO / HCN: filtro ABEK + macacão Tyvek + luvas nitrila + botas impermeáveis",
+                "LAVAGEM ÁCIDA (HCl): adicionar face shield + luvas neoprene + avental PVC",
+                "SALA EW: capacete dielétrico + óculos de proteção + luvas isoladas (alta corrente DC)",
+                "SCBA: 2 conjuntos disponíveis na armação externa antes de iniciar"
+              ],
+              "deviation": {
+                "condition": "Qualquer EPI incompleto para o subsistema que será operado no turno",
+                "action": "Não operar o subsistema sem o EPI correto; trocar antes de entrar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 10 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS com todos os riscos do turno cobertos"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Verificação de HCN e status da coluna ANTES de entrar na área",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 8,
+            "alert_threshold": 10,
+            "basis": "estimativa_engenharia",
+            "notes": "Leitura no painel externo determina o estado do ciclo herdado ANTES de entrar na área."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN residual na área de eluição (ppm)",
+              "use": "Ler no painel externo antes de entrar. O carbono carregado traz cianeto de CA-08 — mesmo com pH controlado, o manuseio do carbono pode liberar HCN residual. Limiar de entrada: < 0,5 ppm (igual a CA-08).",
+              "decision_threshold": "< 0,5 ppm: autorizado a entrar / 0,5–1 ppm: ventilação forçada, 2 operadores juntos / ≥ 1 ppm: NÃO entrar — acionar brigada"
+            },
+            {
+              "id": "SEN-ELU-01",
+              "role": "decision_reference",
+              "variable": "Temperatura da coluna de eluição (°C)",
+              "use": "Verificar se há ciclo ativo: coluna quente = ciclo em andamento do turno anterior. Coluna fria = sem ciclo ou ciclo encerrado. Esta leitura define o estado inicial do turno e as primeiras ações.",
+              "decision_threshold": "< 40 °C: coluna fria — sem ciclo ativo / > 60 °C: ciclo ativo — verificar SEN-ELU-02 antes de qualquer interação com a coluna"
+            },
+            {
+              "id": "SEN-ELU-02",
+              "role": "decision_reference",
+              "variable": "Pressão da coluna de eluição (bar)",
+              "use": "CRÍTICO: verificar pressão no painel externo antes de qualquer aproximação à coluna. Pressão > 0,5 bar com coluna quente = NUNCA abrir válvulas ou conexões. Aguardar resfriamento e despressurização completos.",
+              "decision_threshold": "> 0,5 bar: coluna pressurizada — NÃO abrir qualquer conexão / < 0,5 bar com temperatura < 40 °C: seguro para manutenção"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-HCN-01, SEN-ELU-01 e SEN-ELU-02 no painel externo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Determinar o estado do ciclo baseado nas leituras",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar o estado inicial do turno na FP",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Autorização de entrada e estado da coluna",
+              "ranges": [
+                {
+                  "condition": "SEN-HCN-01 < 0,5 ppm, coluna fria (< 40 °C) e pressão < 0,5 bar",
+                  "classification": "Entrada autorizada — sem ciclo ativo",
+                  "action": "Entrar; prosseguir para A.3; preparar novo ciclo se instrução confirmar"
+                },
+                {
+                  "condition": "SEN-HCN-01 < 0,5 ppm, coluna quente (> 60 °C) e pressão ativa",
+                  "classification": "Entrada autorizada — ciclo em andamento",
+                  "action": "Entrar; NÃO tocar na coluna; assumir monitoramento do ciclo ativo do turno anterior (B.3)"
+                },
+                {
+                  "condition": "SEN-HCN-01 ≥ 0,5 ppm em qualquer leitura",
+                  "classification": "Entrada condicionada / proibida",
+                  "action": "Ver protocolo D.2 — HCN residual da carga de carbono; não entrar sem resolução"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — HCN verificado na área de eluição (< 0,5 ppm)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar APENAS se SEN-HCN-01 < 0,5 ppm confirmado antes da entrada"
+            },
+            {
+              "section": "D",
+              "field": "Estado inicial do turno — col. temp./pressão/ciclo",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: SEN-ELU-01 (°C), SEN-ELU-02 (bar), status do ciclo (ativo / inativo / encerrado pelo turno anterior)"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Inspeção dos subsistemas — coluna, EW e lavagem ácida",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Entrada autorizada (A.2 OK)",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Três subsistemas independentes: sala de EW, coluna de eluição e área de lavagem ácida."
+          },
+          "sensors": [
+            {
+              "id": "SEN-EW-01",
+              "role": "decision_reference",
+              "variable": "Voltagem das células EW (V)",
+              "use": "Se as células EW estão em operação (ciclo ativo), verificar que a voltagem está dentro da faixa normal (2–5 V por célula). Voltagem zero com ciclo ativo indica célula desligada ou problema no retificador.",
+              "decision_threshold": "2–5 V por célula: operação normal / 0 V com ciclo ativo: retificador ou célula com problema / > 6 V: curto-circuito possível — desligar célula"
+            },
+            {
+              "id": "SEN-EW-02",
+              "role": "decision_reference",
+              "variable": "Corrente das células EW (A)",
+              "use": "Monitorar corrente total. Corrente abaixo do esperado indica eletrodos desgastados ou solução com baixo teor de Au. Corrente muito alta pode indicar curto-circuito entre eletrodos.",
+              "decision_threshold": "200–600 A (conforme dimensionamento das células): normal / < 100 A: problema na célula ou solução com ouro muito baixo / > 700 A: possível curto-circuito — desligar e inspecionar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "SALA DE EW: verificar células — anodos e catodos posicionados, isoladores íntegros, sem depósito excessivo de Au visível nos catodos (sobrecarga)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "COLUNA DE ELUIÇÃO: inspecionar exteriormente — flanges, válvulas, manômetros; verificar que todas as válvulas de bloqueio estão nas posições corretas para o status atual",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "ÁREA DE LAVAGEM ÁCIDA: verificar tanque de HCl — nível, tampa fechada, sem vazamentos nas conexões",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Isoladores das células EW",
+              "expected": "Todos os isoladores (espaçadores entre anodo e catodo) íntegros e posicionados; sem contato direto entre eletrodos",
+              "deviation": {
+                "condition": "Isolador partido ou desposicionado — contato direto entre eletrodos visível",
+                "action": "DESLIGAR a célula afetada imediatamente; corrigir antes de energizar; contato direto = curto-circuito = dano ao retificador e risco elétrico"
+              }
+            },
+            {
+              "item": "Tanque de HCl — integridade e nível",
+              "expected": "Tampa fechada; sem cristalização ou corrida ácida ao redor de válvulas; nível suficiente para o turno",
+              "deviation": {
+                "condition": "Vazamento de HCl (odor acre forte) ou cristalização ao redor das conexões",
+                "action": "Usar face shield e luvas de neoprene; isolar a área; acionar manutenção; NÃO misturar HCl com qualquer solução cianídrica — gera HCN gasoso"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 2 esq. — Coluna de eluição inspecionada (válvulas, pressão estática)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após inspecionar externamente a coluna e confirmar todas as válvulas nas posições corretas"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Células de EW inspecionadas (eletrodos, isolamento elétrico)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar isoladores íntegros e eletrodos sem contato direto"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 5 esq. — Ácido HCl verificado para lavagem ácida (concentração e nível)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar nível suficiente, tampa fechada e sem vazamentos"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer anomalia nos subsistemas",
+              "fill_trigger_description": "Registrar: subsistema, anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Status do ciclo ativo e confirmação da instrução operacional",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção dos subsistemas concluída",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia",
+            "notes": "Reconstrução do estado do batch multi-turno a partir da FP do turno anterior — continuidade do ciclo depende deste passo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-ELU-03",
+              "role": "decision_reference",
+              "variable": "Condutividade da solução eluída (mS/cm)",
+              "use": "Se há ciclo ativo, a condutividade indica o progresso da eluição. Alta condutividade no início = solução rica em NaCN + NaOH + Au (começo do ciclo). Queda de condutividade = solução empobrecendo = eluição chegando ao fim. Comparar com o valor do início do ciclo registrado pelo turno anterior.",
+              "decision_threshold": "Valores variam com o processo (AARL vs. Zadra) — comparar com curva de referência do turno anterior; queda > 50% do pico = eluição avançada"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Consultar FP do turno anterior: qual o ciclo nº atual? hora de início? progresso (condutividade e Au barren das últimas leituras)?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar com encarregado: novo ciclo neste turno? continuação? encerramento?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Entendimento do status do ciclo",
+              "expected": "Operador conhece: ciclo nº, hora de início (mesmo que do turno anterior), última leitura de condutividade e Au barren",
+              "deviation": {
+                "condition": "Informação de ciclo anterior incompleta na FP",
+                "action": "Contatar operador do turno anterior para esclarecer; NÃO assumir status sem entender o ciclo em curso"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclo nº — confirmação de início de turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar ou confirmar o número do ciclo ativo e a hora de início (mesmo que registrada pelo turno anterior)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Lavagem ácida e início do ciclo de eluição",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Carga do carbono e lavagem ácida (HCl)",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de novo ciclo confirmada e coluna fria e despressurizada (A.4 OK)"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 45,
+            "typical": 65,
+            "max": 100,
+            "alert_threshold": 115,
+            "occurrence": "por ciclo de eluição",
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: HCl por 20–40 min conforme protocolo + lavagem com água quente até pH ≥ 7 no efluente. Monitoramento de HCN durante o carregamento é paralelo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN residual (ppm)",
+              "use": "Monitorar ativamente durante o manuseio e carga do carbono carregado na coluna. A abertura do recipiente de carbono e o carregamento na coluna são os momentos de maior liberação de HCN residual.",
+              "decision_threshold": "< 0,5 ppm durante manuseio do carbono: normal / ≥ 0,5 ppm: parar operação, aumentar ventilação forçada, aguardar antes de continuar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Com EPI completo (ABEK + macacão): carregar o carbono carregado na coluna de eluição",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-HCN-01 continuamente durante o carregamento"
+            },
+            {
+              "text": "Fechar a coluna e conectar a linha de HCl diluído (0,1–0,5%)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Passar HCl pela coluna por 20–40 min (conforme protocolo do processo) — NUNCA deixar HCl entrar em contato com solução cianídrica — lavas separadas",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Drenar o HCl para o tanque de neutralização",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Lavar a coluna com água quente até pH do efluente ≥ 7 (confirmar com papel tornassol ou medidor portátil)",
+              "duration": {
+                "typical": 12,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH do efluente final da lavagem ácida",
+              "expected": "pH ≥ 7 antes de iniciar a solução de eluição NaCN+NaOH — qualquer resíduo ácido na coluna pode gerar HCN quando a solução alcalina cianídrica entrar",
+              "deviation": {
+                "condition": "pH < 7 no efluente da lavagem",
+                "action": "Continuar lavagem com água quente até pH ≥ 7; NÃO conectar a solução de eluição com resíduo ácido na coluna"
+              }
+            },
+            {
+              "item": "SEN-HCN-01 durante carregamento do carbono",
+              "expected": "< 0,5 ppm durante todo o carregamento",
+              "deviation": {
+                "condition": "SEN-HCN-01 ≥ 0,5 ppm durante carregamento",
+                "action": "Parar operação; aumentar ventilação; aguardar HCN cair abaixo de 0,3 ppm antes de retomar; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 6 esq. — Catodos (steel wool) pesados e registrados antes da eluição",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após pesar catodos VAZIOS antes de instalar nas células EW — tara registrada"
+            },
+            {
+              "section": "D",
+              "field": "Ciclo nº — Carbono (t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar massa de carbono carregado para a coluna neste ciclo"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-HCN-01 ≥ 0,5 ppm durante carregamento, pH efluente lavagem < 7, ou qualquer anomalia",
+              "fill_trigger_description": "Registrar: evento, hora, valor do sensor, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Pré-aquecimento da coluna e início da eluição",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Lavagem ácida concluída e coluna lavada com pH efluente ≥ 7 (B.1 OK)",
+            "prerequisite": "B.1"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 40,
+            "typical": 60,
+            "max": 90,
+            "alert_threshold": 105,
+            "occurrence": "por ciclo de eluição",
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pelo pré-aquecimento da coluna até a faixa operacional (AARL/Zadra definem temperatura e pressão alvo)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-ELU-01",
+              "role": "decision_reference",
+              "variable": "Temperatura da coluna (°C)",
+              "use": "Monitorar o pré-aquecimento. A temperatura deve subir gradualmente até 80–110 °C (conforme processo). Subida muito rápida pode indicar problema no sistema de controle de temperatura.",
+              "decision_threshold": "80–110 °C: faixa operacional / > 115 °C: risco de sobrepressão — D.2 / < 70 °C: temperatura insuficiente — eluição lenta"
+            },
+            {
+              "id": "SEN-ELU-02",
+              "role": "decision_reference",
+              "variable": "Pressão da coluna (bar)",
+              "use": "A pressão sobe com a temperatura durante o pré-aquecimento (vapor + expansão da solução). Pressão deve ser monitorada continuamente. Qualquer pressão acima de 4 bar indica risco — reduzir temperatura.",
+              "decision_threshold": "0,5–4 bar: faixa operacional / > 4 bar: reduzir temperatura urgente / > 5 bar: desligar sistema de aquecimento — D.2"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Conectar a solução de eluição (NaCN + NaOH na concentração alvo) à coluna",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar o sistema de aquecimento; monitorar SEN-ELU-01 e SEN-ELU-02 durante o pré-aquecimento",
+              "duration": {
+                "typical": 50,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ao atingir temperatura e pressão estáveis na faixa operacional: verificar fluxo da solução eluída saindo da coluna para as células EW",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar o retificador das células EW e ajustar voltagem ao alvo",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-ELU-01 e SEN-ELU-02 dentro da faixa operacional ao estabilizar",
+              "expected": "Temperatura 80–110 °C e pressão 0,5–4 bar estáveis por > 15 min antes de iniciar o ciclo completo",
+              "deviation": {
+                "condition": "Temperatura ou pressão fora da faixa durante o pré-aquecimento",
+                "action": "Ajustar sistema de aquecimento; se > 115 °C ou > 4 bar: D.2 imediatamente"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclo nº — Hora início eluição",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar hora exata de início do ciclo de eluição com temperatura e pressão na faixa operacional"
+            },
+            {
+              "section": "D",
+              "field": "Ciclo nº — Temp. coluna início (°C) / Pressão início (bar)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar SEN-ELU-01 e SEN-ELU-02 no momento da estabilização inicial do ciclo"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Monitoramento do ciclo de eluição e EW em andamento",
+          "trigger": {
+            "type": "periodic_interval",
+            "description": "A cada 2 horas durante o ciclo ativo OU a cada turno quando assumindo ciclo do turno anterior",
+            "interval_minutes": 120,
+            "note": "Ciclos de eluição duram 8–24 h. O monitoramento a cada 2 h é obrigatório durante toda a duração do ciclo, mesmo que atravesse múltiplos turnos. Cada turno que recebe um ciclo em andamento faz o primeiro registro de monitoramento ao assumir."
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "occurrence": "por ronda de monitoramento do ciclo (2 h)",
+            "basis": "estimativa_engenharia",
+            "notes": "Cadência de 2 h conforme auditoria da Seção D. O ciclo completo de eluição dura tipicamente 8–14 h de PROCESSO (multi-turno); os tempos deste IT medem as intervenções do operador, não o processo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-ELU-01",
+              "role": "decision_reference",
+              "variable": "Temperatura da coluna (°C)",
+              "use": "Verificar que a temperatura está sendo mantida dentro da faixa operacional. Queda de temperatura indica problema no sistema de aquecimento — eluição desacelera.",
+              "decision_threshold": "80–110 °C: normal / < 70 °C: aquecimento falhou — eluição comprometida / > 115 °C: D.2"
+            },
+            {
+              "id": "SEN-ELU-02",
+              "role": "decision_reference",
+              "variable": "Pressão da coluna (bar)",
+              "use": "Monitorar estabilidade da pressão. Pressão crescente sem mudança de temperatura pode indicar entupimento na linha de saída.",
+              "decision_threshold": "0,5–4 bar: normal / > 4 bar: investigar urgente / > 5 bar: D.2"
+            },
+            {
+              "id": "SEN-ELU-03",
+              "role": "decision_reference",
+              "variable": "Condutividade da solução eluída (mS/cm)",
+              "use": "Monitorar a curva de condutividade — é o melhor indicador de progresso do ciclo. Condutividade alta no início (solução rica), cai progressivamente até quase zero ao final. Quando condutividade ≈ condutividade da água de lavagem: ciclo completo.",
+              "decision_threshold": "Crescente ou no pico: início do ciclo / Decrescente progressiva: ciclo avançando / Próxima de zero (< 10% do pico): fim do ciclo — preparar encerramento (C.1)"
+            },
+            {
+              "id": "SEN-EW-01",
+              "role": "decision_reference",
+              "variable": "Voltagem das células EW (V)",
+              "use": "Monitorar voltagem nas células. Voltagem crescente com corrente estável indica deposição eficiente de Au.",
+              "decision_threshold": "2–5 V por célula: normal / > 6 V com corrente caindo: catodo quase saturado — coletar"
+            },
+            {
+              "id": "SEN-EW-02",
+              "role": "decision_reference",
+              "variable": "Corrente das células EW (A)",
+              "use": "Monitorar corrente total. Queda progressiva de corrente indica que o teor de Au na solução está diminuindo (eluição avançando) ou que catodos estão saturados.",
+              "decision_threshold": "Estável ou levemente decrescente: normal / Queda rápida: verificar Au barren (SEN-EW-03)"
+            },
+            {
+              "id": "SEN-EW-03",
+              "role": "decision_reference",
+              "variable": "Au barren — Au na solução após EW (mg/L)",
+              "use": "Indicador de eficiência da EW. Au barren baixo (< 2 mg/L) = EW recuperando ouro eficientemente. Au barren alto (> 5 mg/L) = EW perdendo ouro — catodos saturados ou problema elétrico.",
+              "decision_threshold": "< 2 mg/L: EW eficiente / 2–5 mg/L: verificar catodos e voltagem / > 5 mg/L: catodos saturados — coletar catodos urgente (C.2)"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-ELU-01, SEN-ELU-02, SEN-ELU-03, SEN-EW-01, SEN-EW-02 e SEN-EW-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar leitura periódica no log do ciclo na FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Avaliar progresso do ciclo pela curva de condutividade",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Au barren (SEN-EW-03) em cada leitura de 2 h",
+              "expected": "< 2 mg/L — EW recuperando ouro eficientemente",
+              "deviation": {
+                "condition": "Au barren > 5 mg/L",
+                "action": "Coletar catodos imediatamente (C.2); catodos saturados devolvem Au para a solução; instalar catodos frescos"
+              }
+            },
+            {
+              "item": "Progresso do ciclo pela condutividade",
+              "expected": "Condutividade decrescente progressiva conforme a curva de referência do processo",
+              "deviation": {
+                "condition": "Condutividade estagnada (sem queda) por > 4 h",
+                "action": "Verificar temperatura e fluxo; possível entupimento na coluna; comunicar encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Leitura periódica 2h — Temp. (°C) / Pressão (bar) / Condut. (mS/cm)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar SEN-ELU-01, SEN-ELU-02, SEN-ELU-03 com horário — monitoramento a cada 2 h do ciclo"
+            },
+            {
+              "section": "D",
+              "field": "Leitura periódica 2h — V EW / A EW / Au barren (mg/L)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar SEN-EW-01, SEN-EW-02, SEN-EW-03 com horário"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Eletrodeposição — colheita e encerramento do ciclo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Encerramento do ciclo de eluição — decisão de Au barren",
+          "trigger": {
+            "type": "compound",
+            "description": "Condutividade caiu para < 10% do valor de pico (eluição completa) OU tempo máximo do ciclo atingido OU instrução do encarregado para encerrar",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-ELU-03",
+                "threshold": "Condutividade < 10% do pico"
+              },
+              {
+                "type": "elapsed_time",
+                "description": "Tempo máximo do ciclo atingido (conforme protocolo do processo)"
+              },
+              {
+                "type": "step_completion",
+                "description": "Instrução do encarregado para encerrar"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 60,
+            "typical": 90,
+            "max": 180,
+            "alert_threshold": 200,
+            "occurrence": "por ciclo de eluição",
+            "basis": "estimativa_engenharia",
+            "notes": "Dominado pelo resfriamento natural PASSIVO até SEN-ELU-01 < 50 °C e SEN-ELU-02 < 0,5 bar — barreira absoluta de abertura. Operador acompanha por sensor e executa outras tarefas em paralelo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-EW-03",
+              "role": "decision_reference",
+              "variable": "Au barren — Au na solução após EW (mg/L)",
+              "use": "Verificar Au barren antes de declarar o ciclo encerrado. Au barren < 2 mg/L confirma que a EW recuperou o ouro eficientemente. Au barren > 2 mg/L = Au ainda sendo recuperado — aguardar ou ajustar EW antes de encerrar.",
+              "decision_threshold": "< 2 mg/L: ciclo pode ser encerrado / 2–5 mg/L: aguardar mais 2 h de EW antes de encerrar / > 5 mg/L: verificar catodos e voltagem antes de encerrar"
+            },
+            {
+              "id": "SEN-ELU-01",
+              "role": "decision_reference",
+              "variable": "Temperatura da coluna (°C)",
+              "use": "Ao encerrar o ciclo: desligar o aquecimento e monitorar o resfriamento. NÃO abrir a coluna antes de SEN-ELU-01 < 50 °C E SEN-ELU-02 < 0,5 bar.",
+              "decision_threshold": "< 50 °C com pressão < 0,5 bar: seguro para abrir a coluna e remover carbono"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Desligar o sistema de aquecimento da coluna",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar resfriamento natural: SEN-ELU-01 < 50 °C e SEN-ELU-02 < 0,5 bar ANTES de qualquer abertura",
+              "duration": {
+                "typical": 86,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ler Au barren final (SEN-EW-03)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Au barren ao encerrar o ciclo (SEN-EW-03)",
+              "ranges": [
+                {
+                  "condition": "Au barren < 2 mg/L",
+                  "classification": "Ciclo encerrado com sucesso",
+                  "action": "Registrar Au barren final; desligar retificador EW; prosseguir para C.2 (colheita de catodos)"
+                },
+                {
+                  "condition": "Au barren 2–5 mg/L",
+                  "classification": "Eluição / EW incompleta",
+                  "action": "Aguardar mais 2 h de EW; reler Au barren; se ainda > 2 mg/L após 2 h: comunicar encarregado; registrar como ciclo com Au barren elevado; abrir VCQ-CA09-03"
+                },
+                {
+                  "condition": "Au barren > 5 mg/L com catodos recém instalados",
+                  "classification": "Problema de EW",
+                  "action": "Verificar voltagem e corrente (SEN-EW-01/02); possível problema no retificador; abrir VCQ-CA09-04"
+                }
+              ]
+            },
+            {
+              "item": "Coluna fria e despressurizada antes de abrir",
+              "expected": "SEN-ELU-01 < 50 °C E SEN-ELU-02 < 0,5 bar simultâneos",
+              "deviation": {
+                "condition": "Abertura da coluna com temperatura > 50 °C ou pressão > 0,5 bar",
+                "action": "PARAR — risco de escaldo com solução cianídrica quente sob pressão; aguardar despressurização completa"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclo nº — Au barren final (mg/L) / Condut. final (mS/cm)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leituras finais de SEN-EW-03 e SEN-ELU-03 que declaram o encerramento do ciclo"
+            },
+            {
+              "section": "D",
+              "field": "Ciclo nº — Hora de encerramento da eluição",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar hora de encerramento do ciclo (desligamento do aquecimento)"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA09-03 — Au barren acima do limite (> 2 mg/L no encerramento)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Au barren > 2 mg/L no encerramento do ciclo após tentativa de extensão",
+              "fill_trigger_description": "Registrar: Au barren medido, hora, extensão do ciclo tentada, ação tomada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA09-04 — Falha nas células EW (curto-circuito, queda de corrente)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Au barren > 5 mg/L com catodos recém instalados ou corrente anormal",
+              "fill_trigger_description": "Registrar: célula afetada, SEN-EW-01/02 no momento, causa identificada, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Colheita dos catodos e pesagem do precipitado de ouro",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Au barren < 2 mg/L confirmado, retificador desligado (C.1 OK)",
+            "prerequisite": "C.1"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 15,
+            "typical": 25,
+            "max": 45,
+            "alert_threshold": 55,
+            "occurrence": "por ciclo de eluição",
+            "basis": "estimativa_engenharia",
+            "notes": "Retificador DESLIGADO antes de qualquer contato; pesagem com encarregado presente (cadeia de custódia)."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "DESLIGAR o retificador das células EW antes de qualquer contato com os catodos",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Com EPI elétrico (luvas isoladas): remover os catodos de lã de aço de cada célula",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Lavar os catodos com água quente para remover solução residual",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Pesar os catodos (com ouro depositado) na balança calibrada — encarregado presente",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Calcular ouro depositado: peso final (catodo + ouro) − tara do catodo vazio (registrada antes da EW em B.1)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Colocar os catodos com ouro em recipiente identificado e fechado",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Retificador desligado ANTES de tocar nos catodos",
+              "expected": "Leitura de zero no amperímetro das células antes de qualquer manipulação de eletrodo",
+              "deviation": {
+                "condition": "Toque nos eletrodos com retificador energizado",
+                "action": "EMERGÊNCIA ELÉTRICA — afastar, desligar retificador no painel principal, acionar primeiros socorros se necessário"
+              }
+            },
+            {
+              "item": "Pesagem dos catodos com encarregado presente",
+              "expected": "Encarregado presente e assinando o registro de peso — dado de cadeia de custódia do ouro",
+              "deviation": {
+                "condition": "Pesagem sem encarregado presente",
+                "action": "NÃO registrar peso sem encarregado; aguardar presença; o peso do catodo é o registro formal de ouro produzido"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Ciclo nº — Peso catodos antes (g) / Peso catodos depois (g) / Au depositado (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: tara dos catodos vazia (de B.1), peso após EW, Au depositado calculado; encarregado assina",
+              "note": "Campo manual com assinatura do encarregado — dado de cadeia de custódia do ouro produzido"
+            },
+            {
+              "section": "E",
+              "field": "Au recuperado estimado no turno (g)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Somar Au depositado em todos os ciclos do turno"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Remoção do carbono eluído e preparação do próximo ciclo",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Coluna fria (SEN-ELU-01 < 50 °C), despressurizada (SEN-ELU-02 < 0,5 bar) e catodos colhidos (C.2 OK)",
+            "prerequisite": "C.2"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 15,
+            "typical": 25,
+            "max": 45,
+            "alert_threshold": 50,
+            "occurrence": "por ciclo de eluição",
+            "basis": "estimativa_engenharia",
+            "notes": "Abertura da coluna com EPI ABEK e monitoramento de HCN em paralelo; fecha o ciclo e arma o próximo com carbono de CA-08."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN residual (ppm)",
+              "use": "Monitorar ao abrir a coluna e remover o carbono eluído. O carbono eluído (stripped carbon) ainda pode conter traços de cianeto residual — a abertura da coluna pode liberar vapores.",
+              "decision_threshold": "< 0,5 ppm ao abrir coluna: normal / ≥ 0,5 ppm: aguardar ventilação antes de continuar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Com EPI completo (ABEK): abrir a coluna e remover o carbono eluído (stripped carbon)",
+              "duration": {
+                "typical": 12,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-HCN-01 durante a abertura da coluna"
+            },
+            {
+              "text": "Transferir carbono eluído para o forno de regeneração (D.1)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar o interior da coluna: sem material ressecado ou entupimento",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Fechar a coluna e preparar para o próximo ciclo (novo carbono carregado de CA-08)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-HCN-01 ao abrir a coluna",
+              "expected": "< 0,5 ppm durante e após a abertura",
+              "deviation": {
+                "condition": "SEN-HCN-01 ≥ 0,5 ppm ao abrir coluna",
+                "action": "Fechar coluna; aumentar ventilação; aguardar HCN cair < 0,3 ppm; reinspecionar com 2 operadores antes de reabrir"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Carbono regenerado encaminhado (t)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar massa de carbono eluído encaminhada para o forno de regeneração"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Regeneração do carbono e gestão de alarmes",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "Regeneração do carbono eluído no forno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Carbono eluído transferido para o forno de regeneração (C.3 OK)"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 30,
+            "typical": 45,
+            "max": 70,
+            "alert_threshold": 80,
+            "occurrence": "por batelada de regeneração",
+            "basis": "estimativa_engenharia",
+            "notes": "Âncora textual: 20–40 min de regeneração por batelada (650–750 °C); inclui carga, monitoramento e resfriamento com água antes do retorno ao CA-08."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Verificar temperatura do forno de regeneração (tipicamente 650–750 °C para reativação do carbono)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Carregar o carbono eluído no forno conforme capacidade do equipamento",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar tempo de regeneração (conforme especificação do fabricante — tipicamente 20–40 min por batelada)",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Resfriar o carbono regenerado com água antes de retornar para CA-08",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Temperatura do forno de regeneração",
+              "expected": "650–750 °C conforme especificação do processo (temperatura abaixo reduz reativação; acima pode danificar a estrutura do carbono)",
+              "deviation": {
+                "condition": "Temperatura abaixo de 600 °C ou acima de 800 °C",
+                "action": "Ajustar temperatura e aguardar estabilização antes de carregar carbono; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Carbono regenerado (t) — total do turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar total de carbono regenerado no turno e confirmação de envio para CA-08"
+            }
+          ]
+        },
+        {
+          "id": "D.2",
+          "name": "Resposta a alarmes de temperatura, pressão ou HCN",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-ELU-01 > 115 °C OU SEN-ELU-02 > 4 bar OU SEN-HCN-01 ≥ 0,5 ppm durante qualquer fase do ciclo",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-ELU-01",
+                "threshold": "> 115 °C"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-ELU-02",
+                "threshold": "> 4 bar"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-HCN-01",
+                "threshold": "≥ 0,5 ppm"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 2,
+            "typical": 5,
+            "max": 60,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "Caminho temperatura/pressão = desligar aquecimento e aguardar — NUNCA abrir a válvula de alívio manualmente. Caminho HCN = evacuação conforme protocolo (CA-08 D.1: típico ~8 min até acionamento, máx 60 até a brigada assumir), sem duração própria aqui."
+          },
+          "sensors": [
+            {
+              "id": "SEN-ELU-01",
+              "role": "trigger",
+              "variable": "Temperatura da coluna (°C)",
+              "use": "Neste passo SEN-ELU-01 pode ser gatilho. > 115 °C = risco de sobrepressão.",
+              "alert_threshold": "> 115 °C"
+            },
+            {
+              "id": "SEN-ELU-02",
+              "role": "trigger",
+              "variable": "Pressão da coluna (bar)",
+              "use": "Neste passo SEN-ELU-02 pode ser gatilho. > 4 bar = risco de falha mecânica na coluna.",
+              "alert_threshold": "> 4 bar"
+            },
+            {
+              "id": "SEN-HCN-01",
+              "role": "trigger",
+              "variable": "HCN residual (ppm)",
+              "use": "Neste passo SEN-HCN-01 pode ser gatilho. ≥ 0,5 ppm durante operação = evacuar.",
+              "alert_threshold": "≥ 0,5 ppm"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Para SEN-ELU-01 > 115 °C ou SEN-ELU-02 > 4 bar: DESLIGAR o aquecimento; NÃO abrir a válvula de alívio manualmente sem instrução de manutenção; afastar da coluna",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para SEN-HCN-01 ≥ 0,5 ppm: evacuação da área conforme protocolo de emergência (igual a CA-08 D.1)"
+            },
+            {
+              "text": "Acionar encarregado para qualquer um dos três alarmes",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Resposta por tipo de alarme",
+              "ranges": [
+                {
+                  "condition": "Temperatura > 115 °C — retornou a ≤ 110 °C após desligar aquecimento",
+                  "classification": "Temperatura controlada",
+                  "action": "Investigar causa (sensor? aquecimento não respondia?); abrir VCQ-CA09-01; religar com monitoramento mais frequente"
+                },
+                {
+                  "condition": "Pressão > 4 bar — retornou a ≤ 3 bar após desligar aquecimento",
+                  "classification": "Pressão controlada",
+                  "action": "Investigar causa; abrir VCQ-CA09-02; religar com monitoramento mais frequente"
+                },
+                {
+                  "condition": "Pressão > 5 bar ou temperatura > 120 °C — não reduz",
+                  "classification": "Emergência mecânica",
+                  "action": "EVACUAR área da coluna; acionar brigada e manutenção; NÃO se aproximar da coluna"
+                },
+                {
+                  "condition": "HCN ≥ 0,5 ppm",
+                  "classification": "Emergência HCN",
+                  "action": "EVACUAÇÃO TOTAL — protocolo igual a CA-08 D.1"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA09-01 — Temperatura da coluna acima do limite (> 115 °C)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-ELU-01 > 115 °C",
+              "fill_trigger_description": "Registrar: temperatura máxima, hora, aquecimento desligado (sim), temperatura após 15 min, causa identificada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA09-02 — Pressão da coluna acima do limite (> 4 bar)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-ELU-02 > 4 bar",
+              "fill_trigger_description": "Registrar: pressão máxima, hora, aquecimento desligado (sim), pressão após 15 min, causa identificada"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA09-05 — HCN na área de eluição (≥ 0,5 ppm)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-HCN-01 ≥ 0,5 ppm durante qualquer fase do ciclo",
+              "fill_trigger_description": "Registrar: valor máximo de HCN, hora, fase do ciclo, operadores evacuados, causa (carbono carregado? abertura de coluna?), hora de reentrada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Encerramento do turno",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Encerramento do registro do turno e status do ciclo",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 9,
+            "max": 16,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Registro do status do ciclo ativo (fase, tempo acumulado, leituras) — insumo do A.2/A.4 do turno seguinte."
+          },
+          "sensors": [
+            {
+              "id": "SEN-ELU-01",
+              "role": "decision_reference",
+              "variable": "Temperatura da coluna (°C)",
+              "use": "Registrar temperatura atual para o operador entrante — define o estado do ciclo que será passado.",
+              "decision_threshold": "Informativo para passagem de turno"
+            },
+            {
+              "id": "SEN-EW-03",
+              "role": "decision_reference",
+              "variable": "Au barren (mg/L)",
+              "use": "Registrar Au barren atual para o operador entrante — indicador do progresso da recuperação de ouro.",
+              "decision_threshold": "Informativo para passagem de turno"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Registrar status atual do ciclo: fase (lavagem ácida / eluição / EW / encerrado), tempo de ciclo acumulado",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar últimas leituras de SEN-ELU-01, SEN-ELU-02, SEN-ELU-03, SEN-EW-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com totais do turno: Au estimado, carbono regenerado, ciclos concluídos",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Estado seguro para passagem de turno com ciclo ativo",
+              "expected": "Se ciclo ativo: temperatura e pressão dentro da faixa operacional, EW funcionando, SEN-HCN-01 < 0,5 ppm",
+              "deviation": {
+                "condition": "Qualquer parâmetro fora da faixa ao passar o turno",
+                "action": "Resolver antes de assinar a passagem; NÃO passar turno com alarme ativo sem informar claramente o operador entrante e encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Au recuperado estimado no turno (g) — total definitivo",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Total de Au depositado nos catodos colhidos no turno"
+            },
+            {
+              "section": "E",
+              "field": "Status das células EW no encerramento",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar: voltagem e corrente atuais, Au barren final, catodos: novos / parcialmente carregados"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: alarmes de T/P/HCN, Au barren elevado, falhas de EW. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Inspeção pós-ciclo e segurança da área",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Ciclo encerrado e carbono removido — ou no final do turno se ciclo ativo permanece",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 4,
+            "typical": 7,
+            "max": 12,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia",
+            "notes": "Nenhum recipiente de ouro desprotegido; HCl contido; válvulas na posição do status."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN residual (ppm)",
+              "use": "Confirmar < 0,3 ppm ao final do turno. Se ciclo encerrado e carbono removido, o HCN residual deve ser mínimo.",
+              "decision_threshold": "< 0,3 ppm: área segura para o próximo turno / ≥ 0,3 ppm: informar operador entrante — ventilação adicional necessária"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar que todas as válvulas da coluna estão nas posições corretas para o status (em operação ou em repouso)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que nenhum recipiente de ouro (catodos colhidos) permanece desprotegido na área",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que a área de lavagem ácida está segura: HCl contido, EPI disponível",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todo o ouro colhido (catodos) em armazenamento seguro",
+              "expected": "Nenhum catodo com ouro fora do cofre ou recipiente lacrado ao final do turno",
+              "deviation": {
+                "condition": "Catodo com ouro não armazenado ao final do turno",
+                "action": "Guardar imediatamente com encarregado presente antes de assinar a FP"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "HCN residual ≥ 0,3 ppm, ouro fora de armazenamento, ou qualquer anomalia na área",
+              "fill_trigger_description": "Registrar: condição, ação tomada, recomendação para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "No encerramento do turno",
+            "elapsed_minutes": -15
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Auditoria das rondas de 2 h por ciclo ativo; peso de catodos exige assinatura do encarregado."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: leituras periódicas de 2 h preenchidas para cada ciclo ativo",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Confirmar que peso dos catodos tem assinatura do encarregado",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar VCQs abertas",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Peso dos catodos com assinatura do encarregado",
+              "expected": "Todos os registros de peso de catodos com assinatura do encarregado na linha correspondente da FP",
+              "deviation": {
+                "condition": "Registro de peso sem assinatura",
+                "action": "Obter assinatura do encarregado antes de passar o turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ciclos de eluição concluídos no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Número de ciclos totalmente concluídos (encerramento da eluição + colheita de catodos) no turno"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta NO POSTO EXTERNO"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Passagem FORA da área, incluindo fase do ciclo, últimas leituras e HCN no entorno."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral FORA da área: status do ciclo ativo (fase, temperatura, pressão, Au barren), HCN no encerramento, Au colhido no turno (g e em qual cofre), carbono na fila para regeneração, VCQs abertas, qualquer alarme do turno",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Operador entrante confirma status de segurança",
+              "expected": "Confirma EPI ABEK e detector HCN ativos; confirma temperatura e pressão da coluna; confirma Au em armazenamento seguro",
+              "deviation": {
+                "condition": "Qualquer item de confirmação não feito",
+                "action": "Esclarecer e verificar fisicamente antes de assinar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa com pesos de catodos assinados pelo encarregado, Seção G preenchida"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: status do ciclo, HCN atual, Au em custódia segura, EPI adequado"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

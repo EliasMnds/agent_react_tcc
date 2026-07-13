@@ -1,0 +1,1680 @@
+{
+  "document": {
+    "code": "IT-CA08",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-08",
+    "step_name": "Lixiviação CIL (Cianeto)",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito CIL)",
+    "equipment": [
+      "Tanques CIL (6–10 tanques em série)",
+      "Sistema de dosagem de NaCN (bomba + tanque de solução)",
+      "Sistema de cal para manutenção de pH",
+      "Compressores / injetores de oxigênio",
+      "Colunas de carbono e sistemas de transferência de carvão"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA08_RT_FP_PDS.docx",
+      "FP": "DOC_CA08_RT_FP_PDS.docx",
+      "PDS": "DOC_CA08_RT_FP_PDS.docx"
+    },
+    "critical_safety_note": "SEGURANÇA HCN NÍVEL MÁXIMO: Cianeto de hidrogênio (HCN) é gerado quando pH < 10,5. IDLH = 4,7 ppm — efeito tóxico sistêmico imediato. Em caso de alarme de HCN OU derramamento de NaCN: EVACUAÇÃO IMEDIATA precede QUALQUER ação de processo. pH ≥ 10,5 não é um alvo operacional — é uma BARREIRA DE SEGURANÇA que jamais pode ser cruzada para baixo. EPI para operações normais: ABEK + macacão + luvas duplas + botas impermeáveis. Para derramamentos: SCBA (ar comprimido).",
+    "process_note": "CA-08 opera continuamente. O CARBONO é o veículo de recuperação do ouro: Au se dissolve em NaCN → Au(CN)₂⁻ é adsorvido pelo carvão ativado → quando C loading atinge o gatilho, o carvão carregado é transferido para CA-09 (eluição). O controle de OD (≥ 6 mg/L) é tão crítico quanto o pH para a cinética de lixiviação: sem O₂ a reação não ocorre.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — segurança e inspeção pré-operação",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI — protocolo HCN e NaCN",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Reunião no posto EXTERNO; detector pessoal de HCN ativo por operador é pré-condição de entrada."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe NO POSTO EXTERNO à área CIL — nunca entrar sem verificação prévia de HCN",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco obrigatório em: geração de HCN por queda de pH (limite pH 10,5), manuseio de NaCN (sólido e solução), procedimento de evacuação e ponto de reagrupamento, localização dos SCBA de emergência, proibição de contato de NaCN com qualquer ácido ou pH < 10,5",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar e ativar o detector pessoal de HCN (clip-on ou badge dosimétrico) de cada operador",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para circuito CIL — operação normal",
+              "components": [
+                "Capacete com viseira",
+                "Óculos vedados (splash-proof) — cianeto em solução pode espirrar nos olhos",
+                "Filtro ABEK com carvão ativado (HCN, solventes, gases ácidos) — NÃO usar PFF2",
+                "Macacão de proteção química (Tyvek ou equivalente)",
+                "Luvas duplas: nitrila interna + neoprene externa",
+                "Botas impermeáveis de borracha"
+              ],
+              "deviation": {
+                "condition": "EPI incompleto ou ABEK com validade vencida",
+                "action": "Operador não entra na área CIL — trocar EPI antes de entrar"
+              }
+            },
+            {
+              "item": "SCBA de emergência na área de acesso",
+              "expected": "Mínimo 2 conjuntos SCBA (ar comprimido) disponíveis e carregados na armação de emergência fora da área CIL, acessíveis sem entrar na zona contaminada",
+              "deviation": {
+                "condition": "SCBA indisponível ou cilindro com < 50% de pressão",
+                "action": "NÃO iniciar operação CIL sem SCBA disponível; acionar segurança para recarga/substituição"
+              }
+            },
+            {
+              "item": "Detector pessoal de HCN de cada operador",
+              "expected": "Ativo, com alarme testado e dentro do prazo de calibração",
+              "deviation": {
+                "condition": "Detector sem função ou fora de calibração",
+                "action": "NÃO entrar na área sem detector funcional; substituir por unidade calibrada"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 10 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 dir. — EPI de cianeto verificado (SCBA disponível, ABEK em uso, macacão, luvas duplas, botas)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar EPI completo para todos os operadores E SCBA de emergência disponível"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Verificação de HCN e pH ANTES de entrar na área CIL",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado — verificação obrigatória do painel EXTERNO",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 3,
+            "max": 8,
+            "alert_threshold": 10,
+            "basis": "estimativa_engenharia",
+            "notes": "Leitura no painel externo + registro na FP ANTES de entrar."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área CIL (ppm)",
+              "use": "Ler no display externo ANTES de qualquer entrada. Limiar de entrada mais restritivo que CA-07 (H₂S): < 0,5 ppm para entrada normal (abaixo do TLV-TWA de 4,7 ppm mas com margem de segurança). HCN tem ação sistêmica imediata — não há 'tempo de ajuste' como em alguns gases irritantes.",
+              "decision_threshold": "< 0,5 ppm: AUTORIZADO a entrar / 0,5–4 ppm: PROIBIDO entrar — ventilação forçada, aguardar brigada / ≥ 4,7 ppm (IDLH): emergência total — D.1"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH tanques CIL (inline)",
+              "use": "Ler pH de todos os tanques no display externo. pH abaixo de 10,5 em QUALQUER tanque indica geração ativa de HCN. pH é a barreira química contra HCN — manter acima de 10,5 é obrigatório antes de qualquer entrada.",
+              "decision_threshold": "≥ 10,5 em todos os tanques: autorizado / 10,0–10,5: condicional — ventilação + 2 operadores juntos + comunicar encarregado / < 10,0: PROIBIDO entrar — emergência D.1"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-HCN-01 e SEN-PH-01 no painel de monitoramento externo",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Tomar decisão de entrada baseada nas leituras",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar os valores lidos na FP antes de entrar",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Autorização de entrada",
+              "ranges": [
+                {
+                  "condition": "SEN-HCN-01 < 0,5 ppm E SEN-PH-01 ≥ 10,5 em todos os tanques",
+                  "classification": "Entrada autorizada",
+                  "action": "Entrar com EPI completo e detectores ativos; prosseguir para A.3"
+                },
+                {
+                  "condition": "SEN-HCN-01 0,5–4 ppm OU qualquer SEN-PH-01 entre 10,0–10,5",
+                  "classification": "Entrada proibida — condição de alerta",
+                  "action": "Ligar ventilação forçada máxima; acionar encarregado; não entrar até SEN-HCN-01 < 0,5 ppm E todos os pH ≥ 10,5; adicionar cal remotamente se possível"
+                },
+                {
+                  "condition": "SEN-HCN-01 ≥ 4,7 ppm OU qualquer SEN-PH-01 < 10,0",
+                  "classification": "Emergência — entrada proibida",
+                  "action": "D.1 imediatamente; acionar brigada de emergência; não entrar sem SCBA e autorização da brigada"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — HCN verificado na entrada da área (< 0,5 ppm para entrar)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar APENAS se SEN-HCN-01 < 0,5 ppm confirmado antes da entrada"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 2 esq. — pH dos tanques verificado (≥ 10,5 antes de entrar)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar APENAS se SEN-PH-01 ≥ 10,5 em TODOS os tanques confirmado antes da entrada"
+            },
+            {
+              "section": "D",
+              "field": "HCN área (ppm) — leitura pré-entrada",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leitura de SEN-HCN-01 antes de entrar na área — obrigatório mesmo se autorizado"
+            },
+            {
+              "section": "D",
+              "field": "pH tanques CIL — leitura pré-entrada",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leitura mínima de SEN-PH-01 entre todos os tanques antes de entrar"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Inspeção dos tanques CIL, sistema de dosagem de NaCN e oxigenação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Entrada na área autorizada",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 8,
+            "typical": 12,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Escala com o nº de tanques da série CIL (6–10)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIL-01",
+              "role": "decision_reference",
+              "variable": "Concentração de NaCN em solução (mg/L)",
+              "use": "Ler concentração de NaCN no licor de lixiviação. Com sistema parado ou em operação lenta, a concentração pode ter caído desde o turno anterior. Concentração < 150 mg/L indica sub-dosagem ou consumo excessivo — investigar antes de medir recuperação.",
+              "decision_threshold": "200–500 mg/L: faixa operacional / < 150 mg/L: sub-dosagem — aumentar NaCN antes de avaliar recuperação / > 600 mg/L: consumo de reagente acima do necessário"
+            },
+            {
+              "id": "SEN-CIL-02",
+              "role": "decision_reference",
+              "variable": "Oxigênio dissolvido — OD (mg/L)",
+              "use": "Verificar OD residual nos tanques no início do turno. OD baixo (< 4 mg/L) indica que a aeração foi insuficiente no turno anterior ou que há alto consumo de O₂. Sem OD adequado, a lixiviação não ocorre independentemente da concentração de NaCN.",
+              "decision_threshold": "≥ 6 mg/L: faixa operacional / 4–6 mg/L: atenção, aumentar aeração / < 4 mg/L: lixiviação comprometida — C.3"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar visualmente cada tanque CIL: nível de polpa, estado dos agitadores, calhas de transferência de carbono entre tanques",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar bomba de dosagem de NaCN: sem vazamento, linha de dosagem desobstruída",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar sistema de aeração (compressores ou injetores de O₂): pressão e fluxo adequados",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar tanque de solução de NaCN: nível suficiente para o turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Tanque de solução de NaCN — nível e integridade",
+              "expected": "Nível suficiente para o turno; tampa do tanque fechada; sem cristalização de NaCN visível ao redor das conexões (indica vazamento anterior)",
+              "deviation": {
+                "condition": "Cristalização de NaCN em qualquer conexão ou flange",
+                "action": "NÃO tocar sem EPI completo; acionar manutenção; registrar em FP Seção G e VCQ-CA08-03 se houver evidência de derramamento"
+              }
+            },
+            {
+              "item": "Agitadores dos tanques CIL",
+              "expected": "Todos ativos e sem ruído anormal; carbono visível sendo mantido em suspensão",
+              "deviation": {
+                "condition": "Agitador parado em qualquer tanque",
+                "action": "Carbono sedimentado = bloqueio da coluna de transferência; comunicar manutenção urgente; reduzir alimentação para o tanque afetado; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 5 dir. — Sistema de injeção de cianeto verificado (bombas, linhas)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar bomba sem vazamento e linha de NaCN desobstruída"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 7 dir. — Oxigênio: compressores de ar ou injeção de O₂ verificados",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando aeração confirmada com pressão e fluxo adequados"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Cristalização de NaCN, agitador parado, tanque baixo ou qualquer anomalia",
+              "fill_trigger_description": "Registrar: componente, anomalia, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Verificação do C loading e status do carbono",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção dos tanques e sistemas concluída",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIL-04",
+              "role": "decision_reference",
+              "variable": "C loading — carga de Au no carbono (g Au/t C)",
+              "use": "Consultar o C loading das últimas amostras de carbono analisadas. Se o C loading já está no limiar de transferência, o primeiro ciclo de transferência de carbono deve ser executado ANTES de finalizar o start-up do turno. C loading muito baixo após longa operação pode indicar problema de adsorção.",
+              "decision_threshold": "Consultar instrução do encarregado para o limiar de transferência (tipicamente 3000–6000 g Au/t C) / Se C loading ≥ limiar: executar C.4 (transferência) como primeira prioridade do turno"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Consultar o registro da última análise de C loading (laboratório ou portable analyzer)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Comparar o C loading atual com o limiar de transferência definido pelo encarregado",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar disponibilidade de carbono fresco (virgin ou regenerado) para substituição na transferência",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "C loading vs. limiar de transferência para CA-09",
+              "ranges": [
+                {
+                  "condition": "C loading < 70% do limiar de transferência",
+                  "classification": "Normal — continuar operação",
+                  "action": "Registrar C loading atual na FP Seção E e prosseguir para A.5"
+                },
+                {
+                  "condition": "C loading entre 70–100% do limiar",
+                  "classification": "Atenção — transferência próxima",
+                  "action": "Comunicar CA-09 que transferência será necessária neste turno; verificar disponibilidade de carbono fresco; registrar em FP Seção E"
+                },
+                {
+                  "condition": "C loading ≥ limiar de transferência",
+                  "classification": "Transferência imediata",
+                  "action": "Executar C.4 como PRIMEIRA ação do turno antes de continuar a lixiviação; comunicar encarregado; abrir VCQ-CA08-05"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 8 dir. — C loading das amostras de carbono: quando foi a última medição?",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após consultar o C loading mais recente e registrar na Seção E"
+            },
+            {
+              "section": "E",
+              "field": "C loading inicial do turno (g Au/t C)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar o C loading das últimas amostras analisadas (indicar data/hora da análise)"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Confirmação da instrução operacional do turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "C loading verificado e status do carbono definido",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 4,
+            "max": 8,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Confirmar com encarregado: concentração alvo de NaCN (mg/L), pH alvo (≥ 10,5 — mas qual a faixa operacional definida?), OD alvo (mg/L), C loading gatilho para transferência, comunicação com CA-09 sobre transferência de carbono",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Instrução operacional completa",
+              "expected": "Concentração de NaCN alvo, pH mínimo (≥ 10,5), OD alvo e C loading de gatilho confirmados pelo encarregado",
+              "deviation": {
+                "condition": "pH mínimo definido pelo encarregado < 10,5",
+                "action": "RECUSAR — pH < 10,5 gera HCN; reportar ao gerente; o operador NÃO deve operar com limite de pH abaixo de 10,5 independentemente da instrução"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 9 dir. — Comunicação com CA-09 (eluição) sobre carbono carregado disponível",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando CA-09 foi notificado do C loading atual e da previsão de transferência"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up e ajuste da lixiviação",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Verificação e ajuste de pH antes de qualquer dosagem de NaCN",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução operacional confirmada (A.5 OK)",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 10,
+            "max": 40,
+            "alert_threshold": 45,
+            "basis": "estimativa_engenharia",
+            "notes": "Barreira absoluta: NENHUMA dosagem de NaCN antes de pH ≥ 10,5 em TODOS os tanques. Mínimo = todos já conformes; repetições de correção por tanque levam ao máximo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH tanques CIL (inline)",
+              "use": "BARREIRA DE SEGURANÇA INEGOCIÁVEL: pH deve ser ≥ 10,5 EM TODOS OS TANQUES antes de qualquer adição de NaCN. NaCN em solução com pH < 10,5 gera HCN em equilíbrio químico imediato. Não há exceção, não há tolerância, não há 'ajustar enquanto dosa'.",
+              "decision_threshold": "≥ 10,5 em TODOS os tanques: AUTORIZADO a dosar NaCN / < 10,5 em qualquer tanque: NÃO dosar NaCN — adicionar cal e aguardar"
+            },
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área (ppm)",
+              "use": "Monitorar durante a adição de cal. Cal pode gerar turbulência que libera HCN dissolvido residual. Qualquer leitura ≥ 0,5 ppm durante a adição de cal = parar adição, aumentar ventilação, rever situação.",
+              "decision_threshold": "< 0,5 ppm durante adição de cal: normal / ≥ 0,5 ppm: parar adição de cal, aumentar ventilação, reavaliar antes de continuar"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler pH de todos os tanques no SEN-PH-01",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se pH < 10,5 em qualquer tanque: adicionar cal no ponto de alimentação ou diretamente no tanque afetado; aguardar 5 min; reler",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Repetir até pH ≥ 10,5 em TODOS os tanques antes de prosseguir"
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH ≥ 10,5 em TODOS os tanques CIL antes de dosar NaCN",
+              "expected": "SEN-PH-01 ≥ 10,5 em cada tanque confirmado individualmente",
+              "deviation": {
+                "condition": "pH entre 10,0–10,5 após adição de cal",
+                "action": "Adicionar mais cal; aguardar mais 5 min; NÃO iniciar dosagem de NaCN até pH ≥ 10,5 em todos; se pH não sobe após 3 adições: acionar encarregado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "pH tanques CIL — leitura pré-dosagem de NaCN",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar pH de cada tanque confirmado ≥ 10,5 antes de iniciar dosagem de NaCN — registrar o valor mais baixo entre todos os tanques"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Início da dosagem de NaCN e ajuste de OD",
+          "trigger": {
+            "type": "step_completion",
+            "description": "pH ≥ 10,5 em TODOS os tanques confirmado (B.1 OK)",
+            "prerequisite": "B.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 32,
+            "typical": 37,
+            "max": 55,
+            "alert_threshold": 65,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncora textual: 30 min de confirmação da subida do SEN-CIL-01; monitoramento de HCN nos primeiros 15 min corre em paralelo (sem duração própria)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIL-01",
+              "role": "decision_reference",
+              "variable": "Concentração de NaCN (mg/L)",
+              "use": "Monitorar a concentração de NaCN nos 20–30 min após início da dosagem. A concentração deve subir gradualmente até a faixa alvo. Subida muito rápida indica over-dosagem; sem subida indica problema na bomba de dosagem.",
+              "decision_threshold": "Subindo para o alvo em 20–30 min: dosagem normal / Sem subida após 30 min: verificar bomba e linha de dosagem"
+            },
+            {
+              "id": "SEN-CIL-02",
+              "role": "decision_reference",
+              "variable": "OD — oxigênio dissolvido (mg/L)",
+              "use": "Verificar OD após ligar a aeração. O OD deve subir para ≥ 6 mg/L antes de a lixiviação ser efetiva. Aeração insuficiente desde o início do turno significa horas de lixiviação ineficiente.",
+              "decision_threshold": "≥ 6 mg/L: faixa operacional / < 4 mg/L após 20 min de aeração: verificar compressores — C.3"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar o sistema de aeração (compressores ou injetores de O₂)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar OD subir para ≥ 6 mg/L (confirmar com SEN-CIL-02)",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Iniciar a dosagem de NaCN na taxa alvo definida em A.5",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-CIL-01 por 30 min para confirmar que a concentração está subindo para a faixa alvo",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-HCN-01 ativamente durante os primeiros 15 min de dosagem de NaCN"
+            }
+          ],
+          "checks": [
+            {
+              "item": "OD ≥ 6 mg/L antes de avaliar cinética de lixiviação",
+              "expected": "SEN-CIL-02 ≥ 6 mg/L em todos os tanques após 20 min de aeração",
+              "deviation": {
+                "condition": "SEN-CIL-02 < 4 mg/L após 20 min de aeração plena",
+                "action": "Verificar compressores / injetores de O₂; NÃO aumentar NaCN para compensar — sem O₂ mais NaCN não dissolve mais ouro; ver C.3"
+              }
+            },
+            {
+              "item": "SEN-HCN-01 durante os primeiros 15 min de dosagem",
+              "expected": "< 0,5 ppm durante toda a fase inicial",
+              "deviation": {
+                "condition": "SEN-HCN-01 ≥ 0,5 ppm durante a dosagem",
+                "action": "PARAR dosagem de NaCN imediatamente; verificar pH (pode ter caído durante a dosagem); se HCN ≥ 1 ppm: D.1"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha do log horário (após estabilização)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher após 30 min de operação estável: Horário, pH (SEN-PH-01), HCN área (ppm), NaCN sol. (mg/L) (SEN-CIL-01), OD (mg/L) (SEN-CIL-02), Au sol. (mg/L) (SEN-CIL-03), C loading (g Au/t C), Status: 'Start-up OK'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário — monitoramento integrado pH, HCN, NaCN, OD, Au e C loading",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos OU imediatamente após qualquer ajuste de pH, NaCN, aeração ou leitura anômala",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após qualquer ajuste ou evento relevante"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Seis sensores + verificação visual dos tanques; linhas de HCN e pH sem exceção."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área CIL (ppm)",
+              "use": "OBRIGATÓRIO em todas as leituras horárias. Tendência crescente (mesmo abaixo de 0,5 ppm) é sinal precoce de queda de pH ou vazamento. Qualquer leitura ≥ 0,5 ppm = alerta máximo; ≥ 1 ppm = D.1 imediato.",
+              "decision_threshold": "< 0,5 ppm: registrar e monitorar / 0,5–1 ppm: parar dosagem NaCN, aumentar ventilação, verificar pH urgente / ≥ 1 ppm: D.1 imediatamente"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH tanques CIL (inline)",
+              "use": "Monitorar pH de todos os tanques. O pH pode cair gradualmente pelo consumo de álcali na lixiviação. A adição de cal deve ser contínua ou periódica para manter ≥ 10,5. Qualquer tanque com pH < 10,5 = adicionar cal imediatamente.",
+              "decision_threshold": "≥ 10,5 em todos: normal / 10,0–10,5 em qualquer tanque: adicionar cal imediatamente (C.2) / < 10,0: PARAR NaCN e D.1"
+            },
+            {
+              "id": "SEN-CIL-01",
+              "role": "decision_reference",
+              "variable": "Concentração de NaCN (mg/L)",
+              "use": "Monitorar consumo de NaCN. Queda abaixo de 150 mg/L entre leituras horárias indica consumo maior que a dosagem (alta demanda de cianeto pelo minério ou vazamento). Ajustar dosagem ou investigar.",
+              "decision_threshold": "200–500 mg/L: faixa alvo / < 150 mg/L: aumentar dosagem de NaCN / > 600 mg/L: reduzir dosagem — excesso desperdício e risco ambiental"
+            },
+            {
+              "id": "SEN-CIL-02",
+              "role": "decision_reference",
+              "variable": "OD — oxigênio dissolvido (mg/L)",
+              "use": "Monitorar manutenção do OD. Queda progressiva pode indicar aumento de consumo (minério com maior demanda de O₂) ou problema no compressor. Tendência de queda deve ser tratada proativamente.",
+              "decision_threshold": "≥ 6 mg/L: normal / 4–6 mg/L: aumentar aeração / < 4 mg/L: lixiviação comprometida — C.3"
+            },
+            {
+              "id": "SEN-CIL-03",
+              "role": "decision_reference",
+              "variable": "Au em solução (mg/L)",
+              "use": "Monitorar ouro dissolvido que ainda não adsorveu no carbono. Alto Au em solução + C loading baixo = carbono não adsorvendo (carbono inativo? carbono saturado? granulometria fina do carbono?). Alta Au em solução indica recuperação potencial — mas ouro pode ser perdido no overflow.",
+              "decision_threshold": "< 2 mg/L Au em solução com C loading normal: boa adsorção / > 5 mg/L Au em solução com C loading baixo: problema de adsorção — comunicar encarregado"
+            },
+            {
+              "id": "SEN-CIL-04",
+              "role": "decision_reference",
+              "variable": "C loading — carga de Au no carbono (g Au/t C)",
+              "use": "Monitorar tendência de C loading. Quando atingir o limiar definido, executar C.4 (transferência para CA-09). C loading estagnado (sem crescimento) indica problema de lixiviação — NaCN baixo? OD baixo? pH inadequado?",
+              "decision_threshold": "Crescente e abaixo do limiar: normal / Atingiu o limiar: C.4 — transferência de carbono / Estagnado: investigar NaCN, OD e pH"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler todos os sensores: SEN-HCN-01, SEN-PH-01, SEN-CIL-01, SEN-CIL-02, SEN-CIL-03, SEN-CIL-04",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar visualmente: nível de polpa nos tanques, agitadores em operação, bombas de dosagem de NaCN e cal ativas",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores no log horário da FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-HCN-01 em cada leitura horária",
+              "expected": "< 0,5 ppm em TODAS as leituras",
+              "deviation": {
+                "condition": "Qualquer leitura ≥ 0,5 ppm",
+                "action": "Parar dosagem de NaCN; verificar SEN-PH-01; se HCN ≥ 1 ppm ou pH < 10,5: D.1 imediato"
+              }
+            },
+            {
+              "item": "SEN-PH-01 em cada leitura horária",
+              "expected": "≥ 10,5 em TODOS os tanques",
+              "deviation": {
+                "condition": "Qualquer tanque com pH < 10,5",
+                "action": "C.2 imediatamente — não aguardar próxima leitura"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata"
+            },
+            {
+              "section": "D",
+              "field": "pH tanques CIL (SEN-PH-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar o valor MÍNIMO entre todos os tanques — o mais baixo determina o risco"
+            },
+            {
+              "section": "D",
+              "field": "HCN área (ppm) (SEN-HCN-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "OBRIGATÓRIO em toda leitura — qualquer valor ≥ 0,5 ppm = ação imediata antes de continuar o log",
+              "note": "≥ 0,5 ppm: parar log e agir; ≥ 1 ppm: D.1 antes de qualquer registro"
+            },
+            {
+              "section": "D",
+              "field": "NaCN sol. (mg/L) (SEN-CIL-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar concentração atual de NaCN na solução de lixiviação"
+            },
+            {
+              "section": "D",
+              "field": "OD (mg/L) (SEN-CIL-02)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar OD atual"
+            },
+            {
+              "section": "D",
+              "field": "Au sol. (mg/L) (SEN-CIL-03)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar Au em solução — indicador de eficiência de adsorção do carbono"
+            },
+            {
+              "section": "D",
+              "field": "C loading (g Au/t C) (SEN-CIL-04)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar C loading atual — monitorar tendência em relação ao limiar de transferência"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste, alarme ou evento relevante",
+              "fill_trigger_description": "Descrever: ajuste de NaCN, de cal, de aeração, evento de HCN ou pH"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Resposta a queda de pH abaixo de 10,5",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-PH-01",
+            "threshold": "pH < 10,5 em qualquer tanque CIL",
+            "description": "Detectado no log horário de C.1 ou por alerta contínuo do SCADA — tratado como emergência de processo com componente de segurança"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 6,
+            "typical": 8,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Gate de segurança primeiro: SEN-HCN-01 ≥ 0,5 ppm → D.1 antes de qualquer ação. Parada imediata da dosagem no tanque afetado + ciclo de cal com releitura em 5 min (âncora)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "trigger",
+              "variable": "pH tanques CIL (inline)",
+              "use": "Neste passo SEN-PH-01 É o gatilho. pH abaixo de 10,5 em QUALQUER tanque é inaceitável — ação imediata.",
+              "alert_threshold": "< 10,5 em qualquer tanque"
+            },
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área (ppm)",
+              "use": "Verificar PRIMEIRO antes de qualquer ação de cal. Se SEN-HCN-01 já está ≥ 0,5 ppm: D.1 prevalece. Se HCN ainda < 0,5 ppm: agir com cal enquanto monitora HCN.",
+              "decision_threshold": "< 0,5 ppm: adicionar cal (C.2) / ≥ 0,5 ppm: D.1 antes de qualquer adição de cal"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PRIMEIRO: verificar SEN-HCN-01 — se ≥ 0,5 ppm: D.1 antes de qualquer ação",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "PARAR dosagem de NaCN imediatamente no tanque com pH < 10,5",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Adicionar cal no ponto de alimentação do tanque afetado",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aguardar 5 min e reler SEN-PH-01",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH após adição de cal",
+              "ranges": [
+                {
+                  "condition": "pH retornou a ≥ 10,5 em 5–10 min",
+                  "classification": "Normalizado",
+                  "action": "Retomar dosagem de NaCN; registrar evento em log; abrir VCQ-CA08-02 com causa e resolução"
+                },
+                {
+                  "condition": "pH 10,0–10,5 após 2 adições de cal",
+                  "classification": "Persistente — alerta alto",
+                  "action": "Parar toda dosagem de NaCN; acionar encarregado; investigar causa (alimentação ácida de CA-07?); abrir VCQ-CA08-02"
+                },
+                {
+                  "condition": "pH < 10,0 — não responde à cal",
+                  "classification": "Crítico — emergência HCN",
+                  "action": "PARAR tudo; monitorar SEN-HCN-01; se ≥ 0,5 ppm: D.1; acionar encarregado e brigada; abrir VCQ-CA08-01 e VCQ-CA08-02"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "pH + Obs./Ajuste — linha da hora do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: pH mínimo detectado, HCN no momento, cal adicionada, pH após 5 min, dosagem de NaCN retomada (sim/não)"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA08-02 — pH abaixo de 10,5 (risco de geração de HCN)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "pH < 10,5 em qualquer tanque durante o turno",
+              "fill_trigger_description": "Registrar: pH mínimo atingido (SEN-PH-01), tanque afetado, HCN detectado (sim/não), cal adicionada, pH após correção, NaCN parado (sim/não)"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Resposta a queda de OD abaixo do mínimo operacional",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-CIL-02",
+            "threshold": "OD < 4 mg/L em qualquer tanque por > 15 min",
+            "description": "Detectado no log horário de C.1 ou alerta contínuo do SCADA"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 16,
+            "typical": 18,
+            "max": 40,
+            "alert_threshold": 45,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncora textual: releitura do SEN-CIL-02 após 15 min. Injeção de O₂ puro é caminho condicional sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIL-02",
+              "role": "trigger",
+              "variable": "OD — oxigênio dissolvido (mg/L)",
+              "use": "Neste passo SEN-CIL-02 É o gatilho. OD < 4 mg/L indica lixiviação comprometida.",
+              "alert_threshold": "< 4 mg/L por > 15 min"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar o sistema de aeração do tanque afetado: compressor ativo? injetor de O₂ desobstruído? válvula de aeração aberta?",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Aumentar aeração em 20%",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se usando ar: verificar se há alternativa de injeção de O₂ puro (mais eficiente)"
+            },
+            {
+              "text": "Aguardar 15 min e reler SEN-CIL-02",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "OD após intervenção na aeração",
+              "ranges": [
+                {
+                  "condition": "OD retornou a ≥ 6 mg/L em 15–30 min",
+                  "classification": "Normalizado",
+                  "action": "Registrar ajuste; monitorar na próxima leitura horária"
+                },
+                {
+                  "condition": "OD 4–6 mg/L — melhorou mas não atingiu o alvo",
+                  "classification": "Parcial",
+                  "action": "Manter aeração máxima disponível; reduzir taxa de alimentação em 10% para reduzir demanda de O₂; comunicar encarregado; abrir VCQ-CA08-04"
+                },
+                {
+                  "condition": "OD < 4 mg/L — sem melhora com aeração máxima",
+                  "classification": "Crítico",
+                  "action": "Reduzir alimentação em 30%; acionar manutenção de aeração; OD cronicamente baixo = perda de recuperação acumulada; abrir VCQ-CA08-04"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "OD + Obs./Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: OD mínimo detectado, ajuste de aeração realizado, OD após 15 min"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA08-04 — OD abaixo do mínimo (< 6 mg/L)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "OD < 4 mg/L não resolvido em 30 min",
+              "fill_trigger_description": "Registrar: tanque afetado, OD mínimo, duração, aeração ajustada, OD após intervenção, taxa de alimentação reduzida"
+            }
+          ]
+        },
+        {
+          "id": "C.4",
+          "name": "Transferência de carbono carregado para CA-09 (gatilho de C loading)",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-CIL-04",
+            "threshold": "C loading ≥ limiar de transferência definido pelo encarregado",
+            "description": "Identificado no log horário de C.1 ou por alerta do SCADA baseado no SEN-CIL-04"
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 25,
+            "typical": 40,
+            "max": 70,
+            "alert_threshold": 80,
+            "occurrence": "por transferência de carbono",
+            "basis": "estimativa_engenharia",
+            "notes": "Acoplamento com CA-09 (comunicação prévia obrigatória); gate de HCN < 0,5 ppm antes de operar válvulas; gatilho por C loading."
+          },
+          "sensors": [
+            {
+              "id": "SEN-CIL-04",
+              "role": "trigger",
+              "variable": "C loading (g Au/t C)",
+              "use": "Neste passo SEN-CIL-04 É o gatilho. O C loading atingiu o ponto de saturação do carbono — transferir para CA-09 para eluição e recuperação do ouro antes que o carbono perca capacidade de adsorção.",
+              "alert_threshold": "≥ limiar definido (tipicamente 3000–6000 g Au/t C)"
+            },
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área (ppm)",
+              "use": "Verificar ANTES de qualquer operação física com o carbono (abertura de válvulas de transferência, operação de bombas de carbono). Operações manuais perto de tanques CIL aumentam o risco de exposição.",
+              "decision_threshold": "< 0,5 ppm: operação de transferência autorizada / ≥ 0,5 ppm: aguardar redução antes de operar válvulas manualmente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Confirmar SEN-HCN-01 < 0,5 ppm antes de operar válvulas de transferência",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Comunicar CA-09 que a transferência de carbono carregado está sendo iniciada",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Operar o sistema de transferência de carbono (bomba de carbono, válvulas de isolamento entre tanques) conforme procedimento do fabricante e da planta",
+              "duration": {
+                "typical": 25,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Introduzir carbono fresco (virgin ou regenerado de CA-09) no último tanque CIL",
+              "duration": {
+                "typical": 8,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar a transferência com hora, massa estimada de carbono transferido e C loading no momento da transferência",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "C loading registrado no momento da transferência",
+              "expected": "Valor de SEN-CIL-04 documentado antes da transferência — este valor representa o ouro transferido para CA-09",
+              "deviation": {
+                "condition": "Transferência realizada sem registro do C loading no momento",
+                "action": "Reconstruir o valor a partir dos dados do SCADA e registrar com nota 'reconstruído' — o valor de C loading é dado de reconciliação de ouro"
+              }
+            },
+            {
+              "item": "CA-09 confirmou recebimento do carbono",
+              "expected": "Operador de CA-09 confirmou que o carbono carregado chegou à coluna de eluição",
+              "deviation": {
+                "condition": "Sem confirmação de CA-09 após 10 min do início da transferência",
+                "action": "Verificar sistema de transferência (bomba de carbono, válvulas); acionar operador de CA-09 por rádio; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "C loading + Obs./Ajuste — linha do evento de transferência",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: C loading no momento da transferência (g Au/t C), hora de início, hora de conclusão, massa estimada de carbono transferido (t)"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA08-05 — C loading atingiu o gatilho de transferência",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "C loading ≥ limiar de transferência",
+              "fill_trigger_description": "Registrar: C loading no gatilho, hora da transferência, CA-09 notificado, carbono fresco introduzido (sim/não)"
+            },
+            {
+              "section": "E",
+              "field": "Transferências de carbono no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: número de transferências, C loading em cada transferência, hora, massa estimada — dado de reconciliação de Au entre CA-08 e CA-09"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "EMERGÊNCIA — HCN e derramamento de NaCN",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "PROTOCOLO DE EMERGÊNCIA HCN / NaCN — Evacuação e contenção",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-HCN-01 ≥ 0,5 ppm (alerta) ou ≥ 1 ppm (evacuação imediata) OU alarme do detector pessoal de HCN (clip-on) OU derramamento visível de NaCN (sólido ou solução) OU queda de pH < 10,0 com HCN em ascensão",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-HCN-01",
+                "threshold": "≥ 0,5 ppm (alerta) / ≥ 1 ppm (evacuação)"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Detector pessoal HCN (clip-on)",
+                "threshold": "Qualquer alarme"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Derramamento de NaCN — sólido (pó branco) ou solução na área"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 60,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "EVACUAÇÃO TOTAL IMEDIATA — vida tem prioridade absoluta; nenhuma válvula ou bomba antes de sair. Típico = evacuação + reagrupamento com chamada nominal + acionamento; máximo = janela até a brigada assumir. Derramamento de NaCN só com SCBA e treinamento — fora deste passo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "trigger",
+              "variable": "HCN na área CIL (ppm)",
+              "use": "Neste passo SEN-HCN-01 É o gatilho primário. ≥ 0,5 ppm = alerta e preparação para evacuação; ≥ 1 ppm = evacuação imediata total.",
+              "alert_threshold": "≥ 0,5 ppm: alerta máximo / ≥ 1 ppm: evacuação imediata"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH tanques CIL (inline)",
+              "use": "SOMENTE do painel externo após evacuação. pH < 10,0 confirma que a fonte de HCN é ativa. Não voltar à área para verificar pH enquanto SEN-HCN-01 ≥ 0,5 ppm.",
+              "decision_threshold": "Informativo apenas do painel externo — NÃO entrar na área para verificar pH durante emergência"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PRIMEIRO — EVACUAÇÃO TOTAL IMEDIATA: todos saem da área CIL pelo caminho mais próximo à saída de emergência",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NÃO tentar fechar válvulas, parar bombas ou ajustar pH antes de evacuar — a vida tem prioridade absoluta sobre o processo"
+            },
+            {
+              "text": "Acionar alarme de emergência da planta",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Reunir no ponto de reagrupamento — confirmar TODOS presentes por chamada nominal",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar brigada de emergência e gerência por rádio do ponto de reagrupamento",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para derramamento de NaCN: NÃO tentar limpar sem SCBA e treinamento específico em cianeto — aguardar brigada"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Todos os operadores no ponto de reagrupamento",
+              "expected": "100% dos operadores confirmados presentes",
+              "deviation": {
+                "condition": "Operador não confirmado",
+                "action": "Comunicar brigada localização do operador; NÃO reentrar sem SCBA e brigada — cianeto é sistêmico, operador pode estar incapacitado e não chamando ajuda"
+              }
+            },
+            {
+              "item": "Condições para reentrada na área CIL após emergência",
+              "expected": "SEN-HCN-01 < 0,3 ppm por > 15 min E autorização escrita do encarregado E brigada de emergência liberando a área E pH ≥ 10,5 confirmado do painel externo",
+              "deviation": {
+                "condition": "Reentrada antes das condições acima — qualquer uma",
+                "action": "PROIBIDO — HCN é incolor e inodoro em baixas concentrações; o sensor é a única proteção confiável"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA08-01 — HCN > limiar de emergência",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-HCN-01 ≥ 0,5 ppm ou alarme pessoal de HCN",
+              "fill_trigger_description": "Registrar após encerramento da emergência: hora do alarme, valor máximo de HCN, operadores evacuados, hora de reentrada autorizada, causa identificada, pH no momento, ação corretiva"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA08-03 — Derramamento de NaCN",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Derramamento visível de NaCN — sólido ou solução",
+              "fill_trigger_description": "Registrar: local, volume estimado, tipo (sólido/solução), condições de pH na área, brigada acionada, procedimento de contenção executado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down e encerramento",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Parada gradual da dosagem de NaCN e manutenção do pH",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 46,
+            "typical": 51,
+            "max": 70,
+            "alert_threshold": 80,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: elevar pH ≥ 11,0 antes de parar NaCN; 30 min de aeração residual (lixivia NaCN remanescente); 15 min de agitação para homogeneizar a polpa alcalina."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH tanques CIL (inline)",
+              "use": "Durante o shut-down, o pH pode cair pois a adição de cal é reduzida mas a lixiviação e consumo de álcali continuam por algum tempo. Adicionar cal extra antes de parar a dosagem de NaCN para garantir pH ≥ 11,0 ao encerrar — margem de segurança para a polpa retida nos tanques.",
+              "decision_threshold": "Manter pH ≥ 11,0 durante o shut-down para polpa retida / < 10,5 durante shut-down: adicionar cal imediatamente"
+            },
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área (ppm)",
+              "use": "Monitorar durante todo o shut-down. A parada do sistema pode liberar HCN residual conforme a polpa se estabiliza.",
+              "decision_threshold": "< 0,5 ppm durante shut-down: normal / ≥ 0,5 ppm: D.1 mesmo durante o shut-down"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Adicionar dose extra de cal para elevar pH para ≥ 11,0 antes de parar a dosagem de NaCN",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "PARAR a dosagem de NaCN após confirmar pH ≥ 11,0",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter a aeração ativa por mais 30 min após parar NaCN (continua lixiviando o NaCN residual)",
+              "duration": {
+                "typical": 30,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Parar a aeração após 30 min",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter os agitadores dos tanques ativos por mais 15 min para homogeneizar a polpa alcalina",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH ≥ 11,0 ao parar a dosagem de NaCN",
+              "expected": "SEN-PH-01 ≥ 11,0 em todos os tanques antes de parar o NaCN",
+              "deviation": {
+                "condition": "pH < 10,5 ao tentar parar NaCN",
+                "action": "Adicionar mais cal; aguardar pH ≥ 10,5 antes de parar; NÃO parar NaCN com pH baixo — a polpa retida continuará gerando HCN residual"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: 'Shut-down — NaCN parado às HH:MM; pH final = X,X; HCN = Y ppm'"
+            },
+            {
+              "section": "E",
+              "field": "Horas efetivas de operação do turno (h)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar horas de dosagem ativa de NaCN no turno"
+            },
+            {
+              "section": "E",
+              "field": "Consumo estimado de NaCN no turno (kg)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Calcular: variação de nível do tanque de NaCN × concentração da solução × densidade"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Inspeção pós-turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Sistema parado e SEN-HCN-01 < 0,3 ppm por > 10 min (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-HCN-01",
+              "role": "decision_reference",
+              "variable": "HCN na área (ppm)",
+              "use": "Confirmar < 0,3 ppm antes de qualquer inspeção física próxima dos tanques.",
+              "decision_threshold": "< 0,3 ppm por > 10 min: autorizado para inspeção / ≥ 0,3 ppm: aguardar ventilação"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Inspecionar sistema de dosagem de NaCN: sem cristalização em torno das conexões",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível final do tanque de NaCN para o próximo turno",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar nível final de cal",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar C loading final e status do carbono nos tanques",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Ausência de cristalização de NaCN em válvulas e conexões",
+              "expected": "Sem depósitos brancos cristalinos em flanges, válvulas ou tubulações — indica que não houve vazamento durante o turno",
+              "deviation": {
+                "condition": "Cristalização de NaCN encontrada em qualquer conexão",
+                "action": "Registrar localização exata em FP Seção G; abrir VCQ-CA08-03 se novo; acionar manutenção para inspeção antes do próximo turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Nível final NaCN / cal para próximo turno (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar nível atual do tanque de NaCN e do silo de cal — dado crítico para o operador entrante avaliar disponibilidade de reagentes"
+            },
+            {
+              "section": "E",
+              "field": "C loading final do turno (g Au/t C)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar o C loading mais recente — dado de reconciliação de Au transferido para CA-09 vs. retido nos tanques"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Evento de HCN, queda de pH, queda de OD, derramamento de NaCN ou cristalização encontrada",
+              "fill_trigger_description": "Registrar: cronologia completa, responsáveis envolvidos, ações tomadas, estado final"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Linhas de HCN e pH auditadas SEM EXCEÇÃO; VCQs de HCN/pH verificadas."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas com HCN e pH preenchidos? SEM EXCEÇÃO",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E: C loading final, consumo de NaCN, transferências de carbono, horas efetivas",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar VCQs — especialmente CA08-01 (HCN) e CA08-02 (pH) se houver ocorrência",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Campos HCN e pH em todas as linhas do log",
+              "expected": "100% das linhas horárias com SEN-HCN-01 e SEN-PH-01 registrados",
+              "deviation": {
+                "condition": "Linha sem HCN ou pH",
+                "action": "Reconstruir com SCADA; indicar 'reconstruído' — esses dois campos são o registro de segurança do turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ocorrências de HCN no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar: 'Sem ocorrência' ou detalhar cada evento de HCN ≥ 0,5 ppm com hora, valor e ação tomada"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências: eventos de HCN, quedas de pH, quedas de OD, transferências de carbono, cristalização de NaCN. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta NO POSTO EXTERNO à área CIL"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Passagem realizada FORA da área CIL."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral FORA da área CIL: pH mínimo no encerramento (valor e tanque), HCN no encerramento (SEN-HCN-01 valor final), C loading atual e previsão de próxima transferência, nível de NaCN e cal disponíveis, VCQs abertas, qualquer cristalização de NaCN detectada, eventos de HCN ou pH do turno",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de segurança do operador entrante",
+              "expected": "Operador entrante confirma: EPI ABEK disponível e válido, detector pessoal HCN ativo e calibrado, SCBA disponível na armação de emergência",
+              "deviation": {
+                "condition": "Operador entrante sem EPI completo ou SCBA indisponível",
+                "action": "NÃO liberar entrada na área até EPI e SCBA confirmados"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa com HCN e pH em todas as linhas, Seção G preenchida, passagem oral concluída fora da área"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: EPI ABEK válido, detector HCN ativo, SCBA disponível, pH e HCN atuais, C loading atual, VCQs abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

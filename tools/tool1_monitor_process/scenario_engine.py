@@ -1,0 +1,272 @@
+"""Motor de cenário: carrega ITs de CENARIOS_0_10 e avança passos por tempo."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+CENARIOS_DIR = Path(__file__).parents[2] / "CENARIOS_0_10"
+
+
+def normalize_process_id(process_id: str) -> str:
+    """CA-01, ca01 -> CA01."""
+    cleaned = re.sub(r"[^A-Za-z0-9]", "", process_id.upper())
+    if cleaned.startswith("CA") and len(cleaned) > 2:
+        digits = cleaned[2:]
+        return f"CA{digits.zfill(2)}"
+    return cleaned
+
+
+def _scenario_path(process_id: str) -> Path:
+    pid = normalize_process_id(process_id)
+    return CENARIOS_DIR / f"IT_{pid}.json"
+
+
+@dataclass
+class FlatStep:
+    step: dict[str, Any]
+    sequence_id: str
+    sequence_name: str
+
+
+@dataclass
+class ProcessRuntimeState:
+    step_index: int = 0
+    step_started_at: datetime = field(default_factory=datetime.now)
+    process_started_at: datetime = field(default_factory=datetime.now)
+    status: str = "active"
+
+
+@dataclass
+class StepSnapshot:
+    process_id: str
+    name: str
+    status: str
+    started_at: str
+    elapsed_minutes: int
+    current_stage: str
+    current_step_id: str
+    current_step_name: str
+    sequence_id: str
+    sequence_name: str
+    elapsed_in_step_minutes: float
+    duration_typical_minutes: float | None
+    duration_alert_threshold_minutes: float | None
+    step_overdue: bool
+    trigger_type: str | None
+    expected_sensors: list[dict[str, str]]
+    checks_summary: list[str]
+
+
+def _duration_value(duration: dict[str, Any], key: str) -> float | None:
+    value = duration.get(key)
+    if value is None:
+        return None
+    return float(value)
+
+
+def _resolve_typical_minutes(duration: dict[str, Any]) -> float:
+    typical = _duration_value(duration, "typical")
+    if typical is not None:
+        return typical
+    maximum = _duration_value(duration, "max")
+    if maximum is not None:
+        return maximum
+    return 60.0
+
+
+def _resolve_alert_threshold(duration: dict[str, Any], typical: float) -> float:
+    threshold = _duration_value(duration, "alert_threshold")
+    if threshold is not None:
+        return threshold
+    return typical * 2
+
+
+def _summarize_checks(checks: list[dict[str, Any]]) -> list[str]:
+    summaries: list[str] = []
+    for check in checks:
+        item = check.get("item", "Verificação")
+        if "deviation" in check:
+            action = check["deviation"].get("action", "")
+            summaries.append(f"{item}: {action}" if action else item)
+        elif "ranges" in check:
+            for entry in check["ranges"]:
+                condition = entry.get("condition", "")
+                action = entry.get("action", "")
+                summaries.append(f"{item} — {condition}: {action}")
+        elif "expected" in check:
+            summaries.append(f"{item}: esperado {check['expected']}")
+        else:
+            summaries.append(item)
+    return summaries
+
+
+def _extract_expected_sensors(sensors: list[dict[str, Any]]) -> list[dict[str, str]]:
+    extracted: list[dict[str, str]] = []
+    for sensor in sensors:
+        threshold = (
+            sensor.get("decision_threshold")
+            or sensor.get("alert_threshold")
+            or (sensor.get("use") or "")[:120]
+        )
+        extracted.append(
+            {
+                "id": sensor.get("id", ""),
+                "role": sensor.get("role", ""),
+                "variable": sensor.get("variable", ""),
+                "threshold": str(threshold),
+            }
+        )
+    return extracted
+
+
+class ScenarioEngine:
+    """Singleton que mantém estado de execução dos cenários IT."""
+
+    _instance: ScenarioEngine | None = None
+
+    def __init__(self, now_fn: Callable[[], datetime] | None = None) -> None:
+        self._state: dict[str, ProcessRuntimeState] = {}
+        self._scenarios: dict[str, dict[str, Any]] = {}
+        self._flat_steps: dict[str, list[FlatStep]] = {}
+        self._now_fn = now_fn or datetime.now
+
+    @classmethod
+    def get(cls) -> ScenarioEngine:
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+    @classmethod
+    def reset(cls) -> None:
+        cls._instance = None
+
+    def load_scenario(self, process_id: str) -> dict[str, Any]:
+        pid = normalize_process_id(process_id)
+        if pid in self._scenarios:
+            return self._scenarios[pid]
+
+        path = _scenario_path(pid)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Cenário IT não encontrado para {pid} em {path}"
+            )
+
+        data = json.loads(path.read_text(encoding="utf-8"))
+        flat_steps: list[FlatStep] = []
+        for sequence in data.get("sequences", []):
+            sequence_id = sequence.get("id", "")
+            sequence_name = sequence.get("name", "")
+            for step in sequence.get("steps", []):
+                flat_steps.append(
+                    FlatStep(
+                        step=step,
+                        sequence_id=sequence_id,
+                        sequence_name=sequence_name,
+                    )
+                )
+
+        self._scenarios[pid] = data
+        self._flat_steps[pid] = flat_steps
+        return data
+
+    def ensure_process(self, process_id: str, status: str = "active") -> None:
+        pid = normalize_process_id(process_id)
+        self.load_scenario(pid)
+
+        if pid not in self._state:
+            now = self._now_fn()
+            self._state[pid] = ProcessRuntimeState(
+                step_index=0,
+                step_started_at=now,
+                process_started_at=now,
+                status=status,
+            )
+        else:
+            self._state[pid].status = status
+
+    def tick(self, process_id: str) -> None:
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        if runtime is None or runtime.status != "active":
+            return
+
+        steps = self._flat_steps.get(pid, [])
+        if not steps:
+            runtime.status = "finished"
+            return
+
+        while runtime.step_index < len(steps):
+            flat = steps[runtime.step_index]
+            duration = flat.step.get("duration") or {}
+            typical = _resolve_typical_minutes(duration)
+            elapsed = (self._now_fn() - runtime.step_started_at).total_seconds() / 60
+
+            if elapsed < typical:
+                break
+
+            if runtime.step_index >= len(steps) - 1:
+                runtime.status = "finished"
+                break
+
+            runtime.step_index += 1
+            runtime.step_started_at = self._now_fn()
+
+        if runtime.step_index >= len(steps) - 1 and runtime.status == "active":
+            flat = steps[runtime.step_index]
+            duration = flat.step.get("duration") or {}
+            typical = _resolve_typical_minutes(duration)
+            elapsed = (self._now_fn() - runtime.step_started_at).total_seconds() / 60
+            if elapsed >= typical:
+                runtime.status = "finished"
+
+    def tick_all(self) -> None:
+        for pid in list(self._state.keys()):
+            self.tick(pid)
+
+    def get_step_snapshot(self, process_id: str) -> StepSnapshot:
+        pid = normalize_process_id(process_id)
+        data = self.load_scenario(pid)
+        runtime = self._state.get(pid)
+        if runtime is None:
+            raise KeyError(f"Processo {pid} não inicializado. Chame ensure_process primeiro.")
+
+        steps = self._flat_steps[pid]
+        if not steps:
+            raise ValueError(f"Cenário {pid} não possui passos.")
+
+        index = min(runtime.step_index, len(steps) - 1)
+        flat = steps[index]
+        step = flat.step
+        duration = step.get("duration") or {}
+        typical = _resolve_typical_minutes(duration)
+        alert_threshold = _resolve_alert_threshold(duration, typical)
+        elapsed_in_step = (self._now_fn() - runtime.step_started_at).total_seconds() / 60
+        elapsed_total = (self._now_fn() - runtime.process_started_at).total_seconds() / 60
+
+        trigger = step.get("trigger") or {}
+        document = data.get("document") or {}
+
+        return StepSnapshot(
+            process_id=pid,
+            name=document.get("step_name", pid),
+            status=runtime.status,
+            started_at=runtime.process_started_at.isoformat(timespec="seconds"),
+            elapsed_minutes=int(elapsed_total),
+            current_stage=f"{flat.sequence_id} — {flat.sequence_name}",
+            current_step_id=step.get("id", ""),
+            current_step_name=step.get("name", ""),
+            sequence_id=flat.sequence_id,
+            sequence_name=flat.sequence_name,
+            elapsed_in_step_minutes=round(elapsed_in_step, 1),
+            duration_typical_minutes=typical,
+            duration_alert_threshold_minutes=alert_threshold,
+            step_overdue=elapsed_in_step > alert_threshold,
+            trigger_type=trigger.get("type"),
+            expected_sensors=_extract_expected_sensors(step.get("sensors") or []),
+            checks_summary=_summarize_checks(step.get("checks") or []),
+        )

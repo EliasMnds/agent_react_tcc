@@ -1,0 +1,1696 @@
+{
+  "document": {
+    "code": "IT-CA07",
+    "type": "IT",
+    "type_full": "Instrução de Trabalho",
+    "version": "2.0",
+    "step_code": "CA-07",
+    "step_name": "Flotação de Sulfetos",
+    "phase": "Planta de beneficiamento",
+    "location": "[Planta] – [Localização Planta] (circuito de flotação)",
+    "equipment": [
+      "Células de flotação (rougher / scavenger / cleaner)",
+      "Sistema de dosagem de reagentes (xantato, espumante, cal)",
+      "Compressores de ar (aeração das células)",
+      "Bombas de transferência de concentrado e rejeito"
+    ],
+    "related_documents": {
+      "RT": "DOC_CA07_RT_FP_PDS.docx",
+      "FP": "DOC_CA07_RT_FP_PDS.docx",
+      "PDS": "DOC_CA07_RT_FP_PDS.docx"
+    },
+    "critical_safety_note": "SEGURANÇA H₂S: O sulfeto de hidrogênio (H₂S) pode ser gerado em qualquer ponto do circuito se o pH cair abaixo de 7,0. IDLH = 4,7 ppm. Em caso de alarme de H₂S: EVACUAÇÃO IMEDIATA precede QUALQUER ação de processo. EPI obrigatório: filtro ABEK — NÃO usar PFF2. Nunca adicionar ácido para reduzir pH neste circuito.",
+    "process_note": "pH tem DUPLA FUNÇÃO em CA-07: qualidade (flotação seletiva: 7,5–9,0) e segurança (geração de H₂S: pH < 7,0). Qualquer desvio de pH deve ser tratado como evento duplo — impacto na recuperação E risco de H₂S simultâneos.",
+    "schema_version": "2.0"
+  },
+  "legends": {
+    "sensor_roles": {
+      "trigger": "O valor ou alerta do sensor É o gatilho que inicia este passo. O sistema notifica o operador; o operador não consulta ativamente.",
+      "decision_reference": "O operador consulta o valor atual para tomar uma decisão. Não registra o valor — usa-o para decidir.",
+      "auto_validated": "O sistema registra automaticamente o valor no campo da FP. O operador confirma a coerência — não transcreve."
+    },
+    "fp_fill_types": {
+      "manual": "Operador lê um valor ou calcula e escreve na FP.",
+      "checkbox": "Operador marca item de verificação.",
+      "auto_validated": "Sistema preenche a partir do sensor; operador confirma coerência.",
+      "conditional": "Preencher somente se a condição de desvio especificada ocorrer."
+    },
+    "fp_fill_triggers": {
+      "immediate": "Preencher no momento em que o passo inicia.",
+      "on_trigger": "Preencher quando o gatilho do passo ocorre (ex.: chegada do caminhão).",
+      "on_completion": "Preencher ao concluir o passo ou a ação associada.",
+      "conditional": "Preencher somente se a condição especificada ocorrer.",
+      "on_sensor_stabilization": "Preencher somente após o sensor estabilizar conforme critério definido no passo."
+    },
+    "trigger_types": {
+      "fixed_time": "Horário fixo do turno.",
+      "step_completion": "Passo anterior concluído com sucesso.",
+      "sensor_alert": "Sensor emite alerta por threshold cruzado.",
+      "vehicle_event": "Evento físico do caminhão (chegada, posicionamento, etc.).",
+      "elapsed_time": "Tempo decorrido desde evento ou passo anterior.",
+      "periodic_interval": "Intervalo periódico durante o turno.",
+      "calculation_result": "Resultado de cálculo feito pelo operador.",
+      "visual_observation": "Operador observa condição física.",
+      "compound": "Combinação de dois ou mais gatilhos (sub_triggers); dispara conforme a lógica descrita no passo."
+    },
+    "duration_types": {
+      "discrete": "Tarefa executada uma única vez no turno, em janela própria (ex.: sequências A e F). min/typical/max descrevem essa janela.",
+      "per_occurrence": "Tarefa repetida N vezes no turno (por caminhão, por ronda, por ciclo). min/typical/max descrevem CADA execução; o campo occurrence indica a unidade de repetição.",
+      "continuous": "Vigilância ativa ao longo de todo o turno, sem janela própria. Sem min/typical/max; active_window descreve o período de atividade.",
+      "event_variable": "Resposta a evento não programado (alarme, desvio, emergência). typical é a duração esperada da resposta; max é o limite antes de escalonamento."
+    },
+    "duration_fields": {
+      "unit": "Unidade de tempo de todos os valores do bloco (min = minutos).",
+      "min": "Menor duração realista da execução.",
+      "typical": "Duração esperada — variável de predição para planejamento e supervisão.",
+      "max": "Maior duração aceitável sem caracterizar anomalia.",
+      "alert_threshold": "Limiar para a camada de supervisão (IA): execução acima deste valor gera alerta de anomalia de tempo.",
+      "occurrence": "(apenas per_occurrence) Unidade de repetição, ex.: 'por caminhão'.",
+      "active_window": "(apenas continuous) Período de vigilância, ex.: 'todo o turno'.",
+      "basis": "Origem dos valores: estimativa_engenharia (faixas típicas de indústria, pendentes de calibração) ou calibrado (derivado de histórico operacional real)."
+    },
+    "duration_note": "Todos os valores de duração desta versão são ESTIMATIVAS DE ENGENHARIA baseadas em faixas típicas da indústria — não são setpoints calibrados. Devem ser recalibrados com dados reais do historiador/MES após implantação, atualizando basis para 'calibrado'."
+  },
+  "sequences": [
+    {
+      "id": "A",
+      "name": "Início do turno — inspeção e verificação de segurança",
+      "steps": [
+        {
+          "id": "A.1",
+          "name": "DDS e verificação de EPI — ênfase em H₂S",
+          "trigger": {
+            "type": "fixed_time",
+            "description": "Horário programado de início de turno",
+            "example": "06h00"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui ativação e verificação do detector pessoal de H₂S de cada operador — ninguém entra sem detector ativo."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Reunir equipe no posto de CA-07 — FORA da área de flotação",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Realizar DDS com foco obrigatório em: geração de H₂S por queda de pH, protocolo de evacuação (saídas de emergência, ponto de reagrupamento), uso correto do filtro ABEK, funcionamento do detector pessoal de H₂S",
+              "duration": {
+                "typical": 9,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar e ativar o detector pessoal de H₂S (clip-on) de cada operador — todos devem entrar na área com detector ativo",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "EPI completo para circuito de flotação — H₂S",
+              "components": [
+                "Capacete",
+                "Óculos de proteção",
+                "Filtro ABEK (carvão ativado — específico para H₂S, solventes e gases ácidos) — NÃO usar PFF2 (filtro de partículas NÃO protege contra H₂S gasoso)",
+                "Botina com biqueira de aço",
+                "Luvas de nitrila (reagentes químicos)"
+              ],
+              "deviation": {
+                "condition": "Operador com PFF2 em vez de filtro ABEK, ou filtro ABEK com validade vencida",
+                "action": "NÃO entrar na área de flotação — PFF2 não filtra H₂S gasoso; operador troca o respirador antes de entrar"
+              }
+            },
+            {
+              "item": "Detector pessoal de H₂S (clip-on) de cada operador",
+              "expected": "Ativo, com alarme testado (vibração/sonoro) e dentro do prazo de calibração",
+              "deviation": {
+                "condition": "Detector desligado, sem bateria ou fora do prazo de calibração",
+                "action": "NÃO entrar na área sem detector funcional; substituir por unidade calibrada do almoxarifado"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "A",
+              "field": "Data",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "DD/MM/AAAA"
+            },
+            {
+              "section": "A",
+              "field": "Turno",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1",
+              "format": "1 / 2 / 3"
+            },
+            {
+              "section": "A",
+              "field": "Nome do operador responsável",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "No início de A.1"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 10 — DDS + passagem de turno concluídos",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar ao encerrar o DDS"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 8 esq. — Detector de H₂S pessoal (clip-on) ativo e calibrado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após confirmar detector ativo em cada operador antes de entrar na área"
+            }
+          ]
+        },
+        {
+          "id": "A.2",
+          "name": "Verificação de H₂S e pH ANTES de entrar na área de flotação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "DDS encerrado — verificação obrigatória realizada FORA da área",
+            "prerequisite": "A.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 3,
+            "typical": 5,
+            "max": 10,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia",
+            "notes": "Barreira de entrada: leitura SEMPRE no painel externo antes de entrar na área."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área de flotação (ppm)",
+              "use": "Ler o SEN-REA-01 no display externo à área ANTES de entrar. Esta leitura é a autorização (ou não) para entrar na área. NÃO entrar se leitura ≥ 1 ppm — iniciar protocolo de ventilação e aguardar confirmação antes de qualquer acesso.",
+              "decision_threshold": "< 1 ppm: AUTORIZADO a entrar / 1–4 ppm: ATENÇÃO — ventilação forçada antes de entrar; mínimo 2 operadores / ≥ 4,7 ppm (IDLH): PROIBIDO entrar — protocolo de emergência D.1"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques de flotação (inline)",
+              "use": "Ler o pH das células no display externo antes de entrar. pH < 7,0 em qualquer célula = possibilidade de geração ativa de H₂S — reforça a proibição de entrada se H₂S ≥ 1 ppm. pH entre 7,0 e 7,5 = alerta; pH < 7,0 = emergência.",
+              "decision_threshold": "≥ 7,5: normal — entrar normalmente / 7,0–7,5: alerta — entrar somente com 2 operadores e detector ativo / < 7,0: NÃO entrar — risco de H₂S ativo; acionar encarregado"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-REA-01 e SEN-PH-01 no painel externo à área de flotação",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Tomar decisão de entrada baseada nas leituras",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se autorizado: entrar com EPI completo e detectores ativos",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Autorização de entrada baseada em SEN-REA-01 e SEN-PH-01",
+              "ranges": [
+                {
+                  "condition": "SEN-REA-01 < 1 ppm E SEN-PH-01 ≥ 7,5",
+                  "classification": "Entrada autorizada",
+                  "action": "Entrar com EPI e detectores ativos; prosseguir para A.3"
+                },
+                {
+                  "condition": "SEN-REA-01 1–4 ppm OU SEN-PH-01 7,0–7,5",
+                  "classification": "Entrada condicionada",
+                  "action": "Ligar ventilação forçada da área; aguardar 5 min; reler SEN-REA-01; só entrar se < 1 ppm; mínimo 2 operadores juntos; comunicar encarregado"
+                },
+                {
+                  "condition": "SEN-REA-01 ≥ 4,7 ppm OU SEN-PH-01 < 7,0",
+                  "classification": "Entrada proibida — emergência",
+                  "action": "NÃO entrar sob nenhuma circunstância; iniciar protocolo D.1 imediatamente; acionar encarregado e brigada de emergência"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 1 esq. — H₂S verificado na entrada da área (< 1 ppm para entrar)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar apenas se SEN-REA-01 < 1 ppm confirmado antes da entrada"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 2 esq. — pH das células verificado (> 7,5 antes de entrar)",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar apenas se SEN-PH-01 ≥ 7,5 confirmado antes da entrada"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-REA-01 ≥ 1 ppm ou SEN-PH-01 < 7,5 na verificação de entrada",
+              "fill_trigger_description": "Registrar: valores lidos, hora, ação tomada, nome dos operadores presentes na área após autorização condicional"
+            }
+          ]
+        },
+        {
+          "id": "A.3",
+          "name": "Inspeção das células de flotação e sistema de aeração",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Entrada na área autorizada (SEN-REA-01 < 1 ppm e SEN-PH-01 ≥ 7,5)",
+            "prerequisite": "A.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 6,
+            "typical": 10,
+            "max": 18,
+            "alert_threshold": 22,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-FLO-01",
+              "role": "decision_reference",
+              "variable": "Nível das células de flotação (%)",
+              "use": "Verificar nível residual nas células após o turno anterior. Nível muito alto (> 90%) com sistema parado indica que a célula acumulou polpa sem drenar — pode indicar problema na bomba de transferência de rejeito ou overflow com baixo consumo.",
+              "decision_threshold": "< 80% com sistema parado: normal / > 90%: investigar antes do start-up — polpa retida pode ter sedimentado"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Percorrer as células de flotação (rougher, scavenger, cleaner): verificar nível de polpa, estado dos impeleres/agitadores, estado das calhas de coleta de espuma",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar os distribuidores de ar (spargers): sem entupimento visível",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estado das bombas de transferência: sem vazamentos, acoplamentos protegidos",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Células de flotação — estado geral",
+              "expected": "Sem sedimento compactado visível, calhas de espuma sem acúmulo de material ressecado, agitadores sem obstrução",
+              "deviation": {
+                "condition": "Material sólido sedimentado no fundo de qualquer célula após o turno anterior",
+                "action": "Executar lavagem com água antes do start-up; NÃO alimentar célula com sedimento — risco de bloqueio do impeler; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-FLO-01 — nível nas células com sistema parado",
+              "expected": "< 80% em todas as células",
+              "deviation": {
+                "condition": "> 90% com sistema parado",
+                "action": "Verificar bomba de rejeito antes do start-up; drenar parcialmente antes de alimentar; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 7 esq. — Sistema de aeração das células verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar distribuidores de ar sem entupimento e compressor disponível"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Sedimento nas células, nível > 90% ou qualquer anomalia estrutural",
+              "fill_trigger_description": "Registrar: célula afetada, tipo de anomalia, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "A.4",
+          "name": "Verificação do sistema de dosagem de reagentes e estoque de cal",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Inspeção das células concluída",
+            "prerequisite": "A.3"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 14,
+            "alert_threshold": 17,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-02",
+              "role": "decision_reference",
+              "variable": "Nível do tanque de xantato (%)",
+              "use": "Verificar nível do tanque de solução de xantato preparada. Nível < 20% indica que o turno pode terminar sem reagente — programar reposição imediata. Nível zero com bomba de dosagem ativa = flotação sem coletor = perda de recuperação.",
+              "decision_threshold": "≥ 30%: OK para o turno / 20–30%: preparar reposição durante o turno / < 20%: reposição antes do start-up"
+            },
+            {
+              "id": "SEN-REA-03",
+              "role": "decision_reference",
+              "variable": "Nível do tanque de espumante (%)",
+              "use": "Verificar nível do tanque de espumante. Sem espumante não há formação de froth — flotação colapsa silenciosamente sem alarme de processo.",
+              "decision_threshold": "≥ 30%: OK / 20–30%: preparar reposição / < 20%: reposição antes do start-up"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-REA-02 e SEN-REA-03 no painel de controle de reagentes",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar estoque de cal (CaO) no silo: peso disponível vs. consumo estimado do turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar bombas de dosagem de xantato e espumante: sem entupimento nas linhas de dosagem, bicos calibrados",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar agitador do tanque de cal (se aplicável): sem sedimentação que impeça o fluxo",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-REA-02 (xantato) e SEN-REA-03 (espumante)",
+              "expected": "Ambos ≥ 30% para o turno iniciar sem risco de falta",
+              "deviation": {
+                "condition": "Qualquer tanque < 20%",
+                "action": "Reposição obrigatória antes do start-up; registrar em FP Seção G; acionar almoxarifado para reposição urgente"
+              }
+            },
+            {
+              "item": "Estoque de cal disponível",
+              "expected": "≥ consumo estimado do turno (consultar histórico de consumo de cal/hora)",
+              "deviation": {
+                "condition": "Estoque insuficiente para o turno",
+                "action": "Solicitar reposição urgente ao almoxarifado; NÃO operar sem cal — sem cal, pH cai = risco de H₂S; registrar em FP Seção G"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 5 esq. — Bombas de reagentes (xantato e espumante) verificadas",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar após verificar bombas sem entupimento e bicos calibrados"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 6 esq. — Nível dos tanques de reagentes verificado",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando SEN-REA-02 ≥ 30%, SEN-REA-03 ≥ 30% e cal suficiente confirmados"
+            },
+            {
+              "section": "B",
+              "field": "Checklist item 3 esq. — Cal (CaO) disponível para ajuste de pH",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando estoque de cal confirmado suficiente para o turno"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer tanque < 20% ou estoque de cal insuficiente",
+              "fill_trigger_description": "Registrar: tanque/produto, nível atual, ação tomada, hora de reposição prevista"
+            }
+          ]
+        },
+        {
+          "id": "A.5",
+          "name": "Confirmação da instrução operacional do turno",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Todos os sistemas de reagentes validados",
+            "prerequisite": "A.4"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 4,
+            "max": 8,
+            "alert_threshold": 12,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Confirmar com encarregado: pH alvo das células (faixa), dosagem alvo de xantato (g/t ou mL/min), dosagem alvo de espumante (g/t ou mL/min), taxa de aeração alvo, taxa de alimentação de polpa esperada de CA-05",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Instrução operacional completa",
+              "expected": "pH alvo (faixa), dosagens de xantato e espumante (g/t ou mL/min) e aeração alvo confirmados pelo encarregado",
+              "deviation": {
+                "condition": "Instrução incompleta",
+                "action": "Aguardar confirmação do encarregado; NÃO ajustar reagentes sem instrução — desvio de dosagem compromete recuperação e pode alterar pH (risco de H₂S)"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "B",
+              "field": "Checklist item 9 esq. — Comunicação com CA-05 (ciclones) para taxa de alimentação",
+              "fill_type": "checkbox",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Marcar quando CA-05 confirmou fluxo e P80 disponíveis para CA-07"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Start-up do circuito de flotação",
+      "steps": [
+        {
+          "id": "B.1",
+          "name": "Verificação e ajuste de pH antes da alimentação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução operacional confirmada (A.5 OK)",
+            "prerequisite": "A.5"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 2,
+            "typical": 8,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Mínimo = pH já ≥ 7,5. Ciclo de correção com cal + 5 min de releitura (âncora textual); proibição absoluta de ácido sem duração própria."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques de flotação (inline)",
+              "use": "Verificar pH atual nas células antes de qualquer alimentação. Se a polpa residual do turno anterior estiver com pH fora da faixa alvo, ajustar com cal ANTES de iniciar o circuito. NÃO alimentar com pH < 7,5.",
+              "decision_threshold": "≥ 7,5: pode iniciar alimentação / 7,0–7,5: adicionar cal e aguardar retorno ≥ 7,5 / < 7,0: PROIBIDO iniciar — gera H₂S com a alimentação de polpa de sulfeto"
+            },
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Monitorar ativamente durante o ajuste de pH com cal. A adição de cal pode gerar turbulência que acelera a liberação de qualquer H₂S dissolvido na polpa — manter leitura ativa durante a adição.",
+              "decision_threshold": "< 1 ppm durante adição de cal: normal / ≥ 1 ppm: parar adição, aumentar ventilação, sair da área se subindo"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler SEN-PH-01 nas células",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se pH < 7,5: adicionar cal no circuito de alimentação; aguardar 5 min; reler SEN-PH-01",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NUNCA adicionar ácido para reduzir pH neste circuito — qualquer redução de pH abaixo de 7,0 pode gerar H₂S com a polpa de sulfeto"
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH ≥ 7,5 antes de iniciar alimentação",
+              "expected": "SEN-PH-01 ≥ 7,5 em todas as células antes de abrir a alimentação",
+              "deviation": {
+                "condition": "pH entre 7,0 e 7,5 após adição de cal",
+                "action": "Adicionar mais cal; aguardar mais 5 min; não iniciar alimentação até pH ≥ 7,5; se não subir em 15 min: acionar encarregado"
+              }
+            },
+            {
+              "item": "PROIBIÇÃO de uso de ácido para ajuste de pH neste circuito",
+              "expected": "Apenas cal (CaO) é usado para ajuste de pH em CA-07",
+              "deviation": {
+                "condition": "Solicitação de adição de ácido para abaixar pH",
+                "action": "RECUSAR — qualquer adição de ácido com polpa de sulfeto presente GERA H₂S; reportar ao encarregado qualquer instrução de uso de ácido neste circuito"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "H₂S área (ppm) — leitura de início de turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leitura do SEN-REA-01 no início das operações — antes de qualquer alimentação"
+            },
+            {
+              "section": "D",
+              "field": "pH tanque — leitura pré-start-up",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leitura do SEN-PH-01 antes de iniciar alimentação e após qualquer adição de cal"
+            }
+          ]
+        },
+        {
+          "id": "B.2",
+          "name": "Partida do sistema de aeração e bombas de reagentes",
+          "trigger": {
+            "type": "step_completion",
+            "description": "SEN-PH-01 ≥ 7,5 confirmado (B.1 OK)",
+            "prerequisite": "B.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 10,
+            "alert_threshold": 13,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [
+            {
+              "id": "SEN-FLO-02",
+              "role": "decision_reference",
+              "variable": "Taxa de aeração das células (m³/h)",
+              "use": "Confirmar que o compressor está fornecendo aeração dentro da faixa alvo. Sem aeração adequada, as bolhas não se formam e o concentrado de sulfeto não sobe — flotação sem recuperação.",
+              "decision_threshold": "Dentro do alvo ± 15%: OK / Aeração < 50% do alvo com compressor ativo: verificar válvulas e distribuidores"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ligar o compressor de ar / sistema de aeração; verificar SEN-FLO-02",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Ligar as bombas de dosagem de xantato e espumante nas taxas alvo definidas em A.5",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar que as linhas de dosagem estão entregando reagente às células (verificar visualmente o gotejamento nos pontos de adição)",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Aeração (SEN-FLO-02) na faixa alvo",
+              "expected": "Dentro do alvo ± 15%",
+              "deviation": {
+                "condition": "Aeração < 50% do alvo",
+                "action": "Verificar compressor e distribuidores antes de alimentar; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "Bombas de dosagem de xantato e espumante ativas",
+              "expected": "Gotejamento visível nos pontos de adição; bombas sem alarme de pressão ou entupimento",
+              "deviation": {
+                "condition": "Bomba de dosagem parada ou linha entupida",
+                "action": "NÃO alimentar células sem reagentes — flotação sem xantato não recupera sulfeto; desentupir linha antes de iniciar; registrar em FP Seção G e abrir VCQ-CA07-04"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Aeração fora do alvo ou bomba de reagente com problema na partida",
+              "fill_trigger_description": "Registrar: problema, hora, ação tomada"
+            }
+          ]
+        },
+        {
+          "id": "B.3",
+          "name": "Início da alimentação e estabilização do circuito",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Aeração e reagentes ativos (B.2 OK)",
+            "prerequisite": "B.2"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 15,
+            "typical": 20,
+            "max": 35,
+            "alert_threshold": 40,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: 15 min de monitoramento inicial; formação de espuma esperada em 5–10 min após o início da alimentação."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques (inline)",
+              "use": "Monitorar pH ativamente durante os primeiros 15 min de alimentação. A entrada de nova polpa pode diluir o pH. Qualquer queda para < 7,5 = adicionar cal imediatamente.",
+              "decision_threshold": "≥ 7,5: normal / 7,0–7,5: adicionar cal imediatamente / < 7,0: PARAR alimentação — risco H₂S"
+            },
+            {
+              "id": "SEN-FLO-01",
+              "role": "decision_reference",
+              "variable": "Nível das células de flotação (%)",
+              "use": "Monitorar nível nas células durante a alimentação. Nível subindo rapidamente (> 90%) indica que o circuito não está escoando — verificar bombas de rejeito e transferência de concentrado.",
+              "decision_threshold": "40–75%: faixa normal / > 85%: reduzir alimentação; verificar bomba de saída / > 90%: parar alimentação"
+            },
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Monitorar continuamente durante os primeiros 15 min de alimentação — momento de maior risco porque a nova polpa de sulfeto entra em contato com o ambiente da célula.",
+              "decision_threshold": "< 1 ppm: normal / ≥ 1 ppm: ver D.1 imediatamente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Abrir alimentação de polpa das células (overflow de CA-05/CA-06)",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-PH-01, SEN-FLO-01 e SEN-REA-01 nos primeiros 15 min",
+              "duration": {
+                "typical": 15,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Observar formação da espuma: deve começar a aparecer em 5–10 min após o início da alimentação com reagentes ativos",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Formação de espuma após 10 min de alimentação",
+              "expected": "Espuma visível nas calhas de coleta; cor cinza-metálica a cinza-escura (sulfetos); estabilidade moderada",
+              "deviation": {
+                "condition": "Sem formação de espuma após 15 min com reagentes ativos e aeração OK",
+                "action": "Verificar: pH (muito alto inibe coletor?), dosagem de xantato (bomba entregando?), P80 do overflow de CA-05 (muito grosso?); comunicar encarregado; registrar em FP Seção G"
+              }
+            },
+            {
+              "item": "SEN-PH-01 durante os primeiros 15 min de alimentação",
+              "expected": "Mantém-se ≥ 7,5 com a cal já adicionada",
+              "deviation": {
+                "condition": "pH caindo durante a alimentação (polpa ácida vinda de CA-05)",
+                "action": "Adicionar cal imediatamente; se pH < 7,0: PARAR alimentação e verificar D.1 (SEN-REA-01)"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Primeira linha completa do log (após estabilização)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Preencher primeira linha após 15 min de operação estável: Horário, pH (SEN-PH-01), H₂S (SEN-REA-01), Dose xantato (mL/min), Dose espumante (mL/min), Nível célula (%), Aeração (m³/h), Aspecto espuma, Status: 'Partida OK'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Controle operacional contínuo",
+      "steps": [
+        {
+          "id": "C.1",
+          "name": "Log horário — monitoramento integrado de parâmetros e espuma",
+          "trigger": {
+            "type": "compound",
+            "description": "A cada 60 minutos OU imediatamente após qualquer ajuste de reagente, pH, aeração ou observação de H₂S",
+            "sub_triggers": [
+              {
+                "type": "periodic_interval",
+                "interval_minutes": 60,
+                "description": "Intervalo horário programado"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Após ajuste de reagente, pH ou aeração, ou observação de mudança na espuma"
+              }
+            ]
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 12,
+            "alert_threshold": 15,
+            "occurrence": "por ronda horária (log)",
+            "basis": "estimativa_engenharia",
+            "notes": "Inclui avaliação visual do froth registrada junto aos sensores."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Registrar em CADA leitura horária — obrigatório. Tendência crescente mesmo abaixo de 1 ppm é sinal de atenção: pH pode estar caindo gradualmente. Qualquer leitura ≥ 1 ppm dispara D.1.",
+              "decision_threshold": "< 1 ppm: registrar e continuar / ≥ 1 ppm: D.1 imediatamente — não esperar próxima leitura"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques (inline)",
+              "use": "Parâmetro DUPLO: qualidade (flotação 7,5–9,0) e segurança (H₂S abaixo de 7,0). Qualquer queda de pH deve ser tratada como evento de segurança E de qualidade simultaneamente. Ajuste SOMENTE com cal.",
+              "decision_threshold": "7,5–9,0: faixa normal / 7,0–7,5: adicionar cal — C.2 / < 7,0: PARAR alimentação e D.1"
+            },
+            {
+              "id": "SEN-FLO-01",
+              "role": "decision_reference",
+              "variable": "Nível das células (%)",
+              "use": "Monitorar que o circuito está fluindo normalmente. Nível crescente = bomba de saída com problema. Nível muito baixo = alimentação insuficiente ou célula drenando por algum defeito.",
+              "decision_threshold": "40–75%: normal / < 30%: alimentação insuficiente ou vazamento / > 85%: problema na saída"
+            },
+            {
+              "id": "SEN-FLO-02",
+              "role": "decision_reference",
+              "variable": "Taxa de aeração (m³/h)",
+              "use": "Verificar que a aeração está mantida no alvo. Queda de aeração reduz formação de bolhas e recuperação de sulfetos.",
+              "decision_threshold": "Alvo ± 15%: normal / < 50% do alvo: verificar compressor e distribuidores"
+            },
+            {
+              "id": "SEN-REA-02",
+              "role": "decision_reference",
+              "variable": "Nível tanque de xantato (%)",
+              "use": "Monitorar nível do tanque. Queda abaixo de 20%: agendar reposição imediata. Zero: flotação sem coletor — perda de recuperação imediata mas silenciosa (sem alarme de processo).",
+              "decision_threshold": "≥ 30%: OK / < 20%: reposição urgente / = 0%: PARAR flotação até repor — sem coletor não há recuperação"
+            },
+            {
+              "id": "SEN-REA-03",
+              "role": "decision_reference",
+              "variable": "Nível tanque de espumante (%)",
+              "use": "Monitorar nível. Sem espumante as bolhas colapsam — froth colapsa e concentrado de sulfeto vai para o rejeito.",
+              "decision_threshold": "≥ 30%: OK / < 20%: reposição urgente"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Ler todos os sensores: SEN-REA-01, SEN-PH-01, SEN-FLO-01, SEN-FLO-02, SEN-REA-02, SEN-REA-03",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Avaliar visualmente o aspecto da espuma (froth) — ver C.4 para critérios",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar todos os valores e o aspecto da espuma na FP Seção D",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "SEN-REA-01 em cada leitura horária",
+              "expected": "< 1 ppm em todas as leituras horárias",
+              "deviation": {
+                "condition": "SEN-REA-01 ≥ 1 ppm em qualquer leitura",
+                "action": "D.1 imediatamente — não registrar e continuar"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Horário",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar hora exata da leitura"
+            },
+            {
+              "section": "D",
+              "field": "pH tanque (SEN-PH-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar valor atual — parâmetro duplo: qualidade e segurança"
+            },
+            {
+              "section": "D",
+              "field": "H₂S área (ppm) (SEN-REA-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "OBRIGATÓRIO em toda leitura horária; qualquer leitura ≥ 1 ppm → D.1",
+              "note": "Se qualquer leitura ≥ 1 ppm: NÃO prosseguir com o registro — acionar D.1 imediatamente"
+            },
+            {
+              "section": "D",
+              "field": "Dose xantato (mL/min)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar taxa atual da bomba de xantato"
+            },
+            {
+              "section": "D",
+              "field": "Dose espumante (mL/min)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar taxa atual da bomba de espumante"
+            },
+            {
+              "section": "D",
+              "field": "Nível célula (%) (SEN-FLO-01)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar nível médio das células rougher"
+            },
+            {
+              "section": "D",
+              "field": "Aeração (m³/h) (SEN-FLO-02)",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar taxa de aeração atual"
+            },
+            {
+              "section": "D",
+              "field": "Aspecto espuma",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Descrever: Normal / Espessa / Colapso / Aquosa / Excesso — ver critérios em C.4",
+              "note": "Campo MANUAL — não há sensor de aspecto de froth; inspeção visual obrigatória a cada leitura horária"
+            },
+            {
+              "section": "D",
+              "field": "Obs. / Ajuste",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer ajuste, alarme ou observação relevante",
+              "fill_trigger_description": "Descrever: ajuste realizado, alarme, observação de espuma anômala"
+            }
+          ]
+        },
+        {
+          "id": "C.2",
+          "name": "Ajuste de pH com cal — resposta a queda de pH",
+          "trigger": {
+            "type": "sensor_alert",
+            "sensor_id": "SEN-PH-01",
+            "threshold": "pH < 7,5 detectado no log horário C.1 ou em leitura contínua do SCADA",
+            "description": "Alerta de pH abaixo da faixa de segurança-qualidade — tratado como evento duplo"
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 6,
+            "typical": 8,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia",
+            "notes": "Gate de segurança primeiro: SEN-REA-01 ≥ 1 ppm → D.1 antes de qualquer ação de processo. Ciclo de cal + 5 min de releitura (âncora)."
+          },
+          "sensors": [
+            {
+              "id": "SEN-PH-01",
+              "role": "trigger",
+              "variable": "pH dos tanques (inline)",
+              "use": "Neste passo SEN-PH-01 É o gatilho. pH é parâmetro duplo: qualidade e segurança H₂S.",
+              "alert_threshold": "< 7,5"
+            },
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Verificar IMEDIATAMENTE quando pH < 7,5. Queda de pH abaixo de 7,0 pode já estar gerando H₂S. Se SEN-REA-01 ≥ 1 ppm simultaneamente: D.1 prevalece sobre qualquer ajuste de pH.",
+              "decision_threshold": "< 1 ppm: ajustar cal (C.2) / ≥ 1 ppm: D.1 imediatamente — não ajustar cal agora"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Verificar SEN-REA-01 PRIMEIRO — se ≥ 1 ppm: D.1 antes de qualquer ação de processo",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Se SEN-REA-01 < 1 ppm: adicionar cal no ponto de alimentação das células; aguardar 5 min e reler SEN-PH-01",
+              "duration": {
+                "typical": 7.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "NUNCA adicionar ácido para ajuste de pH — esta regra não tem exceção em CA-07"
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH após adição de cal",
+              "ranges": [
+                {
+                  "condition": "pH retornou a ≥ 7,5 em 5–10 min",
+                  "classification": "Normalizado",
+                  "action": "Registrar ajuste no log (dosagem de cal, hora, pH antes/depois); monitorar na próxima leitura horária"
+                },
+                {
+                  "condition": "pH entre 7,0–7,5 após 2 adições de cal",
+                  "classification": "Alerta Persistente",
+                  "action": "Aumentar dose de cal; comunicar encarregado; verificar se pH da alimentação de CA-05 está baixo (fonte do problema); abrir VCQ-CA07-02"
+                },
+                {
+                  "condition": "pH < 7,0 — não responde à cal",
+                  "classification": "Crítico — Emergência H₂S",
+                  "action": "PARAR alimentação; monitorar SEN-REA-01; se ≥ 1 ppm: D.1; acionar encarregado; abrir VCQ-CA07-02"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Obs./Ajuste — linha da hora do evento de pH",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: pH antes da adição, dosagem de cal adicionada, pH após 5 min"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA07-02 — pH abaixo de 7,5 (risco de H₂S)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "pH < 7,5 persistente após 2 adições de cal ou pH < 7,0",
+              "fill_trigger_description": "Registrar: pH mínimo atingido, H₂S detectado (sim/não), cal adicionada, pH após correção, alimentação parada (sim/não)"
+            }
+          ]
+        },
+        {
+          "id": "C.3",
+          "name": "Ajuste de dosagem de reagentes",
+          "trigger": {
+            "type": "compound",
+            "description": "Aspecto da espuma anômalo identificado em C.4 OU recuperação estimada abaixo do esperado OU instrução do encarregado para ajuste de reagente",
+            "sub_triggers": [
+              {
+                "type": "visual_observation",
+                "description": "Espuma colapso, espessa demais ou aquosa — identificado em C.1 ou C.4"
+              },
+              {
+                "type": "step_completion",
+                "description": "Instrução de ajuste de dosagem pelo encarregado"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 3,
+            "typical": 6,
+            "max": 20,
+            "alert_threshold": 25,
+            "basis": "estimativa_engenharia",
+            "notes": "Três caminhos alternativos conforme o sintoma da espuma (colapso / excesso / aquosa); típico = um ajuste + verificação; efeito pleno avaliado na ronda seguinte."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-02",
+              "role": "decision_reference",
+              "variable": "Nível tanque de xantato (%)",
+              "use": "Verificar antes de qualquer ajuste: o nível do tanque é suficiente para a dosagem ajustada pelo período restante do turno? Um aumento de dose pode esgotar o tanque mais cedo do que o previsto.",
+              "decision_threshold": "Calcular: (nível atual × volume tanque × concentração) / nova taxa de dosagem = horas disponíveis"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Para colapso de espuma (sem froth): aumentar espumante em 10–15%; verificar pH (baixo inibe xantato); verificar aeração",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Para espuma excessiva (overflow das calhas): reduzir espumante em 10%; verificar se taxa de alimentação está muito alta"
+            },
+            {
+              "text": "Para espuma aquosa sem cor metálica (sulfeto não flotando): aumentar xantato em 10–15%; verificar pH ≥ 7,5"
+            }
+          ],
+          "checks": [
+            {
+              "item": "Aspecto da espuma após ajuste de dosagem",
+              "expected": "Retorno ao aspecto normal: espuma cinza-metálica, moderadamente estável, 5–20 cm de profundidade nas calhas",
+              "deviation": {
+                "condition": "Sem resposta ao ajuste após 15–20 min",
+                "action": "Comunicar encarregado; verificar P80 do overflow de CA-05 (muito grosso = flotação ruim); verificar pH; abrir VCQ-CA07-05 se espuma colapso persistente"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Dose xantato + Dose espumante + Obs./Ajuste — linha do evento",
+              "fill_type": "manual",
+              "fill_trigger": "immediate",
+              "fill_trigger_description": "Registrar: dosagem antes e depois do ajuste, motivo do ajuste, aspecto da espuma antes/depois"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA07-04 — Falha no sistema de dosagem de reagentes",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Bomba de reagente parada ou linha entupida durante o turno",
+              "fill_trigger_description": "Registrar: reagente afetado, hora, duração sem dosagem, ação tomada, impacto estimado na recuperação"
+            },
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA07-05 — Espuma colapsando (perda de condição de flotação)",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Espuma colapso persistente sem resposta a ajuste de reagente em 20 min",
+              "fill_trigger_description": "Registrar: hora de início do colapso, ajustes tentados, resultado, causa identificada"
+            }
+          ]
+        },
+        {
+          "id": "C.4",
+          "name": "Avaliação visual da espuma — inspeção periódica",
+          "trigger": {
+            "type": "periodic_interval",
+            "description": "A cada 2 horas — inspeção visual detalhada das calhas de espuma de cada célula do circuito rougher",
+            "interval_minutes": 120,
+            "note": "A espuma é o único indicador visual de performance da flotação que não é captado por sensores. Mudanças de cor, viscosidade e estabilidade da espuma são os primeiros sinais de problemas de reagentes, pH ou P80 antes de qualquer sensor disparar."
+          },
+          "duration": {
+            "type": "per_occurrence",
+            "unit": "min",
+            "min": 4,
+            "typical": 6,
+            "max": 10,
+            "alert_threshold": 13,
+            "occurrence": "por inspeção de espuma",
+            "basis": "estimativa_engenharia",
+            "notes": "Percurso pelo circuito rougher avaliando cor e textura do froth."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Percorrer cada célula do circuito rougher observando a espuma nas calhas de coleta",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Avaliar: cor da espuma (metálica/escura = sulfeto flotando; branca/clara = estéril ou sem mineral), estabilidade (moderada = ideal; muito estável = excesso de espumante; colapso = problema), profundidade nas calhas (5–20 cm = ideal)",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Aspecto da espuma em cada célula",
+              "ranges": [
+                {
+                  "condition": "Cinza-metálica a cinza-escura, profundidade 5–20 cm, estabilidade moderada",
+                  "classification": "Normal",
+                  "action": "Registrar 'Normal' em Obs. do log horário de C.1"
+                },
+                {
+                  "condition": "Espuma branca ou clara sem brilho metálico",
+                  "classification": "Alerta — baixa recuperação",
+                  "action": "Verificar dosagem de xantato (bomba ativa?); verificar pH (muito alto inibe coletor?); comunicar encarregado; C.3"
+                },
+                {
+                  "condition": "Espuma muito espessa, transbordando calhas sem controle",
+                  "classification": "Excesso de espumante",
+                  "action": "Reduzir espumante em 10–15%; verificar se taxa de alimentação aumentou; C.3"
+                },
+                {
+                  "condition": "Colapso de espuma — sem froth visível com aeração ativa",
+                  "classification": "Colapso — emergência de processo",
+                  "action": "Verificar pH (baixo pH inibe xantato), dosagem de espumante (tanque vazio?), aeração; C.3; comunicar encarregado; VCQ-CA07-05"
+                }
+              ]
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Aspecto espuma + Obs./Ajuste — linha da hora da inspeção",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: aspecto observado em cada célula (usar classificação: Normal / Alerta / Excesso / Colapso), ajuste realizado se algum"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "EMERGÊNCIA — Alarme de H₂S",
+      "steps": [
+        {
+          "id": "D.1",
+          "name": "PROTOCOLO DE EMERGÊNCIA H₂S — Evacuação imediata",
+          "trigger": {
+            "type": "compound",
+            "description": "SEN-REA-01 ≥ 1 ppm em qualquer leitura OU alarme do detector pessoal de H₂S (clip-on) de qualquer operador na área OU odor característico de ovo podre identificado (H₂S tem limiar olfativo < 1 ppm mas olfato satura rapidamente — NÃO confiar apenas no olfato)",
+            "sub_triggers": [
+              {
+                "type": "sensor_alert",
+                "sensor_id": "SEN-REA-01",
+                "threshold": "≥ 1 ppm"
+              },
+              {
+                "type": "sensor_alert",
+                "sensor_id": "Detector pessoal H₂S (clip-on)",
+                "threshold": "Qualquer alarme"
+              },
+              {
+                "type": "visual_observation",
+                "description": "Odor de ovo podre em qualquer intensidade na área"
+              }
+            ]
+          },
+          "duration": {
+            "type": "event_variable",
+            "unit": "min",
+            "min": 8,
+            "typical": 15,
+            "max": 60,
+            "alert_threshold": 60,
+            "basis": "estimativa_engenharia",
+            "notes": "EVACUAÇÃO ABSOLUTA — nenhuma ação de processo antes de sair. Típico = evacuação + reagrupamento com chamada + acionamento da brigada + monitoramento externo; máximo = janela até a brigada assumir. Reentrada é decisão da brigada, fora deste passo."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-01",
+              "role": "trigger",
+              "variable": "H₂S na área (ppm)",
+              "use": "Neste passo o SEN-REA-01 É o gatilho. Qualquer leitura ≥ 1 ppm é emergência — não aguardar confirmação de segunda leitura.",
+              "alert_threshold": "≥ 1 ppm: alerta e evacuação precautória / ≥ 4,7 ppm (IDLH): evacuação imediata total"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques (inline)",
+              "use": "SOMENTE do painel externo, NUNCA na área. pH < 7,0 confirma que a fonte de H₂S é ativa e pode estar aumentando. Esta informação é usada para decidir o processo de mitigação após a evacuação, não durante ela.",
+              "decision_threshold": "Informativo apenas do painel externo — NÃO entrar na área para verificar pH durante emergência"
+            }
+          ],
+          "actions": [
+            {
+              "text": "PRIMEIRO: EVACUAR TODA A ÁREA IMEDIATAMENTE — incluindo o próprio operador que detectou",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Não tentar ajustar pH ou desligar equipamentos antes de sair — a evacuação é ABSOLUTA"
+            },
+            {
+              "text": "Acionar alarme de emergência (sirene ou comunicação de rádio) para alertar a área vizinha",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Reunir no ponto de reagrupamento designado — confirmar que TODOS estão presentes",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Acionar encarregado e brigada de emergência por rádio do ponto de reagrupamento",
+              "duration": {
+                "typical": 1.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Monitorar SEN-REA-01 do painel externo enquanto aguarda brigada",
+              "duration": {
+                "typical": 7,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação de evacuação completa",
+              "expected": "TODOS os operadores presentes no ponto de reagrupamento — fazer chamada nominal",
+              "deviation": {
+                "condition": "Qualquer operador não confirmado no ponto de reagrupamento",
+                "action": "NÃO reentrar na área; comunicar brigada de emergência a localização do operador ausente; aguardar brigada com EPI de emergência (SCBA)"
+              }
+            },
+            {
+              "item": "Condição para reentrada na área após emergência",
+              "expected": "SEN-REA-01 < 0,5 ppm por > 10 min consecutivos E autorização do encarregado E brigada de emergência liberando a área",
+              "deviation": {
+                "condition": "Reentrada antes das condições acima",
+                "action": "PROIBIDO — H₂S pode ainda estar presente acima de 1 ppm; o gás não tem cor; confiar apenas no sensor e na brigada"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "VCQ",
+              "field": "VCQ-CA07-01 — H₂S > limiar de emergência",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "SEN-REA-01 ≥ 1 ppm ou alarme de detector pessoal",
+              "fill_trigger_description": "Registrar após o encerramento da emergência: hora do alarme, valor máximo de H₂S detectado, operadores evacuados, hora de reentrada autorizada, causa identificada, ação corretiva"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: cronologia completa do evento (hora de detecção, evacuação, brigada, reentrada), operadores envolvidos, estado do processo durante a emergência"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Shut-down e encerramento",
+      "steps": [
+        {
+          "id": "E.1",
+          "name": "Parada gradual do circuito de flotação",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Instrução de shut-down recebida do encarregado"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 15,
+            "typical": 17,
+            "max": 30,
+            "alert_threshold": 35,
+            "basis": "estimativa_engenharia",
+            "notes": "Âncoras textuais: dose de cal 5 min antes da parada + 10 min de aeração/reagentes pós-alimentação. Monitoramento de H₂S é paralelo a todo o shut-down."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Monitorar durante o shut-down. A parada do circuito pode liberar H₂S dissolvido na polpa conforme o nível das células cai e a superfície de contato aumenta. Manter monitoramento ativo.",
+              "decision_threshold": "< 1 ppm durante shut-down: normal / ≥ 1 ppm: D.1 mesmo durante o shut-down"
+            },
+            {
+              "id": "SEN-PH-01",
+              "role": "decision_reference",
+              "variable": "pH dos tanques (inline)",
+              "use": "Verificar pH durante o esvaziamento. Adicionar cal ao circuito antes de parar a alimentação para manter pH ≥ 8,0 durante o shut-down — polpa retida nas células deve ficar alcalina.",
+              "decision_threshold": "≥ 8,0 durante shut-down: protegido / < 7,5 durante shut-down: adicionar cal"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Adicionar dose extra de cal 5 min antes de parar a alimentação para elevar pH ≥ 8,0",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Parar a alimentação de polpa",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter aeração e reagentes ativos por 10 min adicionais após parar a alimentação (processa a polpa residual nas células)",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Parar bombas de xantato e espumante",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Parar sistema de aeração",
+              "duration": {
+                "typical": 0.5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Manter monitoramento do SEN-REA-01 durante todo o shut-down"
+            }
+          ],
+          "checks": [
+            {
+              "item": "pH durante o shut-down (polpa retida nas células)",
+              "expected": "SEN-PH-01 ≥ 7,5 durante todo o processo de parada",
+              "deviation": {
+                "condition": "pH caindo durante o shut-down mesmo com cal adicionada",
+                "action": "Adicionar mais cal; se pH < 7,0 e SEN-REA-01 subindo: D.1"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "D",
+              "field": "Status — última linha do log",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar: 'Shut-down — alimentação parada às HH:MM; pH final = X,X; H₂S = Y ppm'"
+            },
+            {
+              "section": "E",
+              "field": "Horas efetivas de operação do turno (h)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Hora de início do B.3 − hora do E.1 − horas de paradas não programadas"
+            },
+            {
+              "section": "E",
+              "field": "pH médio do turno (inline SEN-PH-01)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Calcular média dos valores de pH registrados no log Seção D"
+            }
+          ]
+        },
+        {
+          "id": "E.2",
+          "name": "Inspeção pós-turno — reagentes e células",
+          "trigger": {
+            "type": "step_completion",
+            "description": "Circuito parado e SEN-REA-01 < 0,5 ppm confirmado (E.1 OK)",
+            "prerequisite": "E.1"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 8,
+            "max": 14,
+            "alert_threshold": 17,
+            "basis": "estimativa_engenharia",
+            "notes": "Entrada de inspeção condicionada a SEN-REA-01 < 0,5 ppm."
+          },
+          "sensors": [
+            {
+              "id": "SEN-REA-01",
+              "role": "decision_reference",
+              "variable": "H₂S na área (ppm)",
+              "use": "Confirmar < 0,5 ppm antes de qualquer inspeção física nas células após o shut-down.",
+              "decision_threshold": "< 0,5 ppm por > 5 min: autorizado para inspeção próxima / ≥ 0,5 ppm: aguardar ventilação"
+            }
+          ],
+          "actions": [
+            {
+              "text": "Confirmar SEN-REA-01 < 0,5 ppm antes de inspecionar",
+              "duration": {
+                "typical": 1,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar nível de reagentes nos tanques: registrar SEN-REA-02 e SEN-REA-03 finais para o próximo turno",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Inspecionar calhas de espuma: material ressecado que precisa ser removido?",
+              "duration": {
+                "typical": 3,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Registrar estimativa de recuperação do turno baseada na qualidade da espuma observada",
+              "duration": {
+                "typical": 2,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Nível final dos tanques de reagentes para o próximo turno",
+              "expected": "SEN-REA-02 e SEN-REA-03 com nível suficiente para o próximo turno completo (≥ 30%)",
+              "deviation": {
+                "condition": "Qualquer tanque < 30%",
+                "action": "Registrar em FP Seção G e informar operador entrante — reposição necessária antes ou no início do próximo turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Nível final xantato / espumante (%)",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Registrar leituras finais do SEN-REA-02 e SEN-REA-03 para o próximo turno"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "conditional",
+              "fill_trigger": "conditional",
+              "condition": "Qualquer VCQ aberta, tanque < 30%, anomalia na espuma ou evento de pH/H₂S no turno",
+              "fill_trigger_description": "Registrar: ocorrências do turno, condições finais do circuito, recomendações para o próximo turno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Passagem de turno",
+      "steps": [
+        {
+          "id": "F.1",
+          "name": "Encerramento e auditoria da FP",
+          "trigger": {
+            "type": "elapsed_time",
+            "description": "30 minutos antes do encerramento do turno",
+            "elapsed_minutes": -30,
+            "reference_event": "Horário de encerramento do turno"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 10,
+            "typical": 15,
+            "max": 25,
+            "alert_threshold": 30,
+            "basis": "estimativa_engenharia"
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Auditar FP Seção D: todas as linhas horárias preenchidas incluindo H₂S, pH e aspecto de espuma?",
+              "duration": {
+                "typical": 6,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Completar Seção E com totais: horas efetivas, pH médio, nível final de reagentes",
+              "duration": {
+                "typical": 5,
+                "unit": "min"
+              }
+            },
+            {
+              "text": "Verificar status de todas as VCQs abertas (especialmente VCQ-CA07-01 se houve evento de H₂S)",
+              "duration": {
+                "typical": 4,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Campo H₂S preenchido em todas as linhas do log",
+              "expected": "SEN-REA-01 registrado em 100% das linhas horárias — sem exceção",
+              "deviation": {
+                "condition": "Qualquer linha sem valor de H₂S",
+                "action": "Reconstruir com dados do SCADA; se não disponível: indicar 'não medido' com justificativa — ausência do campo compromete o registro de segurança do turno"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "E",
+              "field": "Ocorrências de H₂S no turno",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar: 'Sem ocorrência' ou descrever cada evento de H₂S ≥ 1 ppm com hora, valor máximo e ação"
+            },
+            {
+              "section": "G",
+              "field": "Notas",
+              "fill_type": "manual",
+              "fill_trigger": "on_trigger",
+              "fill_trigger_description": "Registrar ocorrências do turno: eventos de pH/H₂S, ajustes de reagentes, colapso de espuma, falha de dosagem. 'Turno sem ocorrências' se aplicável.",
+              "note": "Obrigatório"
+            }
+          ]
+        },
+        {
+          "id": "F.2",
+          "name": "Passagem de turno",
+          "trigger": {
+            "type": "visual_observation",
+            "description": "Operador do turno seguinte se apresenta no posto de CA-07 — FORA da área de flotação"
+          },
+          "duration": {
+            "type": "discrete",
+            "unit": "min",
+            "min": 5,
+            "typical": 10,
+            "max": 15,
+            "alert_threshold": 20,
+            "basis": "estimativa_engenharia",
+            "notes": "Passagem realizada FORA da área de flotação."
+          },
+          "sensors": [],
+          "actions": [
+            {
+              "text": "Passagem oral FORA da área: pH das células no encerramento, H₂S no encerramento (SEN-REA-01 valor final), nível de reagentes (SEN-REA-02 e SEN-REA-03 finais), qualidade da espuma no final do turno, VCQs abertas, qualquer evento de pH ou H₂S do turno",
+              "duration": {
+                "typical": 10,
+                "unit": "min"
+              }
+            }
+          ],
+          "checks": [
+            {
+              "item": "Confirmação do operador entrante sobre segurança H₂S",
+              "expected": "Operador entrante confirma: EPI ABEK disponível e dentro da validade, detector pessoal H₂S ativo, pH atual das células e H₂S na área antes de entrar",
+              "deviation": {
+                "condition": "Operador entrante sem filtro ABEK ou sem detector H₂S ativo",
+                "action": "NÃO liberar entrada na área; operador entrante troca EPI antes de assumir o posto"
+              }
+            }
+          ],
+          "fp_fields": [
+            {
+              "section": "H",
+              "field": "Assinatura do operador sainte",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após: FP completa com H₂S em todas as linhas, Seção G preenchida, passagem oral concluída"
+            },
+            {
+              "section": "H",
+              "field": "Assinatura do operador entrante",
+              "fill_type": "manual",
+              "fill_trigger": "on_completion",
+              "fill_trigger_description": "Assinar após confirmar: EPI ABEK e detector H₂S ativos, pH e H₂S atuais, VCQs abertas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

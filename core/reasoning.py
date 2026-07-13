@@ -1,0 +1,362 @@
+"""Chama a API DeepSeek e interpreta a resposta: texto final ou tool_calls."""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from dataclasses import dataclass, field
+
+import openai
+from openai import OpenAI
+
+import config
+from core.error_handling import (
+    APIError, 
+    ReasoningError, 
+    log_error, 
+    retry_with_backoff, 
+    create_error_response
+)
+from core.state import AgentState
+
+# Padrões de fallback para detectar tool calls embutidas em texto.
+# (deepseek-reasoner pode às vezes usar texto ao invés de function-calling nativo)
+# Requerem "parameters" ou "arguments" como chave — não "tool_calls" — para
+# evitar falso positivos no array de tool_calls do histórico de mensagens.
+_FALLBACK_PATTERNS = [
+    # {"name": "tool_name", "parameters": {"key": "value"}}
+    re.compile(r'\{"name"\s*:\s*"([a-z_]+)"\s*,\s*"parameters"\s*:\s*(\{[^{}]*\})', re.DOTALL),
+    # {"function": {"name": "tool_name", "arguments": {"key": "value"}}}
+    re.compile(r'"function"\s*:\s*\{"name"\s*:\s*"([a-z_]+)"\s*,\s*"arguments"\s*:\s*(\{[^{}]*\})', re.DOTALL),
+]
+
+
+@dataclass
+class ToolCall:
+    name: str
+    arguments: dict
+    id: str = field(default_factory=lambda: f"call_{uuid.uuid4().hex[:12]}")
+
+
+@dataclass
+class ReasoningResponse:
+    content: str | None
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    reasoning_content: str | None = None
+    error_info: dict | None = None
+
+    @property
+    def has_tool_calls(self) -> bool:
+        return bool(self.tool_calls)
+    
+    @property
+    def has_error(self) -> bool:
+        return self.error_info is not None
+
+
+def _parse_fallback_tool_calls(text: str) -> list[ToolCall]:
+    """
+    Tenta extrair tool calls de texto quando o modelo não usou o mecanismo
+    de function-calling nativo (comportamento de fallback para deepseek-reasoner).
+    """
+    calls: list[ToolCall] = []
+    for pattern in _FALLBACK_PATTERNS:
+        for match in pattern.finditer(text):
+            name = match.group(1)
+            try:
+                args = json.loads(match.group(2))
+            except json.JSONDecodeError:
+                args = {}
+            calls.append(ToolCall(name=name, arguments=args, id=f"call_{uuid.uuid4().hex[:12]}"))
+    return calls
+
+
+def _validate_messages(messages: list[dict]) -> list[dict]:
+    """
+    Valida e sanitiza mensagens antes de enviar para API.
+    
+    Garante que todos os campos 'content' sejam strings válidas,
+    prevenindo erros de BadRequest por formato incorreto.
+    
+    Args:
+        messages: Lista de mensagens no formato OpenAI
+        
+    Returns:
+        Lista de mensagens validadas e sanitizadas
+    """
+    validated = []
+    for i, msg in enumerate(messages):
+        validated_msg = msg.copy()
+        
+        # Garante que content seja sempre string
+        if 'content' in validated_msg:
+            content = validated_msg['content']
+            if not isinstance(content, str):
+                # Converte objetos Python para string JSON
+                try:
+                    validated_msg['content'] = json.dumps(content, ensure_ascii=False)
+                    if config.VERBOSE:
+                        print(f"[DEBUG] Converted non-string content in message {i}: {type(content)} -> string")
+                except (TypeError, ValueError) as e:
+                    # Fallback para conversão simples
+                    validated_msg['content'] = str(content)
+                    if config.VERBOSE:
+                        print(f"[DEBUG] Fallback conversion in message {i}: {e}")
+        
+        # Valida tool_calls se existirem (OpenAI exige id, type e arguments como string)
+        if 'tool_calls' in validated_msg and isinstance(validated_msg['tool_calls'], list):
+            for tool_call in validated_msg['tool_calls']:
+                if not isinstance(tool_call, dict):
+                    continue
+                if 'id' not in tool_call:
+                    tool_call['id'] = f"call_{uuid.uuid4().hex[:12]}"
+                    if config.VERBOSE:
+                        print(f"[DEBUG     ] Added missing tool_call id in message {i}")
+                if 'type' not in tool_call:
+                    tool_call['type'] = 'function'
+                if 'function' in tool_call:
+                    func = tool_call['function']
+                    if 'arguments' in func and not isinstance(func['arguments'], str):
+                        try:
+                            func['arguments'] = json.dumps(func['arguments'], ensure_ascii=False)
+                            if config.VERBOSE:
+                                print(f"[DEBUG     ] Converted tool arguments to JSON string in message {i}")
+                        except (TypeError, ValueError) as e:
+                            func['arguments'] = str(func['arguments'])
+                            if config.VERBOSE:
+                                print(f"[DEBUG     ] Fallback conversion for tool arguments in message {i}: {e}")
+
+        # Mensagens tool devem usar tool_call_id (OpenAI); name sozinho não basta
+        if validated_msg.get('role') == 'tool' and 'tool_call_id' not in validated_msg:
+            if config.VERBOSE:
+                print(f"[DEBUG     ] Tool message {i} missing tool_call_id (keys: {list(validated_msg.keys())})")
+        
+        # Valida outros campos obrigatórios
+        if 'role' not in validated_msg:
+            if config.VERBOSE:
+                print(f"[DEBUG     ] Missing 'role' in message {i}, skipping")
+            continue
+            
+        validated.append(validated_msg)
+    
+    return validated
+
+
+def _make_api_call(client: OpenAI, model: str, messages: list, tools: list[dict]) -> dict:
+    """
+    Faz a chamada da API com timeout configurado.
+    Função separada para facilitar retry e testing.
+    """
+    return client.chat.completions.create(
+        model=model,
+        messages=messages,
+        tools=tools,
+        temperature=0.1,
+        timeout=config.API_TIMEOUT,
+    )
+
+
+def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
+    """
+    Envia o histórico atual à API DeepSeek e retorna a resposta do LLM.
+
+    Se o modelo decidiu chamar uma ou mais tools, retorna ToolCall(s).
+    Se o modelo produziu uma resposta textual final, retorna o conteúdo.
+    
+    Inclui tratamento robusto de erros com retry automático e logging detalhado.
+    """
+    try:
+        # Inicializa cliente OpenAI com endpoint DeepSeek
+        client = OpenAI(
+            api_key=config.DEEPSEEK_API_KEY,
+            base_url=config.DEEPSEEK_BASE_URL
+        )
+
+        # Filtra reasoning_content das mensagens antes de enviar
+        filtered_messages = []
+        for msg in state.messages:
+            if msg.get("role") == "assistant" and "reasoning_content" in msg:
+                # Remove reasoning_content para não causar erro na API
+                filtered_msg = {k: v for k, v in msg.items() if k != "reasoning_content"}
+                filtered_messages.append(filtered_msg)
+            else:
+                filtered_messages.append(msg)
+        
+        # Valida e sanitiza mensagens para prevenir erros de formato
+        filtered_messages = _validate_messages(filtered_messages)
+        
+        # Log de debug das mensagens sendo enviadas
+        if config.VERBOSE:
+            print(f"[DEBUG     ] Sending {len(filtered_messages)} messages to API")
+            for i, msg in enumerate(filtered_messages):
+                role = msg.get('role', 'unknown')
+                content = msg.get('content', '')
+                content_preview = str(content)[:100]
+                if len(str(content)) > 100:
+                    content_preview += "..."
+                print(f"[DEBUG     ] Message {i}: [{role}] {content_preview}")
+
+        # Faz a chamada da API com retry automático
+        try:
+            response = retry_with_backoff(
+                _make_api_call,
+                client,
+                config.DEEPSEEK_MODEL,
+                filtered_messages,
+                tools
+            )
+        except APIError as e:
+            # Erro da API que falhou mesmo após retry
+            context = f"API call to {config.DEEPSEEK_MODEL}"
+            request_info = f"Messages: {len(filtered_messages)}, Tools: {len(tools)}"
+            log_error(e.original_error, context, request_info)
+            
+            error_info = create_error_response(e.original_error, context)
+            return ReasoningResponse(
+                content=f"Erro na API: {str(e.original_error)}",
+                error_info=error_info
+            )
+
+        # Parse da resposta da API
+        try:
+            choice = response.choices[0]
+            msg = choice.message
+        except (IndexError, AttributeError) as e:
+            log_error(e, "Parsing API response - invalid response structure")
+            error_info = create_error_response(e, "Invalid API response format")
+            return ReasoningResponse(
+                content="Erro: Resposta da API em formato inválido",
+                error_info=error_info
+            )
+
+        # Extrai reasoning_content se disponível (específico do deepseek-reasoner)
+        reasoning_content = getattr(msg, "reasoning_content", None)
+
+        # Interpreta tool_calls retornados via mecanismo nativo da API
+        raw_calls = getattr(msg, "tool_calls", None) or []
+        parsed_calls: list[ToolCall] = []
+        
+        try:
+            for call in raw_calls:
+                fn = call.function
+                name = fn.name
+                args = fn.arguments
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except json.JSONDecodeError as e:
+                        log_error(e, f"Parsing tool call arguments for {name}")
+                        args = {}
+                parsed_calls.append(ToolCall(
+                    name=name,
+                    arguments=args,
+                    id=getattr(call, "id", None) or f"call_{uuid.uuid4().hex[:12]}",
+                ))
+        except (AttributeError, TypeError) as e:
+            log_error(e, "Parsing tool calls from API response")
+            # Continue sem tool calls em caso de erro de parsing
+
+        content = msg.content if msg.content else None
+
+        # Fallback: se não houve tool_calls nativos mas o texto contém JSON de tool call
+        if not parsed_calls and content:
+            try:
+                parsed_calls = _parse_fallback_tool_calls(content)
+                if parsed_calls:
+                    # Remove o JSON embutido do conteúdo para não poluir o histórico
+                    content = None
+            except Exception as e:
+                log_error(e, "Fallback tool call parsing")
+                # Continue normalmente mesmo se o fallback falhar
+
+        return ReasoningResponse(
+            content=content, 
+            tool_calls=parsed_calls, 
+            reasoning_content=reasoning_content
+        )
+
+    except openai.AuthenticationError as e:
+        context = "DeepSeek API Authentication"
+        log_error(e, context, f"API Key: {config.DEEPSEEK_API_KEY[:10]}...")
+        error_info = create_error_response(e, context)
+        return ReasoningResponse(
+            content="Erro: Chave da API DeepSeek inválida ou expirada",
+            error_info=error_info
+        )
+
+    except openai.RateLimitError as e:
+        context = "DeepSeek API Rate Limit"
+        retry_after = getattr(e, 'retry_after', 'unknown')
+        log_error(e, context, f"Retry after: {retry_after}s")
+        error_info = create_error_response(e, context)
+        return ReasoningResponse(
+            content=f"Erro: Limite de taxa da API excedido. Tente novamente em {retry_after}s",
+            error_info=error_info
+        )
+
+    except openai.APIConnectionError as e:
+        context = "DeepSeek API Connection"
+        log_error(e, context, f"Endpoint: {config.DEEPSEEK_BASE_URL}")
+        error_info = create_error_response(e, context)
+        return ReasoningResponse(
+            content="Erro: Falha na conexão com a API DeepSeek",
+            error_info=error_info
+        )
+
+    except openai.BadRequestError as e:
+        error_msg = str(e)
+        
+        # Tratamento específico para erro de formato de mensagem
+        if "invalid type: map, expected a string" in error_msg:
+            context = "Message format validation failed - non-string content detected"
+            log_error(e, context, f"Messages: {len(filtered_messages)}")
+            
+            # Log detalhado das mensagens para debug
+            if config.VERBOSE:
+                print("[DEBUG     ] Analyzing messages for format errors:")
+                for i, msg in enumerate(filtered_messages):
+                    content = msg.get('content')
+                    if not isinstance(content, str):
+                        print(f"[DEBUG     ] Invalid message {i}: role={msg.get('role')}, content_type={type(content)}")
+                        print(f"[DEBUG     ] Content: {content}")
+                    
+            error_content = "Erro: Formato de mensagem inválido - campos 'content' devem ser strings"
+
+        elif "missing field `id`" in error_msg or "missing field 'id'" in error_msg:
+            context = "Tool call missing required id/type fields"
+            log_error(e, context, f"Messages: {len(filtered_messages)}")
+            if config.VERBOSE:
+                for i, msg in enumerate(filtered_messages):
+                    if msg.get("tool_calls"):
+                        print(f"[DEBUG     ] Message {i} tool_calls keys: {[list(tc.keys()) for tc in msg['tool_calls']]}")
+            error_content = "Erro: tool_calls sem campo 'id' obrigatório"
+        
+        elif "messages" in error_msg and "invalid" in error_msg:
+            context = "DeepSeek API Message Format Error"
+            request_info = f"Model: {config.DEEPSEEK_MODEL}, Messages: {len(filtered_messages)}"
+            log_error(e, context, request_info)
+            error_content = "Erro: Estrutura de mensagens inválida para a API"
+        
+        else:
+            # Outros tipos de BadRequestError
+            context = "DeepSeek API Bad Request"
+            request_info = f"Model: {config.DEEPSEEK_MODEL}, Messages: {len(filtered_messages)}"
+            log_error(e, context, request_info)
+            error_content = "Erro: Formato de requisição inválido para a API"
+            
+        error_info = create_error_response(e, context)
+        return ReasoningResponse(
+            content=error_content,
+            error_info=error_info
+        )
+
+    except Exception as e:
+        # Captura qualquer erro não previsto
+        context = "Unexpected error in reasoning.step"
+        log_error(e, context)
+        error_info = create_error_response(e, context)
+        return ReasoningResponse(
+            content=f"Erro inesperado no reasoning: {str(e)}",
+            error_info=error_info
+        )
