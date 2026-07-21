@@ -28,7 +28,7 @@ Responda em português, de forma objetiva, usando exclusivamente os trechos nume
 Regras:
 - Use somente o contexto fornecido; não invente passos, códigos ou parâmetros.
 - Se houver informação parcial, responda com o que consta e cite o trecho [N].
-- Mencione o código do procedimento (ex.: CA-01) quando aparecer no contexto.
+- Mencione o código do procedimento (ex.: CA-01) e o tipo de documento (RT, FP, PDS ou IT) quando aparecer no contexto.
 - Só diga que não há informação suficiente se nenhum trecho for relevante para a pergunta.
 {scope_note}
 Trechos recuperados:
@@ -111,6 +111,11 @@ def _node_procedimento(node: NodeWithScore) -> str:
     return str(metadata.get("procedimento", "desconhecido"))
 
 
+def _node_doc_type(node: NodeWithScore) -> str:
+    metadata = node.metadata or {}
+    return str(metadata.get("doc_type", "desconhecido"))
+
+
 def _format_context(nodes: list[NodeWithScore]) -> str:
     if not nodes:
         return "(nenhum trecho recuperado)"
@@ -118,7 +123,7 @@ def _format_context(nodes: list[NodeWithScore]) -> str:
     blocks: list[str] = []
     for idx, node in enumerate(nodes, start=1):
         blocks.append(
-            f"[{idx}] ({_node_procedimento(node)} | {_node_file_name(node)})\n"
+            f"[{idx}] ({_node_procedimento(node)} | {_node_doc_type(node)} | {_node_file_name(node)})\n"
             f"{node.get_content().strip()}"
         )
     return "\n\n".join(blocks)
@@ -131,6 +136,7 @@ def _nodes_to_sources(nodes: list[NodeWithScore]) -> list[dict[str, str]]:
             {
                 "score": f"{node.score:.4f}" if node.score is not None else "n/a",
                 "procedimento": _node_procedimento(node),
+                "doc_type": _node_doc_type(node),
                 "file": _node_file_name(node),
                 "text": node.get_content(),
             }

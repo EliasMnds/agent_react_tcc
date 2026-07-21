@@ -56,6 +56,15 @@ def _first_procedimento_match(text: str) -> str | None:
     return f"CA{match.group(1)}"
 
 
+def extract_procedimento_from_parent_dir(path: Path) -> str | None:
+    """Extrai código da pasta pai (ex.: processo_ouro/CA01/DOC_CA01_RT_FP_PDS.pdf)."""
+    for part in reversed(path.parts):
+        match = re.fullmatch(r"(?i)CA(\d{2})", part)
+        if match:
+            return f"CA{match.group(1)}"
+    return None
+
+
 def extract_procedimento_from_filename(path: Path) -> str | None:
     """Extrai código do nome do arquivo (ex.: CA01.pdf, POP_CA-02_v1.docx)."""
     return _first_procedimento_match(path.stem)
@@ -80,8 +89,12 @@ def extract_procedimentos_from_question(question: str) -> list[str]:
 
 
 def resolve_document_procedimento(*, file_path: Path | None, text: str) -> str:
-    """Resolve procedimento de um documento (filename → cabeçalho → DESCONHECIDO)."""
+    """Resolve procedimento de um documento (pasta → filename → cabeçalho → DESCONHECIDO)."""
     if file_path is not None:
+        from_parent = extract_procedimento_from_parent_dir(file_path)
+        if from_parent:
+            return from_parent
+
         from_filename = extract_procedimento_from_filename(file_path)
         if from_filename:
             return from_filename

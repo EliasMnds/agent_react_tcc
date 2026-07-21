@@ -12,11 +12,12 @@ from llama_index.core.node_parser import SemanticSplitterNodeParser
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from rag.config import get_settings
+from rag.corpus_catalog import build_corpus_catalog, save_corpus_catalog
+from rag.document_meta import resolve_document_metadata
 from rag.embeddings import get_embed_model
 from rag.procedimento import (
     PROCEDIMENTO_DESCONHECIDO,
     document_file_path,
-    resolve_document_procedimento,
     save_procedimentos_catalog,
 )
 from rag.sentence_splitter import split_portuguese_sentences
@@ -53,26 +54,52 @@ def load_documents(docs_dir: Path):
     return reader.load_data()
 
 
-def _enrich_documents_with_procedimento(documents):
+def _enrich_documents_with_metadata(documents, *, docs_root: Path):
     procedimentos: list[str] = []
+    indexed_files: list[Path] = []
+
     for document in documents:
         metadata = document.metadata or {}
         file_path = document_file_path(metadata)
-        procedimento = resolve_document_procedimento(
+        meta = resolve_document_metadata(
             file_path=file_path,
             text=document.text or "",
+            docs_root=docs_root,
         )
-        if procedimento == PROCEDIMENTO_DESCONHECIDO:
+
+        if meta.procedimento == PROCEDIMENTO_DESCONHECIDO:
             label = file_path.name if file_path else "documento sem arquivo"
             print(
                 f"Aviso: procedimento não identificado em {label}; "
                 f"usando {PROCEDIMENTO_DESCONHECIDO}.",
                 file=sys.stderr,
             )
-        metadata["procedimento"] = procedimento
+
+        metadata["procedimento"] = meta.procedimento
+        metadata["doc_type"] = meta.doc_type
+        metadata["process_name"] = meta.process_name
+        metadata["file_name"] = meta.file_name
         document.metadata = metadata
-        procedimentos.append(procedimento)
-    return procedimentos
+        procedimentos.append(meta.procedimento)
+        if file_path is not None:
+            indexed_files.append(file_path)
+
+    return procedimentos, indexed_files
+
+
+def _propagate_metadata_to_nodes(nodes) -> None:
+    for node in nodes:
+        node.metadata = node.metadata or {}
+        if "procedimento" not in node.metadata:
+            node.metadata["procedimento"] = PROCEDIMENTO_DESCONHECIDO
+        if "doc_type" not in node.metadata:
+            node.metadata["doc_type"] = "DESCONHECIDO"
+        if "process_name" not in node.metadata:
+            node.metadata["process_name"] = node.metadata.get("procedimento", PROCEDIMENTO_DESCONHECIDO)
+        if "file_name" not in node.metadata:
+            file_name = node.metadata.get("file_name") or node.metadata.get("filename")
+            if file_name:
+                node.metadata["file_name"] = str(file_name)
 
 
 def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
@@ -88,7 +115,10 @@ def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
             f"Formatos suportados: {', '.join(SUPPORTED_EXTENSIONS)}"
         )
 
-    procedimentos = _enrich_documents_with_procedimento(documents)
+    procedimentos, indexed_files = _enrich_documents_with_metadata(
+        documents,
+        docs_root=docs_dir,
+    )
 
     collection = _get_chroma_collection(reset=reset)
     vector_store = ChromaVectorStore(chroma_collection=collection)
@@ -99,10 +129,7 @@ def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
     if not nodes:
         raise ValueError("Chunking semântico não produziu nós para indexação.")
 
-    for node in nodes:
-        if "procedimento" not in (node.metadata or {}):
-            node.metadata = node.metadata or {}
-            node.metadata["procedimento"] = PROCEDIMENTO_DESCONHECIDO
+    _propagate_metadata_to_nodes(nodes)
 
     VectorStoreIndex(
         nodes,
@@ -113,5 +140,8 @@ def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
 
     settings = get_settings()
     save_procedimentos_catalog(settings.chroma_path, procedimentos)
+
+    catalog = build_corpus_catalog(docs_dir, indexed_files=indexed_files)
+    save_corpus_catalog(settings.chroma_path, catalog)
 
     return len(nodes)

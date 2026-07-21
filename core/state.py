@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
-from core.prompts.system_prompt import SYSTEM_PROMPT
+from core.prompts.system_prompt import build_system_prompt
 
 
 @dataclass
@@ -21,7 +21,7 @@ class AgentState:
     messages: list[dict] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        self.messages.append({"role": "system", "content": SYSTEM_PROMPT})
+        self.messages.append({"role": "system", "content": build_system_prompt()})
 
     def add_trigger(self, trigger_text: str) -> None:
         """Adiciona o evento que disparou o ciclo atual (timer ou input do usuário)."""

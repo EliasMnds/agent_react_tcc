@@ -12,13 +12,14 @@ from openai import OpenAI
 
 import config
 from core.error_handling import (
-    APIError, 
-    ReasoningError, 
-    log_error, 
-    retry_with_backoff, 
+    APIError,
+    ReasoningError,
+    log_error,
+    retry_with_backoff,
     create_error_response
 )
 from core.state import AgentState
+from core.ui import get_ui
 
 # Padrões de fallback para detectar tool calls embutidas em texto.
 # (deepseek-reasoner pode às vezes usar texto ao invés de function-calling nativo)
@@ -97,12 +98,12 @@ def _validate_messages(messages: list[dict]) -> list[dict]:
                 try:
                     validated_msg['content'] = json.dumps(content, ensure_ascii=False)
                     if config.VERBOSE:
-                        print(f"[DEBUG] Converted non-string content in message {i}: {type(content)} -> string")
+                        get_ui().debug(f"Converted non-string content in message {i}: {type(content)} -> string")
                 except (TypeError, ValueError) as e:
                     # Fallback para conversão simples
                     validated_msg['content'] = str(content)
                     if config.VERBOSE:
-                        print(f"[DEBUG] Fallback conversion in message {i}: {e}")
+                        get_ui().debug(f"Fallback conversion in message {i}: {e}")
         
         # Valida tool_calls se existirem (OpenAI exige id, type e arguments como string)
         if 'tool_calls' in validated_msg and isinstance(validated_msg['tool_calls'], list):
@@ -112,7 +113,7 @@ def _validate_messages(messages: list[dict]) -> list[dict]:
                 if 'id' not in tool_call:
                     tool_call['id'] = f"call_{uuid.uuid4().hex[:12]}"
                     if config.VERBOSE:
-                        print(f"[DEBUG     ] Added missing tool_call id in message {i}")
+                        get_ui().debug(f"Added missing tool_call id in message {i}")
                 if 'type' not in tool_call:
                     tool_call['type'] = 'function'
                 if 'function' in tool_call:
@@ -121,21 +122,21 @@ def _validate_messages(messages: list[dict]) -> list[dict]:
                         try:
                             func['arguments'] = json.dumps(func['arguments'], ensure_ascii=False)
                             if config.VERBOSE:
-                                print(f"[DEBUG     ] Converted tool arguments to JSON string in message {i}")
+                                get_ui().debug(f"Converted tool arguments to JSON string in message {i}")
                         except (TypeError, ValueError) as e:
                             func['arguments'] = str(func['arguments'])
                             if config.VERBOSE:
-                                print(f"[DEBUG     ] Fallback conversion for tool arguments in message {i}: {e}")
+                                get_ui().debug(f"Fallback conversion for tool arguments in message {i}: {e}")
 
         # Mensagens tool devem usar tool_call_id (OpenAI); name sozinho não basta
         if validated_msg.get('role') == 'tool' and 'tool_call_id' not in validated_msg:
             if config.VERBOSE:
-                print(f"[DEBUG     ] Tool message {i} missing tool_call_id (keys: {list(validated_msg.keys())})")
+                get_ui().debug(f"Tool message {i} missing tool_call_id (keys: {list(validated_msg.keys())})")
         
         # Valida outros campos obrigatórios
         if 'role' not in validated_msg:
             if config.VERBOSE:
-                print(f"[DEBUG     ] Missing 'role' in message {i}, skipping")
+                get_ui().debug(f"Missing 'role' in message {i}, skipping")
             continue
             
         validated.append(validated_msg)
@@ -188,14 +189,15 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
         
         # Log de debug das mensagens sendo enviadas
         if config.VERBOSE:
-            print(f"[DEBUG     ] Sending {len(filtered_messages)} messages to API")
+            ui = get_ui()
+            ui.debug(f"Sending {len(filtered_messages)} messages to API")
             for i, msg in enumerate(filtered_messages):
                 role = msg.get('role', 'unknown')
                 content = msg.get('content', '')
                 content_preview = str(content)[:100]
                 if len(str(content)) > 100:
                     content_preview += "..."
-                print(f"[DEBUG     ] Message {i}: [{role}] {content_preview}")
+                ui.debug(f"Message {i}: [{role}] {content_preview}")
 
         # Faz a chamada da API com retry automático
         try:
@@ -314,12 +316,13 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
             
             # Log detalhado das mensagens para debug
             if config.VERBOSE:
-                print("[DEBUG     ] Analyzing messages for format errors:")
+                ui = get_ui()
+                ui.debug("Analyzing messages for format errors:")
                 for i, msg in enumerate(filtered_messages):
                     content = msg.get('content')
                     if not isinstance(content, str):
-                        print(f"[DEBUG     ] Invalid message {i}: role={msg.get('role')}, content_type={type(content)}")
-                        print(f"[DEBUG     ] Content: {content}")
+                        ui.debug(f"Invalid message {i}: role={msg.get('role')}, content_type={type(content)}")
+                        ui.debug(f"Content: {content}")
                     
             error_content = "Erro: Formato de mensagem inválido - campos 'content' devem ser strings"
 
@@ -327,9 +330,10 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
             context = "Tool call missing required id/type fields"
             log_error(e, context, f"Messages: {len(filtered_messages)}")
             if config.VERBOSE:
+                ui = get_ui()
                 for i, msg in enumerate(filtered_messages):
                     if msg.get("tool_calls"):
-                        print(f"[DEBUG     ] Message {i} tool_calls keys: {[list(tc.keys()) for tc in msg['tool_calls']]}")
+                        ui.debug(f"Message {i} tool_calls keys: {[list(tc.keys()) for tc in msg['tool_calls']]}")
             error_content = "Erro: tool_calls sem campo 'id' obrigatório"
         
         elif "messages" in error_msg and "invalid" in error_msg:

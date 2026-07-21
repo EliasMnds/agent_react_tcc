@@ -19,6 +19,16 @@ class ExpectedSensor(BaseModel):
     threshold: str = ""
 
 
+class FpFieldSpec(BaseModel):
+    section: str
+    field: str
+    fill_type: str = ""
+    fill_trigger: str = ""
+    fill_trigger_description: str = ""
+    format: str | None = None
+    condition: str | None = None
+
+
 class ProcessInfo(BaseModel):
     process_id: str
     name: str
@@ -37,6 +47,15 @@ class ProcessInfo(BaseModel):
     trigger_type: str | None = None
     expected_sensors: list[ExpectedSensor] = Field(default_factory=list)
     checks_summary: list[str] = Field(default_factory=list)
+    fp_fields_current_step: list[FpFieldSpec] = Field(default_factory=list)
+    step_advanced: bool = Field(
+        default=False,
+        description="True se o processo avançou de passo desde a última consulta a monitor_process.",
+    )
+    previous_step_id: str = Field(
+        default="",
+        description="ID do passo anterior quando step_advanced=true.",
+    )
 
 
 class MonitorProcessOutput(BaseModel):

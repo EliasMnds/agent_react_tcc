@@ -26,12 +26,54 @@ python scripts/ingest.py --docs data/processo_ouro --reset
 
 ```bash
 cd agent_react
-python main.py
+python main.py                      # modo operador (padrão)
+python main.py --mode operador      # interface minimalista para o operador
+python main.py --mode programador   # log ReAct completo e estilizado
+```
+
+Também é possível definir o modo via variável de ambiente:
+
+```bash
+UI_MODE=programador python main.py
 ```
 
 O agente inicia imediatamente um ciclo de análise e repete automaticamente a cada 60 segundos. Para forçar um ciclo ou enviar uma pergunta, basta digitar no terminal a qualquer momento.
 
-## O que acontece ao iniciar
+## Modos de interface
+
+### Modo operador (padrão)
+
+Interface minimalista para o operador da máquina. Durante ciclos normais a tela permanece **silenciosa** — nada de logs técnicos. Só aparecem:
+
+- **Notificações** do agente (`info`, `aviso`, `crítico`) em painéis destacados
+- **Perguntas** do agente quando precisa de decisão humana
+
+Exemplo quando há alerta:
+
+```
+╭─ Atenção ─────────────────────────────────────────╮
+│ CA02 – temperatura de mancal em 71°C (faixa 65°C) │
+╰───────────────────────────────────────────────────╯
+```
+
+### Modo programador
+
+Log ReAct completo com cores, JSON formatado e raciocínio do LLM visível. Ideal para acompanhar o comportamento do agente durante desenvolvimento e testes.
+
+Exemplo de trecho de ciclo:
+
+```
+── Ciclo · 21:05:42 ──────────────────────────────
+ Trigger   Novo ciclo de monitoramento autônomo...
+ Action    monitor_process({})
+ Observation
+   {"processes": [{"process_id": "CA01", ...}]}
+ Reasoning
+   Verifico primeiro todos os processos ativos...
+ Action    notify_user({"message": "...", "level": "warning"})
+```
+
+## O que acontece ao iniciar (modo programador)
 
 ```
 [AGENT] Monitoramento iniciado. Aguardando primeiro ciclo...
@@ -76,6 +118,10 @@ agent_react/
     agent.py                      # loop ReAct principal
     reasoning.py                  # chamada ao DeepSeek e interpretação de tool_calls
     state.py                      # histórico de mensagens
+    ui/                           # interface operador vs programador (Rich)
+      base.py                     # protocolo AgentUI
+      operador.py                 # UI minimalista
+      programador.py              # log ReAct estilizado
     prompts/
       system_prompt.py            # prompt de sistema do agente
   tools/
@@ -85,6 +131,10 @@ agent_react/
     tool2_sensors/                # leitura de sensores
     tool3_manual_rag/             # consulta ao manual via RAG (Chroma + DeepSeek)
     tool4_user_io/                # notificações e perguntas ao operador
+    tool5_get_current_time/       # horário atual (relógio compartilhado com cenários)
+    tool6_full_FP/                # preenchimento e exportação da Folha de Processo
+  output/
+    fp/                           # FP exportadas (JSON + PDF)
   rag/                            # pipeline RAG (ingest, query, embeddings)
   scripts/
     ingest.py                     # indexação offline de documentos
@@ -105,14 +155,17 @@ Variáveis em `.env` (veja `.env.example`):
 | `RAG_DEEPSEEK_MODEL` | Modelo DeepSeek para geração RAG (`deepseek-chat`) |
 | `CHROMA_PATH` | Caminho do índice vetorial |
 | `DOCS_DIR` | Diretório de documentos para ingestão |
+| `UI_MODE` | Modo de interface: `operador` (padrão) ou `programador` |
 
-Edite `config.py` para ajustar intervalo e verbose:
+Edite `config.py` ou use `--mode` para ajustar intervalo e interface:
 
-| Variável | Padrão | Descrição |
+| Variável / Flag | Padrão | Descrição |
 |---|---|---|
+| `--mode operador` | sim | Interface minimalista — só notificações e perguntas |
+| `--mode programador` | | Log ReAct completo com Rich |
 | `DEEPSEEK_MODEL` | `deepseek-reasoner` | Modelo DeepSeek a usar |
 | `TIMER_INTERVAL_SECONDS` | `60` | Intervalo entre ciclos autônomos |
-| `VERBOSE` | `True` | Exibe Thought/Action/Observation |
+| `SCENARIO_TIME_SCALE` | `12` | Minutos de cenário IT por minuto real |
 
 ## Simulando cenários
 
@@ -122,6 +175,36 @@ Os dados de processo e sensores são editáveis:
 - **Sensores**: `tools/tool2_sensors/mock_data.json`
 
 Altere os valores de `status` (`"normal"`, `"warning"`, `"critical"`) ou os `value` dos sensores para simular diferentes situações e observar o comportamento do agente.
+
+## Simulação de cenário (IT como runtime)
+
+Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground truth** (roteiro, sensores, FP) e como **runtime** do cenário via `ScenarioEngine`:
+
+- Cada chamada a `monitor_process` executa `tick_all()` e avança passos quando o tempo simulado atinge `duration.typical` do passo corrente.
+- `SCENARIO_TIME_SCALE` em `config.py` (padrão **12**) acelera o tempo: **1 minuto real = 12 minutos de cenário**. Ex.: passo A.1 com `typical: 12` avança para A.2 em ~1 min real.
+- `step_advanced=true` e `previous_step_id` indicam que o processo mudou de passo desde a última consulta — o agente deve notificar o operador.
+- Processos `idle` (ex.: CA07 no mock) não avançam; `finished` indica fim do roteiro.
+
+Para observar avanço rápido em demo, use `--mode programador` e acompanhe `current_step_id` nos logs de `monitor_process`.
+
+## Tools 5 e 6 — horário e Folha de Processo (FP)
+
+### Tool 5 — `get_current_time`
+
+Retorna data/hora no mesmo relógio usado por `monitor_process` (`started_at`). O agente usa quando o passo tem `trigger_type=fixed_time` ou para avaliar janelas de turno.
+
+### Tool 6 — FP (`get_fp_status`, `fill_fp_field`, `export_fp`)
+
+Fluxo esperado a cada ciclo:
+
+1. `monitor_process` expõe `fp_fields_current_step` (campos a preencher no passo corrente)
+2. Agente propõe valor (via `sensors`, `get_current_time` ou contexto)
+3. `ask_user` — operador confirma seção, campo e valor
+4. `fill_fp_field` com `operator_confirmed=true`
+5. `notify_user` — confirma ao operador o que foi gravado
+6. `export_fp` — ao encerrar turno, gera JSON + PDF em `output/fp/`
+
+Para log de caminhões (seção D), use `row_id` incremental por caminhão.
 
 ## Tool 3 — consult_manual (RAG)
 

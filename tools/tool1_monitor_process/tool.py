@@ -10,6 +10,7 @@ from tools.tool1_monitor_process.prompt import DESCRIPTION
 from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
 from tools.tool1_monitor_process.schema import (
     ExpectedSensor,
+    FpFieldSpec,
     MonitorProcessInput,
     MonitorProcessOutput,
     ProcessInfo,
@@ -71,6 +72,11 @@ class MonitorProcessTool(BaseTool):
                         ExpectedSensor(**sensor) for sensor in snapshot.expected_sensors
                     ],
                     checks_summary=snapshot.checks_summary,
+                    fp_fields_current_step=[
+                        FpFieldSpec(**spec) for spec in snapshot.fp_fields
+                    ],
+                    step_advanced=snapshot.step_advanced,
+                    previous_step_id=snapshot.previous_step_id,
                 )
             )
 

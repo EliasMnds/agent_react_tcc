@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
+import config
+from core.ui import get_ui
 from tools.base import BaseTool
 from tools.tool4_user_io.prompt import ASK_USER_DESCRIPTION, NOTIFY_DESCRIPTION
 from tools.tool4_user_io.schema import AskUserInput, NotifyInput, UserIOOutput
-
-_LEVEL_PREFIX = {
-    "info":     "[INFO    ]",
-    "warning":  "[AVISO   ]",
-    "critical": "[CRITICO ]",
-}
 
 
 class NotifyUserTool(BaseTool):
@@ -19,8 +15,8 @@ class NotifyUserTool(BaseTool):
     args_schema = NotifyInput
 
     def run(self, message: str, level: str = "info") -> UserIOOutput:
-        prefix = _LEVEL_PREFIX.get(level, "[INFO    ]")
-        print(f"\n{prefix} {message}\n")
+        if not (config.SILENT_USER_IO and config.VERBOSE):
+            get_ui().notify(message, level)
         return UserIOOutput(action="notified")
 
 
@@ -30,9 +26,5 @@ class AskUserTool(BaseTool):
     args_schema = AskUserInput
 
     def run(self, question: str) -> UserIOOutput:
-        print(f"\n[AGENTE  ] {question}")
-        try:
-            answer = input("Você > ").strip()
-        except EOFError:
-            answer = ""
+        answer = get_ui().ask(question)
         return UserIOOutput(action="answered", user_response=answer)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
+from tools.tool1_monitor_process.scenario_engine import AcceleratedClock, ScenarioEngine
 from tools.tool1_monitor_process.tool import MonitorProcessTool
 
 
@@ -90,9 +90,52 @@ def test_monitor_process_tool_integration() -> None:
     assert ca01.current_step_id == "A.1"
     assert ca01.duration_typical_minutes is not None
     assert ca01.status == "active"
+    assert ca01.step_advanced is False
 
     ca07 = next(p for p in result.processes if p.process_id == "CA07")
     assert ca07.status == "idle"
+
+
+def test_step_advanced_flag() -> None:
+    ScenarioEngine.reset()
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    engine = ScenarioEngine(now_fn=clock.now)
+    ScenarioEngine._instance = engine
+
+    engine.ensure_process("CA01", "active")
+    first = engine.get_step_snapshot("CA01")
+    assert first.current_step_id == "A.1"
+    assert first.step_advanced is False
+
+    clock.advance(13)
+    engine.tick("CA01")
+    second = engine.get_step_snapshot("CA01")
+    assert second.current_step_id == "A.2"
+    assert second.step_advanced is True
+    assert second.previous_step_id == "A.1"
+
+    third = engine.get_step_snapshot("CA01")
+    assert third.step_advanced is False
+
+
+def test_accelerated_clock_advances_step_in_one_wall_minute() -> None:
+    ScenarioEngine.reset()
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    accel = AcceleratedClock(scale=12, scenario_start=start, wall_start=start)
+    accel.set_wall_now(start)
+    engine = ScenarioEngine(now_fn=accel.now)
+    ScenarioEngine._instance = engine
+
+    engine.ensure_process("CA01", "active")
+    first = engine.get_step_snapshot("CA01")
+    assert first.current_step_id == "A.1"
+
+    accel.set_wall_now(start + timedelta(minutes=1))
+    engine.tick("CA01")
+    second = engine.get_step_snapshot("CA01")
+    assert second.current_step_id == "A.2"
+    assert second.step_advanced is True
 
 
 if __name__ == "__main__":
@@ -110,5 +153,11 @@ if __name__ == "__main__":
 
     test_monitor_process_tool_integration()
     print("OK test_monitor_process_tool_integration")
+
+    test_step_advanced_flag()
+    print("OK test_step_advanced_flag")
+
+    test_accelerated_clock_advances_step_in_one_wall_minute()
+    print("OK test_accelerated_clock_advances_step_in_one_wall_minute")
 
     print("\nTodos os testes passaram.")

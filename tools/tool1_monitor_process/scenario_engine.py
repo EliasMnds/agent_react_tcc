@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
+
+import config
 
 CENARIOS_DIR = Path(__file__).parents[2] / "CENARIOS_0_10"
 
@@ -39,6 +41,32 @@ class ProcessRuntimeState:
     step_started_at: datetime = field(default_factory=datetime.now)
     process_started_at: datetime = field(default_factory=datetime.now)
     status: str = "active"
+    last_snapshot_step_id: str = ""
+
+
+class AcceleratedClock:
+    """Relógio de cenário: escala tempo real para minutos simulados do IT."""
+
+    def __init__(
+        self,
+        scale: float,
+        scenario_start: datetime | None = None,
+        wall_start: datetime | None = None,
+    ) -> None:
+        self._scale = scale
+        self._wall_start = wall_start or datetime.now()
+        self._scenario_start = scenario_start or self._wall_start
+        self._wall_now: datetime | None = None
+
+    def set_wall_now(self, wall_now: datetime) -> None:
+        """Fixa instante de parede (útil em testes). None restaura datetime.now()."""
+        self._wall_now = wall_now
+
+    def now(self) -> datetime:
+        wall = self._wall_now if self._wall_now is not None else datetime.now()
+        wall_elapsed_min = (wall - self._wall_start).total_seconds() / 60
+        scenario_elapsed_min = wall_elapsed_min * self._scale
+        return self._scenario_start + timedelta(minutes=scenario_elapsed_min)
 
 
 @dataclass
@@ -60,6 +88,9 @@ class StepSnapshot:
     trigger_type: str | None
     expected_sensors: list[dict[str, str]]
     checks_summary: list[str]
+    fp_fields: list[dict[str, Any]]
+    step_advanced: bool
+    previous_step_id: str
 
 
 def _duration_value(duration: dict[str, Any], key: str) -> float | None:
@@ -133,7 +164,11 @@ class ScenarioEngine:
         self._state: dict[str, ProcessRuntimeState] = {}
         self._scenarios: dict[str, dict[str, Any]] = {}
         self._flat_steps: dict[str, list[FlatStep]] = {}
-        self._now_fn = now_fn or datetime.now
+        if now_fn is None:
+            clock = AcceleratedClock(config.SCENARIO_TIME_SCALE)
+            self._now_fn = clock.now
+        else:
+            self._now_fn = now_fn
 
     @classmethod
     def get(cls) -> ScenarioEngine:
@@ -144,6 +179,9 @@ class ScenarioEngine:
     @classmethod
     def reset(cls) -> None:
         cls._instance = None
+
+    def now(self) -> datetime:
+        return self._now_fn()
 
     def load_scenario(self, process_id: str) -> dict[str, Any]:
         pid = normalize_process_id(process_id)
@@ -251,6 +289,14 @@ class ScenarioEngine:
         trigger = step.get("trigger") or {}
         document = data.get("document") or {}
 
+        current_id = step.get("id", "")
+        step_advanced = bool(
+            runtime.last_snapshot_step_id
+            and runtime.last_snapshot_step_id != current_id
+        )
+        previous_step_id = runtime.last_snapshot_step_id if step_advanced else ""
+        runtime.last_snapshot_step_id = current_id
+
         return StepSnapshot(
             process_id=pid,
             name=document.get("step_name", pid),
@@ -269,4 +315,7 @@ class ScenarioEngine:
             trigger_type=trigger.get("type"),
             expected_sensors=_extract_expected_sensors(step.get("sensors") or []),
             checks_summary=_summarize_checks(step.get("checks") or []),
+            fp_fields=list(step.get("fp_fields") or []),
+            step_advanced=step_advanced,
+            previous_step_id=previous_step_id,
         )

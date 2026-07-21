@@ -11,6 +11,7 @@ para cada evento recebido.
 
 from __future__ import annotations
 
+import argparse
 import queue
 import sys
 import threading
@@ -18,11 +19,15 @@ import time
 
 import config
 from core import agent
+from core.ui import get_ui, init_ui
+from core.user_input import get_broker, init_broker
 from tools.registry import ToolRegistry
 from tools.tool1_monitor_process.tool import MonitorProcessTool
 from tools.tool2_sensors.tool import SensorsTool
 from tools.tool3_manual_rag.tool import ConsultManualTool
 from tools.tool4_user_io.tool import AskUserTool, NotifyUserTool
+from tools.tool5_get_current_time.tool import GetCurrentTimeTool
+from tools.tool6_full_FP.tool import ExportFpTool, FillFpFieldTool, GetFpStatusTool
 
 
 def _build_registry() -> ToolRegistry:
@@ -32,40 +37,62 @@ def _build_registry() -> ToolRegistry:
     registry.register(ConsultManualTool())
     registry.register(NotifyUserTool())
     registry.register(AskUserTool())
+    registry.register(GetCurrentTimeTool())
+    registry.register(GetFpStatusTool())
+    registry.register(FillFpFieldTool())
+    registry.register(ExportFpTool())
     return registry
 
 
 def _timer_thread(event_queue: queue.Queue, stop: threading.Event) -> None:
     """Dispara um 'tick' imediatamente e depois a cada TIMER_INTERVAL_SECONDS."""
-    event_queue.put("tick")  # primeiro ciclo imediato ao iniciar
+    event_queue.put("tick")
     while not stop.is_set():
         stop.wait(timeout=config.TIMER_INTERVAL_SECONDS)
         if not stop.is_set():
             event_queue.put("tick")
 
 
-def _stdin_reader_thread(event_queue: queue.Queue, stop: threading.Event) -> None:
-    """Lê stdin e envia cada linha como evento ao loop do agente."""
-    print(f"[AGENT] Digite uma mensagem a qualquer momento para interagir. "
-          f"(ciclo autônomo: {config.TIMER_INTERVAL_SECONDS}s)\n")
+def _stdin_reader_thread(stop: threading.Event) -> None:
+    """Único leitor de stdin; roteia linhas via UserInputBroker."""
+    ui = get_ui()
+    broker = get_broker()
+    if config.UI_MODE == "programador":
+        ui.status(
+            f"Digite uma mensagem a qualquer momento para interagir. "
+            f"(ciclo autônomo: {config.TIMER_INTERVAL_SECONDS}s)"
+        )
     while not stop.is_set():
         try:
-            line = input()
+            prompt = "Você: " if broker.is_waiting_for_answer() else ""
+            line = input(prompt)
         except EOFError:
             break
-        if line.strip():
-            event_queue.put(line.strip())
+        broker.route_line(line)
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Agent ReAct — Monitoramento de Processos Industriais"
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["operador", "programador"],
+        default=config.UI_MODE,
+        help="Modo de interface: operador (minimalista) ou programador (log ReAct completo)",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
-    print("=" * 60)
-    print("  Agent ReAct — Monitoramento de Processos Industriais")
-    print(f"  Modelo: {config.DEEPSEEK_MODEL}")
-    print(f"  Ciclo autônomo: {config.TIMER_INTERVAL_SECONDS}s")
-    print("=" * 60)
+    args = _parse_args()
+    config.apply_ui_mode(args.mode)
+    ui = init_ui(args.mode)
+    ui.banner()
 
     registry = _build_registry()
     event_queue: queue.Queue = queue.Queue()
+    init_broker(event_queue)
     stop_event = threading.Event()
 
     timer = threading.Thread(
@@ -76,7 +103,7 @@ def main() -> None:
     )
     stdin_reader = threading.Thread(
         target=_stdin_reader_thread,
-        args=(event_queue, stop_event),
+        args=(stop_event,),
         daemon=True,
         name="StdinReaderThread",
     )
@@ -87,7 +114,7 @@ def main() -> None:
     try:
         agent.run(event_queue, registry)
     except KeyboardInterrupt:
-        print("\n[AGENT] Encerrando monitoramento...")
+        get_ui().status("Encerrando monitoramento...")
     finally:
         stop_event.set()
         sys.exit(0)

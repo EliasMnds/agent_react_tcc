@@ -1,0 +1,152 @@
+{
+  "CA01": {
+    "process_name": "Recebimento de ROM na Planta",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA01_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Recebimento de ROM na Planta. Sensores referenciados: SEN-BAL-P1, SEN-PAM-01, SEN-PIL-P1, SEN-PRD-P1. Equipamentos: Pá carregadeira, Balança rodoviária planta."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA01.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Recebimento de ROM na Planta. Sensores referenciados: SEN-BAL-P1, SEN-PAM-01, SEN-PIL-P1, SEN-PRD-P1. Equipamentos: Pá carregadeira, Balança rodoviária planta."
+      }
+    ]
+  },
+  "CA02": {
+    "process_name": "Britagem Primária",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA02_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Britagem Primária. Sensores referenciados: SEN-BRT-01, SEN-BRT-02, SEN-BRT-03, SEN-BRT-04, SEN-COR-01, SEN-COR-02. Equipamentos: Britador primário (mandíbula / giratório), Alimentador vibratório / correia, Correias transportadoras."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA02.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Britagem Primária. Sensores referenciados: SEN-BRT-01, SEN-BRT-02, SEN-BRT-03, SEN-BRT-04, SEN-COR-01, SEN-COR-02. Equipamentos: Britador primário (mandíbula / giratório), Alimentador vibratório / correia, Correias transportadoras."
+      }
+    ]
+  },
+  "CA03": {
+    "process_name": "Britagem Secundária / Terciária",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA03_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Britagem Secundária / Terciária. Sensores referenciados: SEN-CON-01, SEN-CON-02, SEN-CON-03, SEN-COR-01, SEN-PEN-01. Equipamentos: Britador de cone (secundário + terciário), Peneira vibratória, Correia de retorno (oversize), Correia de produto."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA03.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Britagem Secundária / Terciária. Sensores referenciados: SEN-CON-01, SEN-CON-02, SEN-CON-03, SEN-COR-01, SEN-PEN-01. Equipamentos: Britador de cone (secundário + terciário), Peneira vibratória, Correia de retorno (oversize), Correia de produto."
+      }
+    ]
+  },
+  "CA04": {
+    "process_name": "Moagem (Moinho SAG / Bolas)",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA04_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Moagem (Moinho SAG / Bolas). Sensores referenciados: SEN-COR-01, SEN-MOI-01, SEN-MOI-02, SEN-MOI-03, SEN-MOI-04, SEN-MOI-05. Equipamentos: Moinho SAG ou Rod Mill + Ball Mill, Sistema de lubrificação de mancais (jacking oil + lube principal), Bomba de descarga do moinho, Correia de alimentação."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA04.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Moagem (Moinho SAG / Bolas). Sensores referenciados: SEN-COR-01, SEN-MOI-01, SEN-MOI-02, SEN-MOI-03, SEN-MOI-04, SEN-MOI-05. Equipamentos: Moinho SAG ou Rod Mill + Ball Mill, Sistema de lubrificação de mancais (jacking oil + lube principal), Bomba de descarga do moinho, Correia de alimentação."
+      }
+    ]
+  },
+  "CA05": {
+    "process_name": "Classificação por Hidrociclones",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA05_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Classificação por Hidrociclones. Sensores referenciados: SEN-CIC-01, SEN-CIC-02, SEN-CIC-03, SEN-CIC-04. Equipamentos: Cluster de hidrociclones, Bomba de alimentação dos ciclones (ciclone feed pump), Caixa de alimentação (feed box), Manifold de distribuição."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA05.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Classificação por Hidrociclones. Sensores referenciados: SEN-CIC-01, SEN-CIC-02, SEN-CIC-03, SEN-CIC-04. Equipamentos: Cluster de hidrociclones, Bomba de alimentação dos ciclones (ciclone feed pump), Caixa de alimentação (feed box), Manifold de distribuição."
+      }
+    ]
+  },
+  "CA06": {
+    "process_name": "Concentração Gravimétrica (Knelson / Falcon)",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA06_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Concentração Gravimétrica (Knelson / Falcon). Sensores referenciados: SEN-GRV-01, SEN-GRV-02, SEN-GRV-03, SEN-GRV-04. Equipamentos: Concentrador centrífugo (Knelson / Falcon / Mozley), Balança calibrada de concentrado, XRF portátil (análise rápida de Au), Receptáculo de concentrado (recipiente identificado e fechado)."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA06.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Concentração Gravimétrica (Knelson / Falcon). Sensores referenciados: SEN-GRV-01, SEN-GRV-02, SEN-GRV-03, SEN-GRV-04. Equipamentos: Concentrador centrífugo (Knelson / Falcon / Mozley), Balança calibrada de concentrado, XRF portátil (análise rápida de Au), Receptáculo de concentrado (recipiente identificado e fechado)."
+      }
+    ]
+  },
+  "CA07": {
+    "process_name": "Flotação de Sulfetos",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA07_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Flotação de Sulfetos. Sensores referenciados: SEN-FLO-01, SEN-FLO-02, SEN-PH-01, SEN-REA-01, SEN-REA-02, SEN-REA-03. Equipamentos: Células de flotação (rougher / scavenger / cleaner), Sistema de dosagem de reagentes (xantato, espumante, cal), Compressores de ar (aeração das células), Bombas de transferência de concentrado e rejeito."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA07.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Flotação de Sulfetos. Sensores referenciados: SEN-FLO-01, SEN-FLO-02, SEN-PH-01, SEN-REA-01, SEN-REA-02, SEN-REA-03. Equipamentos: Células de flotação (rougher / scavenger / cleaner), Sistema de dosagem de reagentes (xantato, espumante, cal), Compressores de ar (aeração das células), Bombas de transferência de concentrado e rejeito."
+      }
+    ]
+  },
+  "CA08": {
+    "process_name": "Lixiviação CIL (Cianeto)",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA08_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Lixiviação CIL (Cianeto). Sensores referenciados: SEN-CIL-01, SEN-CIL-02, SEN-CIL-03, SEN-CIL-04, SEN-HCN-01, SEN-PH-01. Equipamentos: Tanques CIL (6–10 tanques em série), Sistema de dosagem de NaCN (bomba + tanque de solução), Sistema de cal para manutenção de pH, Compressores / injetores de oxigênio."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA08.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Lixiviação CIL (Cianeto). Sensores referenciados: SEN-CIL-01, SEN-CIL-02, SEN-CIL-03, SEN-CIL-04, SEN-HCN-01, SEN-PH-01. Equipamentos: Tanques CIL (6–10 tanques em série), Sistema de dosagem de NaCN (bomba + tanque de solução), Sistema de cal para manutenção de pH, Compressores / injetores de oxigênio."
+      }
+    ]
+  },
+  "CA09": {
+    "process_name": "Eluição, Lavagem Ácida e Eletrodeposição (EW)",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA09_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Eluição, Lavagem Ácida e Eletrodeposição (EW). Sensores referenciados: SEN-ELU-01, SEN-ELU-02, SEN-ELU-03, SEN-EW-01, SEN-EW-02, SEN-EW-03, SEN-HCN-01. Equipamentos: Coluna de eluição (pressão e temperatura — processo AARL ou Zadra), Células de eletrodeposição (EW) com catodos de lã de aço (steel wool), Sistema de lavagem ácida (HCl diluído), Forno de regeneração de carbono."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA09.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Eluição, Lavagem Ácida e Eletrodeposição (EW). Sensores referenciados: SEN-ELU-01, SEN-ELU-02, SEN-ELU-03, SEN-EW-01, SEN-EW-02, SEN-EW-03, SEN-HCN-01. Equipamentos: Coluna de eluição (pressão e temperatura — processo AARL ou Zadra), Células de eletrodeposição (EW) com catodos de lã de aço (steel wool), Sistema de lavagem ácida (HCl diluído), Forno de regeneração de carbono."
+      }
+    ]
+  },
+  "CA10": {
+    "process_name": "Fusão e Refino — Produção de Doré",
+    "documents": [
+      {
+        "doc_type": "RT_FP_PDS",
+        "file": "DOC_CA10_RT_FP_PDS.pdf",
+        "summary": "RT (Roteiro de Processo): objetivo, pré-requisitos, sequência operacional em macro-etapas e parâmetros de controle. FP (Folha de Processo): formulário de campo com checklist pré-início, log de recebimento, controle, VCQ e notas do turno. PDS (Painel de Dados de Sensores): sensores automáticos com faixas normal/alerta/crítico, ações e fonte SCADA/LIMS. Processo: Fusão e Refino — Produção de Doré. Sensores referenciados: SEN-CO-01, SEN-DOR-01, SEN-DOR-02, SEN-FOR-01, SEN-FOR-02. Equipamentos: Forno de fusão (indução ou a gás), Cadinho de grafita, Moldes de doré (pré-aquecidos), Balança de precisão (SEN-DOR-01)."
+      },
+      {
+        "doc_type": "IT",
+        "file": "IT_CA10.pdf",
+        "summary": "IT (Instrução de Trabalho v2.0): manual de execução detalhado com sequências A–F, micro-passos numerados, gatilhos, durações (min/típico/máx), sensores por passo, ações, verificações e campos da FP a preencher. Processo: Fusão e Refino — Produção de Doré. Sensores referenciados: SEN-CO-01, SEN-DOR-01, SEN-DOR-02, SEN-FOR-01, SEN-FOR-02. Equipamentos: Forno de fusão (indução ou a gás), Cadinho de grafita, Moldes de doré (pré-aquecidos), Balança de precisão (SEN-DOR-01)."
+      }
+    ]
+  }
+}

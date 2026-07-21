@@ -1,6 +1,7 @@
 """Configurações globais do agente."""
 
 import os
+from pathlib import Path
 
 # Configurações da API DeepSeek
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "sua-chave-aqui")
@@ -8,10 +9,16 @@ DEEPSEEK_MODEL = "deepseek-reasoner"
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 RAG_DEEPSEEK_MODEL = os.getenv("RAG_DEEPSEEK_MODEL", "deepseek-chat")
 
+# Modo de interface: "operador" (minimalista) ou "programador" (log ReAct completo)
+UI_MODE = os.getenv("UI_MODE", "operador")
+
 # Intervalo entre ciclos autônomos de Reasoning (em segundos)
 TIMER_INTERVAL_SECONDS = 60
 
-# Exibe fluxo ReAct no terminal (Action/Observation/Resposta)
+# Escala de tempo do cenário IT: minutos de cenário por minuto real (12 = 1 min real = 12 min IT)
+SCENARIO_TIME_SCALE = 12
+
+# Exibe fluxo ReAct no terminal (Action/Observation/Resposta) — definido por apply_ui_mode()
 VERBOSE = True
 
 # Raciocínio interno do deepseek-reasoner: "final" | "all" | "none"
@@ -19,6 +26,9 @@ SHOW_REASONING = "final"
 
 # Truncar JSON bruto nas observations se o formatter não reconhecer a tool
 OBSERVATION_MAX_CHARS = 120
+
+# Diretório de saída das Folhas de Processo (FP) exportadas
+FP_OUTPUT_DIR = Path(__file__).parent / "output" / "fp"
 
 # notify_user: quando True e VERBOSE=True, a tool não imprime (agent loga via Observation)
 SILENT_USER_IO = True
@@ -34,3 +44,17 @@ RETRY_BACKOFF_FACTOR = 2  # Fator de backoff exponencial (1s, 2s, 4s, etc.)
 # Configurações de logging de erro
 ERROR_LOG_LEVEL = "ERROR"  # Nível mínimo para logs de erro
 DEBUG_MODE = False  # Exibe stack traces detalhados
+
+
+def apply_ui_mode(mode: str) -> None:
+    """Aplica flags de verbose/reasoning conforme o modo de interface."""
+    global UI_MODE, VERBOSE, SHOW_REASONING, SILENT_USER_IO
+    UI_MODE = mode
+    if mode == "operador":
+        VERBOSE = False
+        SHOW_REASONING = "none"
+        SILENT_USER_IO = False
+    else:
+        VERBOSE = True
+        SHOW_REASONING = "all"
+        SILENT_USER_IO = False
