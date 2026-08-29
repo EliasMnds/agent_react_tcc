@@ -16,7 +16,9 @@ ASK_USER_DESCRIPTION = (
     "Faz uma pergunta ao operador humano e aguarda a resposta. "
     "Use quando precisar de uma decisão do operador, de uma confirmação, "
     "ou de informação que só ele pode fornecer. "
-    "Para propostas de campo da FP, passe process_id, section e field. "
-    "Se a observation vier action='skipped', o campo já foi perguntado neste turno. "
-    "A resposta do usuário será retornada e deve ser considerada no próximo passo do raciocínio."
+    "Para propostas de campo da FP, passe process_id, section, field e, se houver, "
+    "proposed_value e proposed_source (sensor). "
+    "O operador responde s/sim para aceitar, n/não para recusar, ou outro texto para substituir. "
+    "Se a observation vier action='skipped', o campo foi recusado ou já perguntado neste turno. "
+    "A resposta do usuário (valor confirmado) estará em user_response."
 )

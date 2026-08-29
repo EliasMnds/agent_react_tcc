@@ -17,6 +17,8 @@ Exemplos:
 - `2026-08-29-estado-pos-e2-cenarios.md`
 - `2026-08-29-e3-memoria-turno.md`
 - `2026-08-29-estado-pos-e3.md`
+- `2026-08-29-e4-fp-inteligente.md`
+- `2026-08-29-e5-rag.md`
 
 Regras:
 

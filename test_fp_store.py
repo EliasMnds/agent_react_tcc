@@ -101,6 +101,45 @@ def test_export_fp_generates_json_and_pdf() -> None:
         assert result.field_count == 1
 
 
+def test_three_truck_rows_in_json_and_pdf() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        _setup(tmp_dir)
+
+        tool = FillFpFieldTool()
+        for row_id in (1, 2, 3):
+            tool.run(
+                process_id="CA01",
+                section="D",
+                field="Ticket SB-10",
+                value=f"T-{row_id:03d}",
+                operator_confirmed=True,
+                row_id=row_id,
+            )
+            tool.run(
+                process_id="CA01",
+                section="D",
+                field="Caminhão / placa",
+                value=f"CAM-{row_id}",
+                operator_confirmed=True,
+                row_id=row_id,
+            )
+
+        status = GetFpStatusTool().run(process_id="CA01")
+        assert status.next_row_id == 4
+        assert len(status.section_d_rows) == 3
+        assert status.section_d_rows[0].fields["Ticket SB-10"] == "T-001"
+
+        result = ExportFpTool().run(process_id="CA01")
+        pdf_text = Path(result.pdf_path).read_bytes()
+        assert b"Linha 1" in pdf_text
+        assert b"Linha 2" in pdf_text
+        assert b"Linha 3" in pdf_text
+        data = json.loads(Path(result.json_path).read_text(encoding="utf-8"))
+        d_rows = {e["row_id"] for e in data["fields"] if e["section"] == "D"}
+        assert d_rows == {1, 2, 3}
+
+
 if __name__ == "__main__":
     test_fill_field_persists_json()
     print("OK test_fill_field_persists_json")
@@ -113,5 +152,8 @@ if __name__ == "__main__":
 
     test_export_fp_generates_json_and_pdf()
     print("OK test_export_fp_generates_json_and_pdf")
+
+    test_three_truck_rows_in_json_and_pdf()
+    print("OK test_three_truck_rows_in_json_and_pdf")
 
     print("\nTodos os testes passaram.")

@@ -1,0 +1,186 @@
+{
+  "note": "PDFs não versionados; RAG MVP = IT JSON.",
+  "generated_at": "2026-08-29",
+  "entries": [
+    {
+      "process_id": "CA01",
+      "it_json": {
+        "path": "data/processo_ouro/CA01/IT_CA01.json",
+        "sha256": "79dc4fb2d3b7e22184f74bbe0c076b600991df4a4709cc42e3da45fb1df38159"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA01/DOC_CA01_RT_FP_PDS.pdf",
+        "sha256": "2c6b1502094b85cf62ccdfad67e6aa79d6b333dcea1315503517c16290f42944"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA01/IT_CA01.pdf",
+        "sha256": "1abadb82129a17cf162d1669f27052e4595efaab208b4110d7b344f74239bf24"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA02",
+      "it_json": {
+        "path": "data/processo_ouro/CA02/IT_CA02.json",
+        "sha256": "881a4cc2dfd8762b0364968e9b7f5406355b4446cfe8d5d8b8a30b7c57e7400a"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA02/DOC_CA02_RT_FP_PDS.pdf",
+        "sha256": "c1c3c45ccd7c394d0ec7e1754794202a10f1ed70767ba1882a8aabf94436a950"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA02/IT_CA02.pdf",
+        "sha256": "146fee29b7a6ff10bad4dfd39d51e08a944a6e8d611547ab26a8463c80df7bf5"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA03",
+      "it_json": {
+        "path": "data/processo_ouro/CA03/IT_CA03.json",
+        "sha256": "831c6d0965c7721cc5e8773390f1057930f5d908b195cbe28ecc2b43dbefecca"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA03/DOC_CA03_RT_FP_PDS.pdf",
+        "sha256": "0f36a6f9ffeaa7ef8837171b917b06f40b7b081822fb658ee79ce47e79d1361f"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA03/IT_CA03.pdf",
+        "sha256": "457b100257e7ea3a1e7e08f4ee9d378e099e5d6153878c08d7c5d28e7daaf8c6"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA04",
+      "it_json": {
+        "path": "data/processo_ouro/CA04/IT_CA04.json",
+        "sha256": "1908b183a5196ca64b1476751aa3b535d3f2866ce4941653aae096343a23075c"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA04/DOC_CA04_RT_FP_PDS.pdf",
+        "sha256": "d340ceb6e31269110a01628d13230325cbf360bfbdb73b066abec695df2439ae"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA04/IT_CA04.pdf",
+        "sha256": "80f3fb61c2c748ce94c3db3ac3c6a12a2d4ff50f26bd1c0c4c40f0a915d4460c"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA05",
+      "it_json": {
+        "path": "data/processo_ouro/CA05/IT_CA05.json",
+        "sha256": "547bbf94abdba903b000705790b3d90fb054aee4245a465308bdf2cefee4243a"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA05/DOC_CA05_RT_FP_PDS.pdf",
+        "sha256": "7251d88973ce758566fe4880f2bf3d6359e75440930e78546bb6b0b5eb19c771"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA05/IT_CA05.pdf",
+        "sha256": "0a1859d6b0c871276dcb9520166d70f51d4973060384df53f0c423203fa65a5d"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA06",
+      "it_json": {
+        "path": "data/processo_ouro/CA06/IT_CA06.json",
+        "sha256": "561fb5da750d3e63b332378b329b2a9eda3e6628efeb76d4f4e6236cefa2b938"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA06/DOC_CA06_RT_FP_PDS.pdf",
+        "sha256": "977119362d244f3c24e9594ae107d59a4c58cdd64d24b322f47e53fa02f09ee9"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA06/IT_CA06.pdf",
+        "sha256": "45e386d3bce04c4131843c977cad0466e2965b038268431ecbcae0d2ffa59f2d"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA07",
+      "it_json": {
+        "path": "data/processo_ouro/CA07/IT_CA07.json",
+        "sha256": "b705120cbea0663475c6563f290b71d96c86e4cb769167bbf76bab2643ecf1c0"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA07/DOC_CA07_RT_FP_PDS.pdf",
+        "sha256": "6028484c379c18e30e9d355538fa836ae50cf6c3106dbf585c03c4311084ef88"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA07/IT_CA07.pdf",
+        "sha256": "24dda946d11e00d83fd27883ffd230dc705b6f22469b8290fe8ca0cd4bf434e1"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA08",
+      "it_json": {
+        "path": "data/processo_ouro/CA08/IT_CA08.json",
+        "sha256": "781b69a69dbc6448cbbddc1222a4eec36cfe6c03504641d9f4ceb672bf62f41e"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA08/DOC_CA08_RT_FP_PDS.pdf",
+        "sha256": "d472248bd79b2c2e9bd8141b2f6215af0d224035cd2c9f7a9359575e457cea6a"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA08/IT_CA08.pdf",
+        "sha256": "d49e87996d0938b1f25aa44c4cdb7f3f41951ae9f9dc6bc326ed8b1920eb71cc"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA09",
+      "it_json": {
+        "path": "data/processo_ouro/CA09/IT_CA09.json",
+        "sha256": "adbffa252991db8f15b2d1f0559fe7bb78fe56a5662d9446d5c0e0e6d33acf72"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA09/DOC_CA09_RT_FP_PDS.pdf",
+        "sha256": "9e42be6e44b32b13b25925064d1e676c24b87c816e3eb3b71890bc14b9030863"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA09/IT_CA09.pdf",
+        "sha256": "d2d5bdc535eafcdbc4bd3bb4b3cab91572c650016b35e02e84a63459e22058fe"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    },
+    {
+      "process_id": "CA10",
+      "it_json": {
+        "path": "data/processo_ouro/CA10/IT_CA10.json",
+        "sha256": "5807aeeea95e268dd73faf4f6a288d059ff35d3beeb673a8c8b777cf3ef84f84"
+      },
+      "rt_fp_pds_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA10/DOC_CA10_RT_FP_PDS.pdf",
+        "sha256": "8bac610e0455c2156500b4d245d4b94fe230c38497f047f7379fc06b39541dcb"
+      },
+      "it_pdf": {
+        "status": "presente",
+        "path": "data/processo_ouro/CA10/IT_CA10.pdf",
+        "sha256": "c2cb2af2878830bf108b59b0efd52e2313e3ededf8a93e7dd9ffbd55a17411fa"
+      },
+      "note": "PDFs não versionados; RAG MVP = IT JSON."
+    }
+  ]
+}

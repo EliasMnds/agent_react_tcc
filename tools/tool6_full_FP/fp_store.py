@@ -127,15 +127,31 @@ class FpStore:
             _field_key(e.section, e.field, e.row_id) for e in state.fields
         }
 
+        section_d = [e for e in state.fields if e.section == "D"]
+        d_row_ids = [e.row_id for e in section_d if e.row_id > 0]
+        next_row_id = (max(d_row_ids) + 1) if d_row_ids else 1
+        section_d_rows: dict[int, dict[str, str]] = {}
+        for entry in section_d:
+            rid = entry.row_id if entry.row_id > 0 else 0
+            section_d_rows.setdefault(rid, {})[entry.field] = entry.value
+
         for spec in fp_fields:
             spec_dict = _spec_to_dict(spec)
-            key = _field_key(spec_dict["section"], spec_dict["field"], 0)
-            if key in filled_keys:
-                entry = self._find_entry(state, spec_dict["section"], spec_dict["field"], 0)
+            is_section_d = spec_dict["section"] == "D"
+            rid = next_row_id if is_section_d else 0
+            key = _field_key(spec_dict["section"], spec_dict["field"], rid)
+            key_zero = _field_key(spec_dict["section"], spec_dict["field"], 0)
+            if key in filled_keys or (not is_section_d and key_zero in filled_keys):
+                entry = self._find_entry(
+                    state,
+                    spec_dict["section"],
+                    spec_dict["field"],
+                    rid if is_section_d else 0,
+                )
                 if entry:
                     filled.append({**spec_dict, "value": entry.value, "row_id": entry.row_id})
             else:
-                pending.append({**spec_dict, "row_id": 0})
+                pending.append({**spec_dict, "row_id": rid})
 
         all_filled = [
             {
@@ -158,6 +174,12 @@ class FpStore:
             "filled_fields": all_filled,
             "pending_fields": pending,
             "filled_current_step": filled,
+            "next_row_id": next_row_id,
+            "section_d_rows": [
+                {"row_id": rid, "fields": fields}
+                for rid, fields in sorted(section_d_rows.items())
+                if rid > 0
+            ],
         }
 
     def fill_field(
@@ -171,6 +193,7 @@ class FpStore:
         row_id: int = 0,
         step_id: str = "",
         fill_type: str = "",
+        source: str = "",
     ) -> dict[str, Any]:
         if not operator_confirmed:
             raise ValueError("Confirme com ask_user antes de preencher.")
@@ -205,6 +228,7 @@ class FpStore:
             "value": value,
             "row_id": row_id,
             "filled_count": len(state.fields),
+            "source": source,
         }
 
     def export(self, process_id: str) -> tuple[Path, Path]:

@@ -7,9 +7,12 @@ Acionada pelo reasoning do agente com process_id e query em texto.
 
 from __future__ import annotations
 
+from rag.it_flatten import format_citation, truncate_chunk_text
 from tools.base import BaseTool
 from tools.tool3_manual_rag.prompt import DESCRIPTION
 from tools.tool3_manual_rag.schema import ManualQueryInput, ManualQueryOutput, SourceChunk
+
+CHUNK_TEXT_LIMIT = 200
 
 
 class ConsultManualTool(BaseTool):
@@ -28,6 +31,7 @@ class ConsultManualTool(BaseTool):
                 query=query,
                 answer=f"Índice RAG indisponível: {exc}",
                 source="error",
+                citation="",
                 source_chunks=[],
             )
         except Exception as exc:
@@ -36,7 +40,27 @@ class ConsultManualTool(BaseTool):
                 query=query,
                 answer=f"Erro ao consultar manual: {exc}",
                 source="error",
+                citation="",
                 source_chunks=[],
+            )
+
+        chunks: list[SourceChunk] = []
+        for source in result.sources:
+            chunks.append(
+                SourceChunk(
+                    text=truncate_chunk_text(source.get("text") or "", CHUNK_TEXT_LIMIT),
+                    score=float(source["score"]) if source.get("score") not in (None, "n/a") else None,
+                    source_file=source.get("file"),
+                    step_id=source.get("step_id") or None,
+                )
+            )
+
+        citation = ""
+        if result.sources:
+            top = result.sources[0]
+            citation = top.get("citation") or format_citation(
+                file_name=top.get("file") or "",
+                step_id=top.get("step_id") or "",
             )
 
         return ManualQueryOutput(
@@ -44,12 +68,6 @@ class ConsultManualTool(BaseTool):
             query=query,
             answer=result.answer,
             source="rag",
-            source_chunks=[
-                SourceChunk(
-                    text=s["text"],
-                    score=float(s["score"]) if s["score"] != "n/a" else None,
-                    source_file=s["file"],
-                )
-                for s in result.sources
-            ],
+            citation=citation,
+            source_chunks=chunks,
         )

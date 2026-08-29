@@ -49,6 +49,18 @@ class AskUserInput(BaseModel):
         default="",
         description="Nome do campo da FP quando a pergunta for proposta de preenchimento.",
     )
+    proposed_value: str = Field(
+        default="",
+        description="Valor proposto (sensor ou checkbox). s/sim confirma; n recusa; outro texto substitui.",
+    )
+    proposed_source: str = Field(
+        default="",
+        description="Origem da proposta (ex: SEN-COR-01).",
+    )
+    row_id: int = Field(
+        default=0,
+        description="Linha da seção D (caminhão). 0 se não aplicável.",
+    )
 
 
 class UserIOOutput(BaseModel):

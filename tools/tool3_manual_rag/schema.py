@@ -14,6 +14,7 @@ class SourceChunk(BaseModel):
     text: str
     score: float | None = None
     source_file: str | None = None
+    step_id: str | None = None
 
 
 class ManualQueryOutput(BaseModel):
@@ -21,4 +22,8 @@ class ManualQueryOutput(BaseModel):
     query: str
     answer: str
     source: str = Field(description="'rag' quando integrado ao RAG real; 'stub' nesta versão inicial.")
+    citation: str = Field(
+        default="",
+        description="Melhor fonte recuperada, ex.: 'IT_CA01.json · A.2'. Repetir na fala final.",
+    )
     source_chunks: list[SourceChunk] = Field(default_factory=list)

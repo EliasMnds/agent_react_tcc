@@ -7,7 +7,9 @@ DESCRIPTION = (
     "FP: folha de processo de campo (checklist, log, VCQ). "
     "PDS: painel de sensores (faixas, alertas, ações). "
     "IT: instrução de trabalho detalhada (sequências A–F, micro-passos, gatilhos). "
-    "Use quando precisar de mais contexto para entender um desvio ou "
-    "confirmar o procedimento correto de resposta a uma situação. "
+    "O roteiro operacional em tempo real vem de monitor_process; use esta tool "
+    "para contexto/procedimento adicional, não como substituto do estado da planta. "
+    "A observation inclui citation (ex.: IT_CA01.json · A.2) e trechos curtos. "
+    "Sempre repita citation na fala final ao operador quando usar o resultado. "
     "Forneça process_id (ex: 'CA01') e uma query descrevendo o que você quer saber."
 )

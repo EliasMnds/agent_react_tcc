@@ -37,6 +37,10 @@ output/fp/*
 output/validation/*
 !output/validation/.gitkeep
 
+# Relatório de retrieval RAG (scripts/eval_rag.py)
+output/evaluation/*
+!output/evaluation/.gitkeep
+
 # IDEs e editores
 .idea/
 .vscode/

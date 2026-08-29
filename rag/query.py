@@ -12,12 +12,14 @@ from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from rag.config import get_settings
 from rag.embeddings import get_embed_model
+from rag.it_flatten import format_citation
 from rag.llm import DeepSeekLLM, get_rag_llm
 from rag.procedimento import (
     ScopeSource,
     build_procedimento_filters,
     extract_procedimentos_from_question,
     load_procedimentos_catalog,
+    normalize_procedimento,
     resolve_scope_with_llm,
 )
 
@@ -116,14 +118,20 @@ def _node_doc_type(node: NodeWithScore) -> str:
     return str(metadata.get("doc_type", "desconhecido"))
 
 
+def _node_step_id(node: NodeWithScore) -> str:
+    metadata = node.metadata or {}
+    return str(metadata.get("step_id") or "")
+
+
 def _format_context(nodes: list[NodeWithScore]) -> str:
     if not nodes:
         return "(nenhum trecho recuperado)"
 
     blocks: list[str] = []
     for idx, node in enumerate(nodes, start=1):
+        citation = format_citation(file_name=_node_file_name(node), step_id=_node_step_id(node))
         blocks.append(
-            f"[{idx}] ({_node_procedimento(node)} | {_node_doc_type(node)} | {_node_file_name(node)})\n"
+            f"[{idx}] ({_node_procedimento(node)} | {_node_doc_type(node)} | {citation})\n"
             f"{node.get_content().strip()}"
         )
     return "\n\n".join(blocks)
@@ -132,16 +140,46 @@ def _format_context(nodes: list[NodeWithScore]) -> str:
 def _nodes_to_sources(nodes: list[NodeWithScore]) -> list[dict[str, str]]:
     sources: list[dict[str, str]] = []
     for node in nodes:
+        step_id = _node_step_id(node)
+        file_name = _node_file_name(node)
         sources.append(
             {
                 "score": f"{node.score:.4f}" if node.score is not None else "n/a",
                 "procedimento": _node_procedimento(node),
                 "doc_type": _node_doc_type(node),
-                "file": _node_file_name(node),
+                "file": file_name,
+                "step_id": step_id,
+                "citation": format_citation(file_name=file_name, step_id=step_id),
                 "text": node.get_content(),
             }
         )
     return sources
+
+
+def retrieve(
+    question: str,
+    *,
+    process_id: str | None = None,
+    top_k: int | None = None,
+) -> list[dict[str, str]]:
+    """Retrieval sem LLM — usado pelo eval de hit@k."""
+    settings = get_settings()
+    index = _load_index()
+    procedimentos: list[str] = []
+    if process_id:
+        try:
+            procedimentos = [normalize_procedimento(process_id)]
+        except ValueError:
+            procedimentos = []
+    if not procedimentos:
+        procedimentos = extract_procedimentos_from_question(question)
+
+    filters: MetadataFilters | None = build_procedimento_filters(procedimentos)
+    retriever = index.as_retriever(
+        similarity_top_k=top_k or settings.similarity_top_k,
+        filters=filters,
+    )
+    return _nodes_to_sources(retriever.retrieve(question))
 
 
 def ask(question: str, *, show_sources: bool = False) -> QueryResult:

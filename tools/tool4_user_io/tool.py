@@ -14,6 +14,7 @@ from core.ui import get_ui
 from tools.base import BaseTool
 from tools.tool4_user_io.prompt import ASK_USER_DESCRIPTION, NOTIFY_DESCRIPTION
 from tools.tool4_user_io.schema import AskUserInput, NotifyInput, UserIOOutput
+from tools.tool6_full_FP.fp_assist import interpret_fp_reply
 
 
 class NotifyUserTool(BaseTool):
@@ -72,14 +73,38 @@ class AskUserTool(BaseTool):
         process_id: str = "",
         section: str = "",
         field: str = "",
+        proposed_value: str = "",
+        proposed_source: str = "",
+        row_id: int = 0,
     ) -> UserIOOutput:
         memory = TurnMemory.get()
-        if process_id and section and field and memory.has_fp(process_id, section, field):
+        if process_id and section and field and memory.has_fp(process_id, section, field, row_id):
             return UserIOOutput(
                 action="skipped",
                 user_response="(campo já perguntado/gravado neste turno)",
             )
-        answer = get_ui().ask(question)
+
+        ui = get_ui()
+        fp_meta = None
         if process_id and section and field:
-            memory.record_fp(process_id, section, field)
+            fp_meta = {
+                "process_id": process_id,
+                "section": section,
+                "field": field,
+                "proposed_value": proposed_value,
+                "proposed_source": proposed_source,
+                "row_id": row_id,
+            }
+        try:
+            answer = ui.ask(question, fp=fp_meta)
+        except TypeError:
+            answer = ui.ask(question)
+
+        if fp_meta is not None:
+            action, confirmed = interpret_fp_reply(answer, proposed_value)
+            if action == "skipped":
+                return UserIOOutput(action="skipped", user_response="(recusado pelo operador)")
+            memory.record_fp(process_id, section, field, row_id)
+            return UserIOOutput(action="answered", user_response=confirmed)
+
         return UserIOOutput(action="answered", user_response=answer)

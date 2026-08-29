@@ -16,6 +16,9 @@ Motor central que unifica **cenário IT** (passos, tempos, FP fields) e **leitur
 | **E2-T4** | Pack banca, prompt 10 processos, feedback `/sim` no operador |
 | **E3-T1** | `TurnMemory` + `notify_user` sem spam + `sim reset-turn` |
 | **E3-T2** | Histórico seletivo entre ciclos (`ask_user` / FP / operador) |
+| **E4-T1** | Proposta `auto_validated` + painel FP (s/n/override) |
+| **E4-T2** | `actionable_fields` (conditional / on_completion) |
+| **E4-T3** | Seção D `next_row_id` + PDF por linha |
 
 ## Fontes de dados
 
@@ -243,12 +246,14 @@ Valores **normais** (PDS-surrogate), pelo menos um sensor nominal por CA. Keyed 
 1. `python main.py --mode operador --plant banca`
 2. Primeiro ciclo: aviso CA02 (mancal ~71 °C). Segundo ciclo **não** reabre o mesmo painel.
 3. `/sim status` — 10 processos; `*` marca atenção.
-4. `/sim advance CA01 --minutes 13` — próximo ciclo notifica A.1 → A.2.
-5. `/sim set CA02 SEN-BRT-02 85 critical` — alerta de novo (nível novo). `/sim reset-turn` limpa o turno.
-6. Opcional: `/sim set CA03 SEN-CON-02 68 warning`
+4. `/sim advance CA01 --minutes 13` — próximo ciclo notifica A.1 → A.2 (e FP `on_completion` do DDS).
+5. `/sim event CA01 vehicle_arrived 1` (repetir 2 e 3) — três linhas na seção D; painel **FP**.
+6. `/sim set CA02 SEN-BRT-02 85 critical` — alerta de novo. `/sim reset-turn` limpa o turno.
+7. Opcional: `/sim set CA03 SEN-CON-02 68 warning`
 
 ## Próximos passos (SPEC)
 
 | Task | Descrição |
 |------|-----------|
 | E3-T3 | Session resume em disco (`--resume`) — fora do corte MVP |
+| E4-T4 | Métricas FP vs ground truth — vai no E6 |

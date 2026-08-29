@@ -21,6 +21,7 @@ def _group_fields(fields: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]
 def write_fp_pdf(payload: dict[str, Any], output_path: Path) -> None:
     """Gera PDF simples agrupado por seção da FP."""
     pdf = FPDF()
+    pdf.compress = False
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 14)
@@ -40,7 +41,7 @@ def write_fp_pdf(payload: dict[str, Any], output_path: Path) -> None:
     for section in sections:
         entries = grouped[section]
         pdf.set_font("Helvetica", "B", 11)
-        pdf.cell(0, 8, f"Secao {section}", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 8, _pdf_safe(f"Secao {section}"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", size=9)
 
         if section == "D":
@@ -51,7 +52,8 @@ def write_fp_pdf(payload: dict[str, Any], output_path: Path) -> None:
             for row_id in sorted(rows.keys()):
                 if row_id > 0:
                     pdf.set_font("Helvetica", "B", size=9)
-                    pdf.cell(0, 6, f"  Linha {row_id}", new_x="LMARGIN", new_y="NEXT")
+                    pdf.set_x(pdf.l_margin)
+                    pdf.multi_cell(0, 6, f"  Linha {row_id}")
                     pdf.set_font("Helvetica", size=9)
                 for entry in rows[row_id]:
                     _write_field_line(pdf, entry)
@@ -66,10 +68,20 @@ def write_fp_pdf(payload: dict[str, Any], output_path: Path) -> None:
 
 
 def _write_field_line(pdf: FPDF, entry: dict[str, Any]) -> None:
-    field_name = str(entry.get("field", ""))
-    value = str(entry.get("value", ""))
-    filled_at = entry.get("filled_at", "")
+    field_name = _pdf_safe(str(entry.get("field", "")))
+    value = _pdf_safe(str(entry.get("value", "")))
+    filled_at = _pdf_safe(str(entry.get("filled_at", "")))
     line = f"  - {field_name}: {value}"
     if filled_at:
         line += f"  ({filled_at})"
+    pdf.set_x(pdf.l_margin)
     pdf.multi_cell(0, 5, line)
+
+
+def _pdf_safe(text: str) -> str:
+    """Helvetica core font: ASCII aproximado (FP da banca usa acentos em nomes de campo)."""
+    import unicodedata
+
+    normalized = unicodedata.normalize("NFKD", str(text))
+    stripped = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    return stripped.encode("ascii", "replace").decode("ascii")

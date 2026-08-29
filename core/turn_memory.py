@@ -84,12 +84,17 @@ class TurnMemory:
             return
         self.notified_step_transitions.add(f"{process_id}:{from_step}:{to_step}")
 
-    def has_fp(self, process_id: str, section: str, field: str) -> bool:
-        return f"{process_id}:{section}:{field}" in self.fp_proposals
+    def has_fp(self, process_id: str, section: str, field: str, row_id: int = 0) -> bool:
+        return self._fp_key(process_id, section, field, row_id) in self.fp_proposals
 
-    def record_fp(self, process_id: str, section: str, field: str) -> None:
+    def record_fp(self, process_id: str, section: str, field: str, row_id: int = 0) -> None:
         if process_id and section and field:
-            self.fp_proposals.add(f"{process_id}:{section}:{field}")
+            self.fp_proposals.add(self._fp_key(process_id, section, field, row_id))
+
+    def _fp_key(self, process_id: str, section: str, field: str, row_id: int = 0) -> str:
+        if row_id:
+            return f"{process_id}:{section}:{field}:{row_id}"
+        return f"{process_id}:{section}:{field}"
 
     def clear_fp(self, process_id: str) -> None:
         prefix = f"{process_id}:"

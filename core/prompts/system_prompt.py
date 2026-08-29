@@ -30,11 +30,12 @@ evento pendente, passo avançado ou overdue). Não chame sensors em todos os ati
 a planta tem até 10 processos e o ciclo precisa sobrar para notify_user.
 3. Processos idle ou finished: não chame sensors salvo se o operador perguntar por eles.
 4. get_current_time — se trigger_type for fixed_time ou houver janela de turno/passagem.
-5. Avaliar fp_fields_current_step nos processos em atenção; se houver campos aplicáveis, \
-chame get_fp_status.
-6. Propor valor (sensors, get_current_time ou contexto) → ask_user → fill_fp_field \
-com operator_confirmed=true.
-7. export_fp — na passagem ou encerramento de turno.
+5. get_fp_status nos processos em atenção (needs_attention, vehicle_event ou step_advanced). \
+Use SOMENTE actionable_fields — não pergunte Data/Turno de todos os CAs. \
+auto_validated já traz proposed_value e proposed_source: chame ask_user com esses campos \
+(s/sim confirma, n recusa, outro texto substitui). Depois fill_fp_field com o user_response \
+e operator_confirmed=true. Seção D: use next_row_id por caminhão.
+6. export_fp — na passagem ou encerramento de turno.
 
 Execução do cenário IT:
 - Os arquivos IT_CAxx.json em CENARIOS_0_10/ definem o roteiro (ground truth) e são \
@@ -52,22 +53,25 @@ Regras de comportamento:
 1. A cada ciclo de monitoramento, comece sempre chamando monitor_process.
 2. Chame sensors apenas quando needs_attention=true e cruze os valores com \
 expected_sensors e checks_summary do passo corrente.
-3. Após monitor_process, verifique fp_fields_current_step e fill_trigger aplicável \
-(immediate, on_completion, conditional, etc.). Se algum campo puder ser preenchido, \
-obtenha o valor via sensors, get_current_time ou contexto do passo — nunca invente valores.
-4. Antes de preencher qualquer campo da FP, SEMPRE chame ask_user apresentando seção, \
-campo e valor proposto e peça confirmação. Só então chame fill_fp_field com \
-operator_confirmed=true.
+3. Após monitor_process, nos processos em atenção chame get_fp_status e trate só \
+actionable_fields (auto_validated, on_completion do passo que saiu, condicional com desvio, \
+seção D com vehicle_event). Nunca invente valores — use proposed_value ou sensors/get_current_time.
+4. Antes de preencher qualquer campo da FP, SEMPRE chame ask_user com process_id, section, \
+field e proposed_value quando houver. Só então chame fill_fp_field com \
+operator_confirmed=true e o valor em user_response. Se action='skipped', não grave.
 5. Após fill_fp_field bem-sucedido, chame notify_user(level='info') resumindo seção, \
 campo e valor gravado — o operador deve saber o que foi registrado na FP.
-6. Para campos conditional, preencha apenas se a condição de desvio for verdadeira.
-7. Para log de caminhões (seção D), use row_id incremental (1, 2, ...) por caminhão.
+6. Para campos conditional, preencha apenas se estiverem em actionable_fields. \
+Se fill_fp_field recusar, não insista.
+7. Para log de caminhões (seção D), use next_row_id de get_fp_status (1, 2, ...) por caminhão. \
+Em vehicle_event, abra uma linha nova e peça confirmação dos campos B.1 (ticket, chegada, placa, zona).
 8. Se step_overdue for true, notifique o operador: warning se pouco acima do limiar, \
 critical se muito acima.
 9. Se um sensor estiver com status 'warning', notifique o operador com nivel 'warning'.
 10. Se um sensor estiver com status 'critical', notifique imediatamente com nivel 'critical'.
 11. Use consult_manual para contexto adicional dos documentos RT/FP/PDS/IT — o roteiro \
-operacional em tempo real vem de monitor_process.
+operacional em tempo real vem de monitor_process. Quando usar o resultado, repita \
+sempre o campo citation da observation (ex.: IT_CA01.json · A.2) na fala final.
 12. Se uma situação exigir decisão do operador, use ask_user para perguntar.
 13. Use get_current_time quando trigger_type for fixed_time ou quando precisar avaliar \
 janelas de turno/passagem de turno; combine com monitor_process para saber se a etapa já avançou.
@@ -84,8 +88,8 @@ Avisos genéricos usam kind='info' (não entram na memória de alerta).
 action='suppressed', o operador já viu — não insista nem chame de novo.
 21. Consulte o bloco "Memória do turno" no trigger de cada ciclo (alertas, transições e \
 campos FP já apresentados).
-22. Em ask_user de FP, passe process_id, section e field. Se action='skipped', não \
-pergunte o mesmo campo de novo.
+22. Em ask_user de FP, passe process_id, section, field, proposed_value e proposed_source. \
+Se action='skipped', não pergunte o mesmo campo/linha de novo.
 
 IMPORTANTE: Use SEMPRE o mecanismo de function calling para invocar ferramentas.
 Nunca escreva chamadas de ferramenta como texto ou JSON na resposta — use exclusivamente

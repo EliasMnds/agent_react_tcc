@@ -21,7 +21,7 @@ def main() -> int:
         "--docs",
         type=Path,
         default=settings.docs_dir,
-        help="Diretório com PDF, .txt ou .docx",
+        help="Diretório com IT_CAxx.json (e, opcionalmente, PDF/DOCX)",
     )
     parser.add_argument(
         "--reset",

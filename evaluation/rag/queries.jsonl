@@ -1,0 +1,20 @@
+{"id":"ca01-a2-balanca","process_id":"CA01","query":"sensores da balança no passo A.2","expected_keywords":["SEN-BAL-P1"],"expected_step":"A.2"}
+{"id":"ca01-b1-ticket","process_id":"CA01","query":"conferência do ticket SB-10 no recebimento","expected_keywords":["SB-10"],"expected_step":"B.1"}
+{"id":"ca02-a3-mancal","process_id":"CA02","query":"temperatura do mancal principal no start-up","expected_keywords":["SEN-BRT-02"],"expected_step":"A.3"}
+{"id":"ca02-c3-alarme-mancal","process_id":"CA02","query":"resposta a alarme de temperatura de mancal do britador","expected_keywords":["SEN-BRT-02"],"expected_step":"C.3"}
+{"id":"ca03-a3-oleo","process_id":"CA03","query":"sensores de lubrificação do cone passo A.3","expected_keywords":["SEN-CON-02"],"expected_step":"A.3"}
+{"id":"ca03-a4-css","process_id":"CA03","query":"medição do CSS e pressão hidráulica","expected_keywords":["SEN-CON-03"],"expected_step":"A.4"}
+{"id":"ca04-a3-lube","process_id":"CA04","query":"pressão de lubrificação dos mancais do moinho","expected_keywords":["SEN-MOI-02"],"expected_step":"A.3"}
+{"id":"ca04-c3-temp-mancais","process_id":"CA04","query":"alarme de temperatura dos mancais do moinho","expected_keywords":["SEN-MOI-03"],"expected_step":"C.3"}
+{"id":"ca05-b1-pressao","process_id":"CA05","query":"pressão de alimentação dos ciclones na partida","expected_keywords":["SEN-CIC-01"],"expected_step":"B.1"}
+{"id":"ca05-c3-roping","process_id":"CA05","query":"resposta a roping e densidade do underflow","expected_keywords":["SEN-CIC-02"],"expected_step":"C.3"}
+{"id":"ca06-a3-fluidizacao","process_id":"CA06","query":"sensores da água de fluidização do concentrador","expected_keywords":["SEN-GRV-02"],"expected_step":"A.3"}
+{"id":"ca06-c1-queda-fluxo","process_id":"CA06","query":"queda de fluxo de fluidização VCQ-CA06-01","expected_keywords":["VCQ-CA06-01"],"expected_step":"C.1"}
+{"id":"ca07-a2-h2s","process_id":"CA07","query":"verificação de H2S antes de entrar na flotação","expected_keywords":["SEN-REA-01"],"expected_step":"A.2"}
+{"id":"ca07-d1-emergencia","process_id":"CA07","query":"protocolo de emergência H2S evacuação","expected_keywords":["VCQ-CA07-01"],"expected_step":"D.1"}
+{"id":"ca08-a2-hcn","process_id":"CA08","query":"verificação de HCN antes de entrar na área CIL","expected_keywords":["SEN-HCN-01"],"expected_step":"A.2"}
+{"id":"ca08-d1-emergencia","process_id":"CA08","query":"protocolo de emergência HCN NaCN evacuação","expected_keywords":["VCQ-CA08-01"],"expected_step":"D.1"}
+{"id":"ca09-b2-coluna","process_id":"CA09","query":"temperatura da coluna no início da eluição","expected_keywords":["SEN-ELU-01"],"expected_step":"B.2"}
+{"id":"ca09-c1-au-barren","process_id":"CA09","query":"encerramento do ciclo Au barren após EW","expected_keywords":["SEN-EW-03"],"expected_step":"C.1"}
+{"id":"ca10-a2-co","process_id":"CA10","query":"verificação de CO antes de entrar na casa de fusão","expected_keywords":["SEN-CO-01"],"expected_step":"A.2"}
+{"id":"ca10-c1-dore","process_id":"CA10","query":"pesagem da barra de doré por corrida","expected_keywords":["SEN-DOR-01"],"expected_step":"C.1"}

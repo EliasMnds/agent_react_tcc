@@ -14,6 +14,27 @@ _LEVEL_STYLE = {
 }
 
 
+def _format_fp_ask(question: str, fp: dict) -> str:
+    pid = fp.get("process_id") or ""
+    section = fp.get("section") or ""
+    field = fp.get("field") or ""
+    row_id = fp.get("row_id") or 0
+    proposed = fp.get("proposed_value") or ""
+    source = fp.get("proposed_source") or ""
+    header = f"{pid} · {section} · {field}"
+    if row_id:
+        header += f" · linha {row_id}"
+    lines = [header]
+    if proposed:
+        origin = f" ({source})" if source else ""
+        lines.append(f"Proposto: {proposed}{origin}")
+        lines.append("[s] confirma  ·  outro texto substitui  ·  [n] recusa")
+    if question:
+        lines.append("")
+        lines.append(question)
+    return "\n".join(lines)
+
+
 def _format_sim_body(message: str, details: dict | None) -> str:
     if not details or "processes" not in details:
         return message
@@ -56,9 +77,13 @@ class OperadorUI:
         self._console.print(Panel(message, title=title, border_style=style))
         self._console.print()
 
-    def ask(self, question: str) -> str:
+    def ask(self, question: str, fp: dict | None = None) -> str:
         self._console.print()
-        self._console.print(Panel(question, title="Agente", border_style="blue"))
+        if fp:
+            body = _format_fp_ask(question, fp)
+            self._console.print(Panel(body, title="FP", border_style="blue"))
+        else:
+            self._console.print(Panel(question, title="Agente", border_style="blue"))
         answer = get_broker().wait_for_answer()
         self._console.print("[dim]Processando sua resposta...[/dim]")
         return answer

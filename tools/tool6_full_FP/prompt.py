@@ -1,16 +1,18 @@
-"""Descrições das tools da Tool 6 expostas ao LLM."""
-
 GET_FP_STATUS_DESCRIPTION = (
-    "Consulta o estado da Folha de Processo (FP) de um processo: campos já preenchidos "
-    "no turno e campos pendentes do passo corrente do roteiro IT. "
-    "Use após monitor_process para saber o que falta preencher."
+    "Consulta o estado da Folha de Processo (FP) de um processo. "
+    "Use actionable_fields (não pending_fields) para decidir o que perguntar agora: "
+    "auto_validated com proposed_value/proposed_source, on_completion do passo que acabou, "
+    "condicionais só com desvio, seção D quando houver vehicle_event (use next_row_id). "
+    "Não pergunte cabeçalho (Data/Turno) de todos os processos no tick."
 )
 
 FILL_FP_FIELD_DESCRIPTION = (
     "Grava um campo da Folha de Processo (FP). "
-    "OBRIGATÓRIO: chame ask_user antes para confirmar seção, campo e valor proposto; "
-    "só chame esta tool com operator_confirmed=true após confirmação do operador. "
-    "Para log de caminhões (seção D), use row_id incremental (1, 2, ...) por caminhão."
+    "OBRIGATÓRIO: chame ask_user antes; só chame esta tool com operator_confirmed=true "
+    "usando o user_response confirmado. "
+    "Em auto_validated, value vazio usa a proposta do sensor. "
+    "Campo conditional sem desvio é recusado. "
+    "Para log de caminhões (seção D), use next_row_id de get_fp_status (1, 2, ...)."
 )
 
 EXPORT_FP_DESCRIPTION = (

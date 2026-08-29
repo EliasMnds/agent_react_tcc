@@ -18,7 +18,10 @@ cp .env.example .env
 
 ## Indexar documentos (antes do primeiro uso do RAG)
 
+O corpus versionado são os 10 `IT_CAxx.json` em `data/processo_ouro/` (veja `data/README.md`). PDFs, quando existirem na pasta, são enrichment.
+
 ```bash
+python scripts/corpus_manifest.py --check
 python scripts/ingest.py --docs data/processo_ouro --reset
 ```
 
@@ -142,13 +145,19 @@ agent_react/
     fp/                           # FP exportadas (JSON + PDF)
   rag/                            # pipeline RAG (ingest, query, embeddings)
   scripts/
-    ingest.py                     # indexação offline de documentos
+    ingest.py                     # indexação offline (IT JSON por passo)
     ask.py                        # teste manual do RAG
+    corpus_manifest.py            # SHA256 dos ITs (E5-T1)
+    eval_rag.py                   # hit@3 / MRR sem LLM (E5-T3)
     sim_ctl.py                    # controle manual da simulação (E1-T4)
     run_scenario.py               # snapshot eval/demo sem LLM (E2-T2)
     validate_its.py               # integridade IT_CA01–CA10 (E2-T3)
+  evaluation/
+    rag/queries.jsonl             # 20 queries de retrieval
   data/
-    processo_ouro/                # documentos RT/FP/PDS para ingestão
+    processo_ouro/                # corpus RAG: IT_CAxx.json (+ PDF se houver)
+    CORPUS_MANIFEST.json          # hashes SHA256 dos ITs
+    README.md                     # como reindexar
   chroma_db/                      # índice vetorial (gerado pelo ingest)
   CENARIOS_0_10/                  # roteiros IT dos processos CA01–CA10
 ```
@@ -230,10 +239,13 @@ No terminal (prefixo `/sim` no modo operador):
 ```text
 /sim status
 /sim advance CA01 --minutes 13
+/sim event CA01 vehicle_arrived 1
+/sim event CA01 vehicle_arrived 2
+/sim event CA01 vehicle_arrived 3
 /sim reset-turn
 ```
 
-A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo; o segundo tick não reabre o mesmo alerta. `monitor_process` marca `needs_attention` para o LLM não chamar `sensors` nos 9 ativos.
+A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo; o segundo tick não reabre o mesmo alerta. `get_fp_status` só oferece `actionable_fields` (não pergunta Data/Turno de todos os CAs). Três `vehicle_arrived` no CA01 abrem três linhas na seção D da FP.
 
 Scripts:
 
@@ -250,23 +262,24 @@ Retorna data/hora no mesmo relógio usado por `monitor_process` (`started_at`). 
 
 ### Tool 6 — FP (`get_fp_status`, `fill_fp_field`, `export_fp`)
 
-Fluxo esperado a cada ciclo:
+Fluxo esperado a cada ciclo, só nos processos em atenção:
 
-1. `monitor_process` expõe `fp_fields_current_step` (campos a preencher no passo corrente)
-2. Agente propõe valor (via `sensors`, `get_current_time` ou contexto)
-3. `ask_user` — operador confirma seção, campo e valor
-4. `fill_fp_field` com `operator_confirmed=true`
-5. `notify_user` — confirma ao operador o que foi gravado
-6. `export_fp` — ao encerrar turno, gera JSON + PDF em `output/fp/`
+1. `get_fp_status` — use **`actionable_fields`** (não o pending inteiro)
+2. `auto_validated` já traz `proposed_value` / `proposed_source` (sensor)
+3. `ask_user` — painel **FP**: `s` confirma, `n` recusa, outro texto substitui
+4. `fill_fp_field` com `operator_confirmed=true` e o valor em `user_response`
+5. `notify_user` — confirma o que foi gravado
+6. `export_fp` — ao encerrar turno, JSON + PDF em `output/fp/`
 
-Para log de caminhões (seção D), use `row_id` incremental por caminhão.
+Seção D (caminhões): `next_row_id` (1, 2, …) e `section_d_rows`. Condicionais só aparecem com desvio; `on_completion` depois que o passo sai.
 
 ## Tool 3 — consult_manual (RAG)
 
-O agente invoca `consult_manual` com `process_id` e `query` em texto quando precisa de contexto do manual técnico. A tool chama `rag.query.ask()` internamente (retrieval no Chroma + geração via DeepSeek API).
+O agente invoca `consult_manual` com `process_id` e `query` quando precisa de contexto do manual. A observation traz `citation` (ex.: `IT_CA01.json · A.2`) e trechos curtos; o modo programador mostra a fonte, o operador ouve a citação na fala do agente. O roteiro em tempo real continua em `monitor_process`.
 
-Teste isolado do RAG:
+Teste isolado do RAG (depois do ingest):
 
 ```bash
 python scripts/ask.py "Descreva o procedimento CA01" --show-sources
+python scripts/eval_rag.py
 ```

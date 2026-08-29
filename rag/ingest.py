@@ -1,4 +1,4 @@
-"""Pipeline de ingestão: leitura, chunking semântico e indexação no Chroma."""
+"""Pipeline de ingestão: IT JSON por passo + PDF/DOCX opcionais no Chroma."""
 
 from __future__ import annotations
 
@@ -9,12 +9,14 @@ from pathlib import Path
 import chromadb
 from llama_index.core import SimpleDirectoryReader, StorageContext, VectorStoreIndex
 from llama_index.core.node_parser import SemanticSplitterNodeParser
+from llama_index.core.schema import TextNode
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from rag.config import get_settings
 from rag.corpus_catalog import build_corpus_catalog, save_corpus_catalog
-from rag.document_meta import resolve_document_metadata
+from rag.document_meta import DOC_TYPE_IT, resolve_document_metadata
 from rag.embeddings import get_embed_model
+from rag.it_flatten import StepChunk, flatten_docs_dir
 from rag.procedimento import (
     PROCEDIMENTO_DESCONHECIDO,
     document_file_path,
@@ -22,7 +24,8 @@ from rag.procedimento import (
 )
 from rag.sentence_splitter import split_portuguese_sentences
 
-SUPPORTED_EXTENSIONS = [".pdf", ".txt", ".docx"]
+READER_EXTENSIONS = [".pdf", ".txt", ".docx"]
+SUPPORTED_EXTENSIONS = [*READER_EXTENSIONS, ".json"]
 
 
 def _build_semantic_splitter() -> SemanticSplitterNodeParser:
@@ -46,12 +49,16 @@ def _get_chroma_collection(*, reset: bool = False):
 
 
 def load_documents(docs_dir: Path):
+    """Carrega PDF/TXT/DOCX. IT JSON entra por flatten, não por este reader."""
     reader = SimpleDirectoryReader(
         input_dir=str(docs_dir),
-        required_exts=SUPPORTED_EXTENSIONS,
+        required_exts=READER_EXTENSIONS,
         recursive=True,
     )
-    return reader.load_data()
+    try:
+        return reader.load_data()
+    except ValueError:
+        return []
 
 
 def _enrich_documents_with_metadata(documents, *, docs_root: Path):
@@ -95,11 +102,27 @@ def _propagate_metadata_to_nodes(nodes) -> None:
         if "doc_type" not in node.metadata:
             node.metadata["doc_type"] = "DESCONHECIDO"
         if "process_name" not in node.metadata:
-            node.metadata["process_name"] = node.metadata.get("procedimento", PROCEDIMENTO_DESCONHECIDO)
+            node.metadata["process_name"] = node.metadata.get(
+                "procedimento", PROCEDIMENTO_DESCONHECIDO
+            )
         if "file_name" not in node.metadata:
             file_name = node.metadata.get("file_name") or node.metadata.get("filename")
             if file_name:
                 node.metadata["file_name"] = str(file_name)
+
+
+def _chunk_to_node(chunk: StepChunk) -> TextNode:
+    return TextNode(
+        text=chunk.text,
+        metadata={
+            "procedimento": chunk.procedimento,
+            "doc_type": DOC_TYPE_IT,
+            "process_name": chunk.process_name,
+            "file_name": chunk.file_name,
+            "step_id": chunk.step_id,
+            "step_name": chunk.step_name,
+        },
+    )
 
 
 def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
@@ -108,28 +131,35 @@ def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
     if not docs_dir.is_dir():
         raise FileNotFoundError(f"Diretório de documentos não encontrado: {docs_dir}")
 
+    it_chunks = flatten_docs_dir(docs_dir)
+    it_nodes = [_chunk_to_node(chunk) for chunk in it_chunks]
+    it_files = sorted({chunk.file_path for chunk in it_chunks})
+    it_procedimentos = [chunk.procedimento for chunk in it_chunks]
+
     documents = load_documents(docs_dir)
-    if not documents:
+    extra_nodes = []
+    extra_procedimentos: list[str] = []
+    extra_files: list[Path] = []
+    if documents:
+        extra_procedimentos, extra_files = _enrich_documents_with_metadata(
+            documents,
+            docs_root=docs_dir,
+        )
+        splitter = _build_semantic_splitter()
+        extra_nodes = splitter.get_nodes_from_documents(documents, show_progress=True)
+        _propagate_metadata_to_nodes(extra_nodes)
+
+    nodes = it_nodes + list(extra_nodes)
+    if not nodes:
         raise ValueError(
             f"Nenhum documento encontrado em {docs_dir}. "
-            f"Formatos suportados: {', '.join(SUPPORTED_EXTENSIONS)}"
+            "Coloque IT_CAxx.json (e opcionalmente PDF/DOCX) nas pastas CAxx. "
+            f"Extensões: {', '.join(SUPPORTED_EXTENSIONS)}"
         )
-
-    procedimentos, indexed_files = _enrich_documents_with_metadata(
-        documents,
-        docs_root=docs_dir,
-    )
 
     collection = _get_chroma_collection(reset=reset)
     vector_store = ChromaVectorStore(chroma_collection=collection)
     storage_context = StorageContext.from_defaults(vector_store=vector_store)
-
-    splitter = _build_semantic_splitter()
-    nodes = splitter.get_nodes_from_documents(documents, show_progress=True)
-    if not nodes:
-        raise ValueError("Chunking semântico não produziu nós para indexação.")
-
-    _propagate_metadata_to_nodes(nodes)
 
     VectorStoreIndex(
         nodes,
@@ -139,9 +169,9 @@ def ingest_documents(docs_dir: Path, *, reset: bool = False) -> int:
     )
 
     settings = get_settings()
-    save_procedimentos_catalog(settings.chroma_path, procedimentos)
+    save_procedimentos_catalog(settings.chroma_path, it_procedimentos + extra_procedimentos)
 
-    catalog = build_corpus_catalog(docs_dir, indexed_files=indexed_files)
+    catalog = build_corpus_catalog(docs_dir, indexed_files=it_files + extra_files)
     save_corpus_catalog(settings.chroma_path, catalog)
 
     return len(nodes)

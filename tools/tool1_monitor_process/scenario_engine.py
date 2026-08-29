@@ -42,6 +42,7 @@ class ProcessRuntimeState:
     process_started_at: datetime = field(default_factory=datetime.now)
     status: str = "active"
     last_snapshot_step_id: str = ""
+    completed_step_id: str = ""
 
 
 class AcceleratedClock:
@@ -95,6 +96,7 @@ class StepSnapshot:
     fp_fields: list[dict[str, Any]]
     step_advanced: bool
     previous_step_id: str
+    completed_step_id: str = ""
 
 
 def _duration_value(duration: dict[str, Any], key: str) -> float | None:
@@ -307,6 +309,14 @@ class ScenarioEngine:
                 return flat.step.get("trigger") or {}
         return {}
 
+    def get_fp_fields_for_step(self, process_id: str, step_id: str) -> list[dict[str, Any]]:
+        pid = normalize_process_id(process_id)
+        steps = self._flat_steps.get(pid, [])
+        for flat in steps:
+            if flat.step.get("id") == step_id:
+                return list(flat.step.get("fp_fields") or [])
+        return []
+
     def get_process_started_at(self, process_id: str) -> str:
         pid = normalize_process_id(process_id)
         runtime = self._state.get(pid)
@@ -343,6 +353,8 @@ class ScenarioEngine:
             and runtime.last_snapshot_step_id != current_id
         )
         previous_step_id = runtime.last_snapshot_step_id if step_advanced else ""
+        if step_advanced:
+            runtime.completed_step_id = previous_step_id
         runtime.last_snapshot_step_id = current_id
 
         return StepSnapshot(
@@ -366,4 +378,5 @@ class ScenarioEngine:
             fp_fields=list(step.get("fp_fields") or []),
             step_advanced=step_advanced,
             previous_step_id=previous_step_id,
+            completed_step_id=runtime.completed_step_id,
         )
