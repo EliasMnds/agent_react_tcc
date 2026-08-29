@@ -21,6 +21,7 @@ Exemplos:
 - `2026-08-29-e5-rag.md`
 - `2026-08-29-e6-avaliacao.md`
 - `2026-08-29-e7-dashboard.md`
+- `2026-08-29-e8-observabilidade.md`
 
 Regras:
 

@@ -1,0 +1,11 @@
+{"cycle_id": 1, "kind": "cycle_start", "text": "Novo ciclo de monitoramento (fixture CA02 bearing warning)."}
+{"cycle_id": 1, "kind": "trigger", "text": "Novo ciclo de monitoramento (fixture CA02 bearing warning)."}
+{"cycle_id": 1, "kind": "tool_call", "tool": "monitor_process", "text": "monitor_process({})"}
+{"cycle_id": 1, "kind": "tool_result", "tool": "monitor_process", "text": "ok"}
+{"cycle_id": 1, "kind": "tool_call", "tool": "sensors", "text": "sensors({'process_id': 'CA02'})"}
+{"cycle_id": 1, "kind": "tool_result", "tool": "sensors", "text": "ok"}
+{"cycle_id": 1, "kind": "tool_call", "tool": "notify_user", "text": "notify_user({'message': 'CA02 temperatura de mancal em 71 C', 'level': 'warning', 'process_id': 'CA02', 'sensor_id': 'SEN-BRT-02', 'kind': 'alert'})"}
+{"cycle_id": 1, "kind": "notify", "text": "CA02 temperatura de mancal em 71 C", "level": "warning", "process_id": "CA02", "action": "notified"}
+{"cycle_id": 1, "kind": "tool_result", "tool": "notify_user", "text": "ok"}
+{"cycle_id": 1, "kind": "final_answer", "text": "CA02 em atenção: temperatura de mancal 71 °C (warning)."}
+{"cycle_id": 1, "kind": "cycle_end", "duration_ms": 0}

@@ -41,6 +41,10 @@ output/validation/*
 output/evaluation/*
 !output/evaluation/.gitkeep
 
+# JSONL de auditoria do agente (E8)
+output/logs/*
+!output/logs/.gitkeep
+
 # IDEs e editores
 .idea/
 .vscode/

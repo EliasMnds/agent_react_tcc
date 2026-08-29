@@ -121,7 +121,9 @@ agent_react/
   .env.example                    # DeepSeek + Chroma
     core/
     agent.py                      # loop ReAct principal
-    agent_log.py                  # ring buffer do ciclo (dashboard)
+    agent_log.py                  # ring buffer + JSONL de auditoria
+    audit.py                      # analyze_jsonl / export HTML
+    metrics.py                    # contadores GET /metrics
     reasoning.py                  # chamada ao DeepSeek e interpretação de tool_calls
     state.py                      # histórico de mensagens
     ui/                           # interface operador vs programador (Rich)
@@ -148,6 +150,9 @@ agent_react/
     README.md                   # documentação da simulação
   output/
     fp/                           # FP exportadas (JSON + PDF)
+    logs/                         # JSONL diário do agente (E8, gitignorado)
+  docs/
+    examples/                     # trace HTML CA02 (E8)
   rag/                            # pipeline RAG (ingest, query, embeddings)
   scripts/
     ingest.py                     # indexação offline (IT JSON por passo)
@@ -155,6 +160,8 @@ agent_react/
     corpus_manifest.py            # SHA256 dos ITs (E5-T1)
     eval_rag.py                   # hit@3 / MRR sem LLM (E5-T3)
     run_eval.py                   # gold replay/rules (E6)
+    analyze_logs.py               # estatísticas do JSONL (E8)
+    export_trace.py               # ciclo ReAct → HTML (E8)
     sim_ctl.py                    # controle manual da simulação (E1-T4)
     run_scenario.py               # snapshot eval/demo sem LLM (E2-T2)
     validate_its.py               # integridade IT_CA01–CA10 (E2-T3)
@@ -191,6 +198,7 @@ Edite `config.py` ou use `--mode` para ajustar intervalo e interface:
 | `--mode programador` | | Log ReAct completo com Rich |
 | `--dashboard` | | HTTP em `http://127.0.0.1:8765` (thread ao lado do terminal) |
 | `--dashboard-port` | `8765` | Porta do dashboard |
+| `LOG_JSONL` | `true` | Grava `output/logs/agent_YYYY-MM-DD.jsonl` |
 | `DEEPSEEK_MODEL` | `deepseek-reasoner` | Modelo DeepSeek a usar |
 | `TIMER_INTERVAL_SECONDS` | `60` | Intervalo entre ciclos autônomos |
 | `SCENARIO_TIME_SCALE` | `12` | Minutos de cenário IT por minuto real |
@@ -266,7 +274,18 @@ A mesma planta do terminal, numa página HTML com polling de 1 s (sem React, sem
 python main.py --mode operador --plant banca --dashboard
 ```
 
-Abra `http://127.0.0.1:8765` (cards CA01–CA10, CA02 em atenção). Confirmar FP no browser usa o mesmo broker do stdin (`s`/`n`). OpenAPI em `/docs`. Modo projetor: `http://127.0.0.1:8765/?kiosk=1` (só processos em alerta, fonte grande).
+Abra `http://127.0.0.1:8765` (cards CA01–CA10, CA02 em atenção). Confirmar FP no browser usa o mesmo broker do stdin (`s`/`n`). OpenAPI em `/docs`. Modo projetor: `http://127.0.0.1:8765/?kiosk=1` (só processos em alerta, fonte grande). Métricas: `http://127.0.0.1:8765/metrics`.
+
+## Observabilidade (E8)
+
+Cada ciclo ReAct também vai para `output/logs/agent_YYYY-MM-DD.jsonl` (`LOG_JSONL=true`). Desligue com `LOG_JSONL=false`.
+
+```bash
+python scripts/analyze_logs.py output/logs/agent_2026-08-29.jsonl
+python scripts/export_trace.py --log docs/examples/agent_ca02_warning.jsonl --cycle 1
+```
+
+Exemplo de anexo: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html) (gold CA02, sem DeepSeek).
 
 Scripts:
 

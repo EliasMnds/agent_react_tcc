@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from core.metrics import RuntimeMetrics
 from core.turn_memory import TurnMemory
 from evaluation.baseline.rule_agent import run_rule_cycle
 from evaluation.null_ui import NullUI
@@ -163,6 +164,7 @@ def run_actor(
         scored = score_scenario(scenario=scenario, sim=sim, traces=traces, fixture_tools=None)
         scored["actor"] = "rules"
         scored["tool_sequence_match"] = None
+        RuntimeMetrics.get().inc_cycles()
         return scored
 
     traces = replay_trace(registry, sim, fixture)
@@ -173,4 +175,5 @@ def run_actor(
         fixture_tools=fixture_tools,
     )
     scored["actor"] = "replay"
+    RuntimeMetrics.get().inc_cycles()
     return scored

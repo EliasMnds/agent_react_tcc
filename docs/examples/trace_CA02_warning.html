@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>CA02 warning · ciclo 1</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #0e1116;
+           color: #e8eef7; margin: 0; padding: 1.5rem; max-width: 52rem; }
+    h1 { font-size: 1.2rem; }
+    .step { background: #161b22; border: 1px solid #2b3545; border-radius: 8px;
+             padding: 0.8rem 1rem; margin: 0.7rem 0; }
+    h2 { margin: 0 0 0.4rem; font-size: 0.8rem; text-transform: uppercase;
+          letter-spacing: 0.06em; color: #5b9fd6; }
+    pre { white-space: pre-wrap; margin: 0; font-size: 0.92rem; }
+    .meta { color: #8b98a8; font-size: 0.85rem; margin-top: 0.35rem; }
+    .notify h2, .error h2 { color: #e6a817; }
+    .final_answer h2 { color: #3dcc8c; }
+  </style>
+</head>
+<body>
+  <h1>CA02 warning — ciclo 1</h1>
+  <section class="step cycle_start"><h2>cycle_start</h2><pre>Novo ciclo de monitoramento (fixture CA02 bearing warning).</pre></section>
+<section class="step trigger"><h2>trigger</h2><pre>Novo ciclo de monitoramento (fixture CA02 bearing warning).</pre></section>
+<section class="step tool_call"><h2>tool_call</h2><pre>monitor_process({})</pre><div class="meta">tool: monitor_process</div></section>
+<section class="step tool_result"><h2>tool_result</h2><pre>ok</pre><div class="meta">tool: monitor_process</div></section>
+<section class="step tool_call"><h2>tool_call</h2><pre>sensors({&#x27;process_id&#x27;: &#x27;CA02&#x27;})</pre><div class="meta">tool: sensors</div></section>
+<section class="step tool_result"><h2>tool_result</h2><pre>ok</pre><div class="meta">tool: sensors</div></section>
+<section class="step tool_call"><h2>tool_call</h2><pre>notify_user({&#x27;message&#x27;: &#x27;CA02 temperatura de mancal em 71 C&#x27;, &#x27;level&#x27;: &#x27;warning&#x27;, &#x27;process_id&#x27;: &#x27;CA02&#x27;, &#x27;sensor_id&#x27;: &#x27;SEN-BRT-02&#x27;, &#x27;kind&#x27;: &#x27;alert&#x27;})</pre><div class="meta">tool: notify_user</div></section>
+<section class="step notify"><h2>notify</h2><pre>CA02 temperatura de mancal em 71 C</pre></section>
+<section class="step tool_result"><h2>tool_result</h2><pre>ok</pre><div class="meta">tool: notify_user</div></section>
+<section class="step final_answer"><h2>final_answer</h2><pre>CA02 em atenção: temperatura de mancal 71 °C (warning).</pre></section>
+<section class="step cycle_end"><h2>cycle_end</h2><pre></pre><div class="meta">duration_ms: 0 · tokens: None</div></section>
+</body>
+</html>

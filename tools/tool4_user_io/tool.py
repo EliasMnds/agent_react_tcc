@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import config
+from core.agent_log import AgentLog
 from core.turn_memory import (
     TurnMemory,
     extract_process_id,
@@ -50,15 +51,40 @@ class NotifyUserTool(BaseTool):
 
         if resolved_kind == "alert" and pid:
             if not memory.should_notify_alert(pid, sid, level):
+                AgentLog.get().record(
+                    "notify",
+                    message,
+                    dashboard_kind="notify",
+                    level=level,
+                    process_id=pid,
+                    action="suppressed",
+                )
                 return UserIOOutput(action="suppressed")
             memory.record_alert(pid, sid, level)
         elif resolved_kind == "step" and pid and to_step:
             if not memory.should_notify_step(pid, from_step, to_step):
+                AgentLog.get().record(
+                    "notify",
+                    message,
+                    dashboard_kind="notify",
+                    level=level,
+                    process_id=pid,
+                    action="suppressed",
+                )
                 return UserIOOutput(action="suppressed")
             memory.record_step(pid, from_step, to_step)
 
         if not (config.SILENT_USER_IO and config.VERBOSE):
             get_ui().notify(message, level)
+        AgentLog.get().record(
+            "notify",
+            message,
+            dashboard_kind="notify",
+            level=level,
+            process_id=pid,
+            sensor_id=sid,
+            action="notified",
+        )
         return UserIOOutput(action="notified")
 
 
@@ -95,9 +121,13 @@ class AskUserTool(BaseTool):
                 "proposed_source": proposed_source,
                 "row_id": row_id,
             }
-        from core.agent_log import AgentLog
-
         AgentLog.get().set_pending_ask({"question": question, "fp": fp_meta})
+        AgentLog.get().record(
+            "ask_user",
+            question,
+            dashboard_kind="ask_user",
+            fp=fp_meta,
+        )
         try:
             try:
                 answer = ui.ask(question, fp=fp_meta)

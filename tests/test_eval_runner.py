@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+from core.metrics import RuntimeMetrics
 from evaluation.gold import load_all_gold
 from evaluation.runner import build_eval_registry, load_trace, run_actor
 from evaluation.scorer import score_scenario
@@ -18,6 +19,15 @@ def test_replay_passes_all_gold() -> None:
             scored = run_actor(scenario, actor="replay", fp_dir=Path(tmp), registry=registry)
             failed = [c for c in scored["checks"] if not c["ok"]]
             assert scored["passed"], f"{scenario['id']}: {failed}"
+
+
+def test_eval_replay_increments_cycles() -> None:
+    RuntimeMetrics.reset()
+    scenarios = {s["id"]: s for s in load_all_gold()}
+    scenario = scenarios["CA02_bearing_warning"]
+    with tempfile.TemporaryDirectory() as tmp:
+        run_actor(scenario, actor="replay", fp_dir=Path(tmp))
+    assert RuntimeMetrics.get().agent_cycles_total >= 1
 
 
 def test_no_duplicate_fails_without_second_notify() -> None:

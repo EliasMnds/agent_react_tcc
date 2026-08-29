@@ -11,9 +11,24 @@ from core.error_handling import ToolExecutionError, log_error
 from core.state import AgentState
 from core.turn_memory import TurnMemory
 from core.agent_log import AgentLog
+from core.metrics import RuntimeMetrics
 from core.ui import get_ui
 from core.ui.programador import format_consult_manual_log, is_consult_manual_observation
 from tools.registry import ToolRegistry
+
+_LABEL_TO_JSONL = {
+    "Trigger": "trigger",
+    "Action": "tool_call",
+    "Observation": "tool_result",
+    "Thought": "thought",
+    "Resposta": "final_answer",
+    "Error": "error",
+    "Critical": "error",
+}
+
+
+def _tool_name(action: str) -> str:
+    return (action or "").split("(", 1)[0].strip()
 
 
 def _log_react(label: str, content: str) -> None:
@@ -25,7 +40,25 @@ def _log_react(label: str, content: str) -> None:
             parsed = None
         if isinstance(parsed, dict) and is_consult_manual_observation(parsed):
             text = format_consult_manual_log(parsed)
-    AgentLog.get().append(label, text)
+    log = AgentLog.get()
+    if label == "Trigger":
+        log.begin_cycle()
+        RuntimeMetrics.get().inc_cycles()
+        log.record("cycle_start", text, dashboard_kind=None)
+        log.record("trigger", text, dashboard_kind="Trigger")
+        return
+    if label == "Resposta":
+        log.record("final_answer", text, dashboard_kind="Resposta")
+        log.end_cycle()
+        return
+    if label == "Action":
+        log.record("tool_call", text, dashboard_kind="Action", tool=_tool_name(text))
+        return
+    jsonl_kind = _LABEL_TO_JSONL.get(label, label.lower())
+    extra: dict = {}
+    if jsonl_kind == "error":
+        extra["label"] = label
+    log.record(jsonl_kind, text, dashboard_kind=label, **extra)
 
 
 def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
@@ -133,6 +166,7 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
 
                         except Exception as e:
                             tool_execution_errors += 1
+                            RuntimeMetrics.get().inc_tool_errors()
                             tool_error = ToolExecutionError(call.name, str(e), e)
                             log_error(tool_error, f"Executing tool {call.name}")
 
@@ -175,6 +209,9 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
 
         else:
             ui.warning("Limite de steps atingido neste ciclo.")
+
+        if AgentLog.get().cycle_in_progress():
+            AgentLog.get().end_cycle()
 
         if consecutive_errors > 0:
             ui.status(f"Ciclo finalizado com {consecutive_errors} erro(s) consecutivo(s).")

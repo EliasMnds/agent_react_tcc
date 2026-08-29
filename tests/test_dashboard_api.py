@@ -57,6 +57,9 @@ def test_health(client: TestClient) -> None:
     assert r.status_code == 200
     assert r.json()["ok"] is True
     assert client.get("/docs").status_code == 200
+    metrics = client.get("/metrics")
+    assert metrics.status_code == 200
+    assert "agent_cycles_total" in metrics.text
 
 
 def test_plant_banca_marks_ca02(client: TestClient) -> None:

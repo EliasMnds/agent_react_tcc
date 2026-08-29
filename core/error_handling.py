@@ -81,7 +81,19 @@ def format_error_log(error: Exception, context: str = "", request_info: str = ""
 
 def log_error(error: Exception, context: str = "", request_info: str = "", response_info: str = "") -> None:
     """Loga um erro usando a interface ativa."""
+    from core.agent_log import AgentLog
     from core.ui import get_ui
+
+    try:
+        AgentLog.get().record(
+            "error",
+            str(error),
+            dashboard_kind=None,
+            context=context,
+            error_type=type(error).__name__,
+        )
+    except Exception:
+        pass
 
     message = format_error_log(error, context, request_info, response_info)
     ui = get_ui()
@@ -186,6 +198,9 @@ def retry_with_backoff(func, *args, **kwargs):
             log_error(e, context)
 
             if should_retry:
+                from core.metrics import RuntimeMetrics
+
+                RuntimeMetrics.get().inc_retries()
                 get_ui().warning(f"Retrying in {wait_time} seconds...")
                 time.sleep(wait_time)
             else:

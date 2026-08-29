@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from core.agent_log import AgentLog
+from core.metrics import RuntimeMetrics
 from core.user_input import get_broker
 from simulation.control import SimCommand, execute_command
 from simulation.engine import SimulationEngine
@@ -47,6 +48,12 @@ def _known_process_ids() -> set[str]:
 @app.get("/health")
 def health() -> dict[str, bool]:
     return {"ok": True}
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    body = RuntimeMetrics.get().prometheus_text()
+    return Response(content=body, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @app.get("/")

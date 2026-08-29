@@ -57,6 +57,17 @@ RETRY_BACKOFF_FACTOR = 2  # Fator de backoff exponencial (1s, 2s, 4s, etc.)
 ERROR_LOG_LEVEL = "ERROR"  # Nível mínimo para logs de erro
 DEBUG_MODE = False  # Exibe stack traces detalhados
 
+# Auditoria JSONL (E8) — uma linha por evento ReAct
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+LOG_JSONL = _env_flag("LOG_JSONL", True)
+LOG_DIR = Path(os.getenv("LOG_DIR") or str(Path(__file__).parent / "output" / "logs"))
+
 
 def apply_ui_mode(mode: str) -> None:
     """Aplica flags de verbose/reasoning conforme o modo de interface."""
