@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
+from simulation.engine import SimulationEngine
 from tools.base import BaseTool
 from tools.tool2_sensors.prompt import DESCRIPTION
-from tools.tool2_sensors.schema import SensorReading, SensorsInput, SensorsOutput
-
-_MOCK_DATA = Path(__file__).parent / "mock_data.json"
+from tools.tool2_sensors.schema import SensorsInput, SensorsOutput
 
 
 class SensorsTool(BaseTool):
@@ -18,14 +14,4 @@ class SensorsTool(BaseTool):
     args_schema = SensorsInput
 
     def run(self, process_id: str) -> SensorsOutput:
-        raw = json.loads(_MOCK_DATA.read_text(encoding="utf-8"))
-        key = process_id.upper()
-
-        if key not in raw:
-            return SensorsOutput(
-                process_id=process_id,
-                readings=[],
-            )
-
-        readings = [SensorReading(**r) for r in raw[key]]
-        return SensorsOutput(process_id=process_id, readings=readings)
+        return SimulationEngine.get().get_sensor_readings(process_id)

@@ -29,6 +29,12 @@ class FpFieldSpec(BaseModel):
     condition: str | None = None
 
 
+class PendingEvent(BaseModel):
+    event_type: str
+    created_at: str
+    payload: dict = Field(default_factory=dict)
+
+
 class ProcessInfo(BaseModel):
     process_id: str
     name: str
@@ -55,6 +61,10 @@ class ProcessInfo(BaseModel):
     previous_step_id: str = Field(
         default="",
         description="ID do passo anterior quando step_advanced=true.",
+    )
+    pending_events: list[PendingEvent] = Field(
+        default_factory=list,
+        description="Eventos simulados pendentes (gatilhos IT: sensor_alert, vehicle_event, etc.).",
     )
 
 

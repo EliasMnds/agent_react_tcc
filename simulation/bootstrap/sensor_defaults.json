@@ -1,0 +1,50 @@
+{
+  "SEN-PAM-01": {
+    "process_id": "CA01",
+    "sensor_name": "Material particulado (PM10)",
+    "value": 82.0,
+    "unit": "ug/m3",
+    "expected_range": "0-150 ug/m3",
+    "status": "normal"
+  },
+  "SEN-PIL-P1": {
+    "process_id": "CA01",
+    "sensor_name": "Nivel de estoque (pilha)",
+    "value": 5.8,
+    "unit": "h",
+    "expected_range": ">=4 h",
+    "status": "normal"
+  },
+  "SEN-BAL-P1": {
+    "process_id": "CA01",
+    "sensor_name": "Peso balanca planta",
+    "value": 42.5,
+    "unit": "t",
+    "expected_range": "30-60 t",
+    "status": "normal"
+  },
+  "SEN-BRT-02": {
+    "process_id": "CA02",
+    "sensor_name": "Temperatura mancal britador",
+    "value": 38.0,
+    "unit": "C",
+    "expected_range": "0-65 C",
+    "status": "normal"
+  },
+  "SEN-POT-02": {
+    "process_id": "CA02",
+    "sensor_name": "Potencia motor britador",
+    "value": 185.0,
+    "unit": "kW",
+    "expected_range": "100-220 kW",
+    "status": "normal"
+  },
+  "SEN-H2S-07": {
+    "process_id": "CA07",
+    "sensor_name": "Concentracao H2S",
+    "value": 1.2,
+    "unit": "ppm",
+    "expected_range": "0-5 ppm",
+    "status": "normal"
+  }
+}

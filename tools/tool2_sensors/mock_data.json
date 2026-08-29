@@ -1,4 +1,5 @@
 {
+  "_deprecated": "Runtime usa simulation/bootstrap/sensor_defaults.json. Mantido apenas como referência histórica.",
   "CA01": [
     {
       "sensor_id": "SEN-PAM-01",

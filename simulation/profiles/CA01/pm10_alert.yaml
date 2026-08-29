@@ -1,0 +1,11 @@
+name: pm10_alert
+description: Demo — elevação de PM10 dispara sensor_alert no passo E.3
+scheduled_events:
+  - at_step: E.3
+    type: sensor_alert
+    sensor_id: SEN-PAM-01
+    sensor_override:
+      value: 165.0
+      status: warning
+    payload:
+      threshold: "≥ 150 μg/m³ por ≥ 2 leituras consecutivas"

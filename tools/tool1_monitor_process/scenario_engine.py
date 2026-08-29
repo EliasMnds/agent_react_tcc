@@ -68,6 +68,10 @@ class AcceleratedClock:
         scenario_elapsed_min = wall_elapsed_min * self._scale
         return self._scenario_start + timedelta(minutes=scenario_elapsed_min)
 
+    def advance_scenario_minutes(self, minutes: float) -> None:
+        """Avança o relógio de cenário sem esperar tempo real."""
+        self._scenario_start -= timedelta(minutes=minutes)
+
 
 @dataclass
 class StepSnapshot:
@@ -164,9 +168,10 @@ class ScenarioEngine:
         self._state: dict[str, ProcessRuntimeState] = {}
         self._scenarios: dict[str, dict[str, Any]] = {}
         self._flat_steps: dict[str, list[FlatStep]] = {}
+        self._clock: AcceleratedClock | None = None
         if now_fn is None:
-            clock = AcceleratedClock(config.SCENARIO_TIME_SCALE)
-            self._now_fn = clock.now
+            self._clock = AcceleratedClock(config.SCENARIO_TIME_SCALE)
+            self._now_fn = self._clock.now
         else:
             self._now_fn = now_fn
 
@@ -265,6 +270,49 @@ class ScenarioEngine:
     def tick_all(self) -> None:
         for pid in list(self._state.keys()):
             self.tick(pid)
+
+    def advance_time(self, minutes: float) -> None:
+        """Avança o tempo simulado (relógio acelerado ou fallback manual)."""
+        if self._clock is not None:
+            self._clock.advance_scenario_minutes(minutes)
+            return
+        delta = timedelta(minutes=minutes)
+        for runtime in self._state.values():
+            runtime.step_started_at -= delta
+            runtime.process_started_at -= delta
+
+    def get_current_step_id(self, process_id: str) -> str:
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        steps = self._flat_steps.get(pid, [])
+        if runtime is None or not steps:
+            return ""
+        index = min(runtime.step_index, len(steps) - 1)
+        return steps[index].step.get("id", "")
+
+    def get_current_step(self, process_id: str) -> dict[str, Any]:
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        steps = self._flat_steps.get(pid, [])
+        if runtime is None or not steps:
+            return {}
+        index = min(runtime.step_index, len(steps) - 1)
+        return steps[index].step
+
+    def get_step_trigger(self, process_id: str, step_id: str) -> dict[str, Any]:
+        pid = normalize_process_id(process_id)
+        steps = self._flat_steps.get(pid, [])
+        for flat in steps:
+            if flat.step.get("id") == step_id:
+                return flat.step.get("trigger") or {}
+        return {}
+
+    def get_process_started_at(self, process_id: str) -> str:
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        if runtime is None:
+            return ""
+        return runtime.process_started_at.isoformat(timespec="seconds")
 
     def get_step_snapshot(self, process_id: str) -> StepSnapshot:
         pid = normalize_process_id(process_id)

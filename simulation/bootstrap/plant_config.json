@@ -1,0 +1,19 @@
+{
+  "processes": [
+    {
+      "process_id": "CA01",
+      "status": "active",
+      "profile": "CA01/default"
+    },
+    {
+      "process_id": "CA02",
+      "status": "active",
+      "profile": "CA02/bearing_overheat"
+    },
+    {
+      "process_id": "CA07",
+      "status": "idle",
+      "profile": "CA07/default"
+    }
+  ]
+}

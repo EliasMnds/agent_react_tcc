@@ -30,6 +30,9 @@ OBSERVATION_MAX_CHARS = 120
 # Diretório de saída das Folhas de Processo (FP) exportadas
 FP_OUTPUT_DIR = Path(__file__).parent / "output" / "fp"
 
+# Bootstrap da simulação (processos ativos + defaults de sensores)
+SIMULATION_BOOTSTRAP_DIR = Path(__file__).parent / "simulation" / "bootstrap"
+
 # notify_user: quando True e VERBOSE=True, a tool não imprime (agent loga via Observation)
 SILENT_USER_IO = True
 

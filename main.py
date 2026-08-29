@@ -21,6 +21,7 @@ import config
 from core import agent
 from core.ui import get_ui, init_ui
 from core.user_input import get_broker, init_broker
+from simulation.control import SimCommandResult
 from tools.registry import ToolRegistry
 from tools.tool1_monitor_process.tool import MonitorProcessTool
 from tools.tool2_sensors.tool import SensorsTool
@@ -53,6 +54,17 @@ def _timer_thread(event_queue: queue.Queue, stop: threading.Event) -> None:
             event_queue.put("tick")
 
 
+def _on_sim_result(result: SimCommandResult) -> None:
+    ui = get_ui()
+    if result.ok:
+        if config.UI_MODE == "programador":
+            ui.debug(f"[SIM-CTL] {result.message}")
+        else:
+            ui.status(f"[sim] {result.message}")
+    else:
+        ui.warning(f"[SIM-CTL] {result.message}")
+
+
 def _stdin_reader_thread(stop: threading.Event) -> None:
     """Único leitor de stdin; roteia linhas via UserInputBroker."""
     ui = get_ui()
@@ -60,6 +72,7 @@ def _stdin_reader_thread(stop: threading.Event) -> None:
     if config.UI_MODE == "programador":
         ui.status(
             f"Digite uma mensagem a qualquer momento para interagir. "
+            f"Comandos de simulação: sim status CA01 | /sim status CA01 (operador). "
             f"(ciclo autônomo: {config.TIMER_INTERVAL_SECONDS}s)"
         )
     while not stop.is_set():
@@ -92,7 +105,7 @@ def main() -> None:
 
     registry = _build_registry()
     event_queue: queue.Queue = queue.Queue()
-    init_broker(event_queue)
+    init_broker(event_queue, on_sim_result=_on_sim_result)
     stop_event = threading.Event()
 
     timer = threading.Thread(

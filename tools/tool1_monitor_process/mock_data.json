@@ -1,4 +1,5 @@
 {
+  "_deprecated": "Runtime usa simulation/bootstrap/plant_config.json. Mantido apenas como referência histórica.",
   "processes": [
     {
       "process_id": "CA01",

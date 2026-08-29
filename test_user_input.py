@@ -5,6 +5,7 @@ from __future__ import annotations
 import queue
 import threading
 import unittest
+from unittest.mock import patch
 
 from core.user_input import UserInputBroker, init_broker, get_broker
 
@@ -17,6 +18,16 @@ class TestUserInputBroker(unittest.TestCase):
     def test_route_to_event_queue_when_not_waiting(self) -> None:
         self.broker.route_line("  mensagem livre  ")
         self.assertEqual(self.event_queue.get_nowait(), "mensagem livre")
+
+    def test_sim_command_not_routed_to_event_queue(self) -> None:
+        with patch("config.UI_MODE", "operador"):
+            with patch("simulation.engine.SimulationEngine.get") as mock_get:
+                mock_engine = mock_get.return_value
+                mock_engine.process_pending_commands.return_value = []
+                self.broker.route_line("/sim status CA01")
+        with self.assertRaises(queue.Empty):
+            self.event_queue.get_nowait()
+        mock_engine.enqueue_command.assert_called_once()
 
     def test_ignore_empty_line_when_not_waiting(self) -> None:
         self.broker.route_line("   ")

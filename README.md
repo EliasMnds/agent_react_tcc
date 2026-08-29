@@ -133,12 +133,17 @@ agent_react/
     tool4_user_io/                # notificações e perguntas ao operador
     tool5_get_current_time/       # horário atual (relógio compartilhado com cenários)
     tool6_full_FP/                # preenchimento e exportação da Folha de Processo
+  simulation/                   # SimulationEngine unificado (IT + sensores)
+    engine.py                   # orquestrador singleton
+    bootstrap/                  # plant_config + sensor_defaults
+    README.md                   # documentação da simulação
   output/
     fp/                           # FP exportadas (JSON + PDF)
   rag/                            # pipeline RAG (ingest, query, embeddings)
   scripts/
     ingest.py                     # indexação offline de documentos
     ask.py                        # teste manual do RAG
+    sim_ctl.py                    # controle manual da simulação (E1-T4)
   data/
     processo_ouro/                # documentos RT/FP/PDS para ingestão
   chroma_db/                      # índice vetorial (gerado pelo ingest)
@@ -169,16 +174,22 @@ Edite `config.py` ou use `--mode` para ajustar intervalo e interface:
 
 ## Simulando cenários
 
-Os dados de processo e sensores são editáveis:
+A simulação é unificada pelo **`SimulationEngine`** ([`simulation/`](simulation/README.md)):
 
-- **Processos**: `tools/tool1_monitor_process/mock_data.json`
-- **Sensores**: `tools/tool2_sensors/mock_data.json`
+- **Processos e perfis**: [`simulation/bootstrap/plant_config.json`](simulation/bootstrap/plant_config.json) — campo `profile` aponta para YAML em `simulation/profiles/`
+- **Valores normais (PDS-surrogate)**: [`simulation/bootstrap/sensor_defaults.json`](simulation/bootstrap/sensor_defaults.json)
+- **Desvios demo** (ex.: CA02 overheat): perfil [`simulation/profiles/CA02/bearing_overheat.yaml`](simulation/profiles/CA02/bearing_overheat.yaml)
+- **Roteiro e passos**: [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) via `ScenarioEngine`
 
-Altere os valores de `status` (`"normal"`, `"warning"`, `"critical"`) ou os `value` dos sensores para simular diferentes situações e observar o comportamento do agente.
+As tools `monitor_process` e `sensors` leem exclusivamente do `SimulationEngine`. Sensores expostos = **passo IT corrente + sensores ambientes do processo** (painel SCADA contínuo).
+
+> **Nota:** PDFs PDS (`DOC_CAxx_RT_FP_PDS`) não estão no repositório. Faixas numéricas são inferidas dos thresholds textuais do IT ou dos defaults bootstrap. Ver [`simulation/README.md`](simulation/README.md).
+
+Os arquivos `tools/*/mock_data.json` estão **deprecados** (referência histórica apenas).
 
 ## Simulação de cenário (IT como runtime)
 
-Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground truth** (roteiro, sensores, FP) e como **runtime** do cenário via `ScenarioEngine`:
+Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground truth** (roteiro, sensores, FP) e como **runtime** do cenário via `SimulationEngine` → `ScenarioEngine`:
 
 - Cada chamada a `monitor_process` executa `tick_all()` e avança passos quando o tempo simulado atinge `duration.typical` do passo corrente.
 - `SCENARIO_TIME_SCALE` em `config.py` (padrão **12**) acelera o tempo: **1 minuto real = 12 minutos de cenário**. Ex.: passo A.1 com `typical: 12` avança para A.2 em ~1 min real.
@@ -186,6 +197,24 @@ Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground 
 - Processos `idle` (ex.: CA07 no mock) não avançam; `finished` indica fim do roteiro.
 
 Para observar avanço rápido em demo, use `--mode programador` e acompanhe `current_step_id` nos logs de `monitor_process`.
+
+### Controle manual (E1-T4)
+
+Durante a execução do agente, dispare desvios e eventos sem reiniciar:
+
+| Modo | Sintaxe | Exemplo |
+|------|---------|---------|
+| programador | `sim <comando>` | `sim set CA02 SEN-BRT-02 71 warning` |
+| operador | `/sim <comando>` | `/sim advance CA01 --minutes 12` |
+
+Script reproduzível (processo isolado — útil em CI e gravação preparada):
+
+```bash
+python scripts/sim_ctl.py status CA02
+python scripts/sim_ctl.py event CA01 vehicle_arrived 3
+```
+
+Ver [`simulation/README.md`](simulation/README.md) — seção **Controle de simulação**.
 
 ## Tools 5 e 6 — horário e Folha de Processo (FP)
 

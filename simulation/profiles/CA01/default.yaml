@@ -1,0 +1,8 @@
+name: default
+description: Perfil baseline CA01 — valores normais derivados do IT
+scheduled_events:
+  - at_step: B.1
+    type: vehicle_event
+    payload:
+      vehicle_number: 1
+      description: "Caminhão identificado se aproximando da portaria"

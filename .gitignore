@@ -1,0 +1,60 @@
+# Bytecode e cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+ENV/
+
+# Segredos (use .env.example como modelo)
+.env
+.env.*
+!.env.example
+
+# Testes e cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Índice vetorial gerado pelo ingest (scripts/ingest.py)
+chroma_db/
+
+# FP exportadas em runtime (tools/tool6_full_FP)
+output/fp/*
+!output/fp/.gitkeep
+
+# IDEs e editores
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# SO
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Distribuição / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Logs e temporários
+*.log
+*.tmp
+tmp/
+temp/

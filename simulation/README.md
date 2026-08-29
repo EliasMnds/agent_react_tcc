@@ -1,0 +1,218 @@
+# SimulationEngine — Simulação unificada
+
+Motor central que unifica **cenário IT** (passos, tempos, FP fields) e **leituras de sensores** num único runtime coerente.
+
+## Evolução
+
+| Task | Entrega |
+|------|---------|
+| **E1-T1** | `SimulationEngine` unifica tools; sensores alinhados ao passo IT |
+| **E1-T2** | Sensores ambientes do processo + parser de faixas + perfis YAML de desvio |
+| **E1-T3** | `TriggerEngine` + gatilhos IT simulados + `pending_events` em monitor_process |
+| **E1-T4** | Controle manual via stdin (`/sim`, `sim`) e CLI `scripts/sim_ctl.py` |
+
+## Fontes de dados
+
+| Fonte | Caminho | Uso |
+|-------|---------|-----|
+| **IT (runtime)** | `CENARIOS_0_10/IT_CAxx.json` | Passos, sensores por passo, durações, FP fields, gatilhos |
+| **Plant bootstrap** | `simulation/bootstrap/plant_config.json` | Processos, status, perfil YAML |
+| **PDS-surrogate** | `simulation/bootstrap/sensor_defaults.json` | Valores/faixas normais baseline |
+| **Perfis YAML** | `simulation/profiles/` | Overrides de desvio + eventos agendados |
+| **PDS (PDF/DOCX)** | *Ausente no repo* | Limitação conhecida |
+
+### Limitação PDS
+
+Os PDFs `DOC_CAxx_RT_FP_PDS` não estão versionados. Faixas numéricas são inferidas por:
+
+1. **Perfil YAML** — overrides declarativos (anomalias demo)
+2. **Override runtime** — alertas disparados pelo TriggerEngine (E1-T3)
+3. **PDS-surrogate** (`sensor_defaults.json`) — valores normais conhecidos
+4. **Parser IT** — thresholds textuais do passo corrente ou catálogo
+5. **Fallback** — nominal derivado + status `normal`
+
+## Sensores: passo vs ambiente
+
+A simulação expõe a **união** de:
+
+- **Sensores do passo** — declarados em `step.sensors[]` do IT corrente
+- **Sensores ambientes** — todos os `sensor_id` únicos do `IT_CAxx.json` (painel SCADA contínuo)
+
+Exemplo CA01 passo A.1: SEN-PAM-01, SEN-PIL-P1, SEN-BAL-P1, SEN-PRD-P1, etc. — mesmo sem `sensors[]` no passo.
+
+`expected_sensors` (monitor_process) e `readings` (sensors) mantêm **IDs idênticos**.
+
+## Prioridade de resolução de valores
+
+1. **Override de perfil YAML** (`sensor_overrides`)
+2. **Override runtime** (`TriggerEngine` / `apply_runtime_override`)
+3. **Estado persistente SCADA** (leitura já sincronizada no turno)
+4. **PDS-surrogate** (`sensor_defaults.json`) — valor + status normal
+5. **Nominal do IT** — `nominal_in_normal_zone()` a partir do passo/catálogo
+6. **Fallback** — 0.0, `normal`
+
+## Arquitetura
+
+```
+SimulationEngine
+├── ScenarioEngine       # avanço de passos IT
+├── SensorCatalog        # index IT + PDS-surrogate
+├── SensorExposure       # passo + ambient merge
+├── ProfileLoader        # perfis YAML
+├── SensorStateStore     # leituras runtime
+├── TriggerEngine        # gatilhos IT simulados (E1-T3)
+├── SimCommandQueue      # comandos manuais stdin/CLI (E1-T4)
+└── EventQueue           # fila de eventos pendentes
+```
+
+## Gatilhos simulados (E1-T3)
+
+| Tipo | Origem | Comportamento |
+|------|--------|---------------|
+| `fixed_time` | IT (`trigger.type`) | Dispara ao entrar no passo (ex.: A.1 turno 06:00) |
+| `vehicle_event` | Perfil YAML + fallback IT | Evento discreto no passo (ex.: B.1 caminhão na portaria) |
+| `sensor_alert` | Perfil YAML + transição de status | Aplica override runtime + emite alerta |
+| `step_completion` | Transição de passo | Formaliza avanço A.n → A.n+1 |
+
+Eventos expostos em `monitor_process` via campo `pending_events: []`.
+
+Modo programador loga eventos como `[SIM] CA01 · vehicle_event: {...}`.
+
+## Controle de simulação (E1-T4)
+
+Comandos manuais para demo ao vivo — desvios, eventos e avanço temporal sem reiniciar o agente.
+
+| Comando | Exemplo |
+|---------|---------|
+| status | `sim status CA02` |
+| set | `sim set CA02 SEN-BRT-02 71 warning` |
+| event | `sim event CA01 vehicle_arrived 3` |
+| advance | `sim advance CA01 --minutes 12` |
+
+### Stdin (agente em execução)
+
+| Modo | Prefixo | Exemplo |
+|------|---------|---------|
+| **programador** | `sim ` | `sim status CA01` |
+| **operador** | `/sim` | `/sim set CA02 SEN-BRT-02 71 warning` |
+
+Comandos são enfileirados em `SimCommandQueue` e aplicados no início de cada `tick_all()`. Efeito visível na próxima chamada a `monitor_process` ou `sensors`.
+
+> **Demo ao vivo:** use stdin com o agente rodando. O script `sim_ctl.py` roda em processo isolado (testes e scripts reproduzíveis).
+
+### CLI standalone
+
+```bash
+python scripts/sim_ctl.py status CA02
+python scripts/sim_ctl.py set CA02 SEN-BRT-02 71 warning
+python scripts/sim_ctl.py event CA01 vehicle_arrived 3
+python scripts/sim_ctl.py advance CA01 --minutes 12
+python scripts/sim_ctl.py status CA01 --json
+python scripts/sim_ctl.py advance CA01 --minutes 13 --tick
+```
+
+Status aceitos em `set`: `normal`, `warning`, `critical`.
+
+Testes: `tests/test_sim_control.py`
+
+## Perfis YAML
+
+Ativar via `plant_config.json`:
+
+```json
+{
+  "processes": [
+    {"process_id": "CA01", "status": "active", "profile": "CA01/default"}
+  ]
+}
+```
+
+### Overrides de sensor
+
+Arquivo `simulation/profiles/CA02/bearing_overheat.yaml`:
+
+```yaml
+name: bearing_overheat
+description: Demo — temperatura mancal acima do limiar
+sensor_overrides:
+  SEN-BRT-02:
+    value: 71.0
+    status: warning
+    expected_range: "0-65 C"
+```
+
+### Eventos agendados (`scheduled_events`)
+
+Arquivo `simulation/profiles/CA01/default.yaml`:
+
+```yaml
+name: default
+description: Perfil baseline CA01
+scheduled_events:
+  - at_step: B.1
+    type: vehicle_event
+    payload:
+      vehicle_number: 1
+      description: "Caminhão identificado se aproximando da portaria"
+```
+
+Arquivo `simulation/profiles/CA01/pm10_alert.yaml`:
+
+```yaml
+name: pm10_alert
+description: Demo — elevação de PM10
+scheduled_events:
+  - at_step: E.3
+    type: sensor_alert
+    sensor_id: SEN-PAM-01
+    sensor_override:
+      value: 165.0
+      status: warning
+    payload:
+      threshold: "≥ 150 μg/m³ por ≥ 2 leituras consecutivas"
+```
+
+Anomalias demo **não** ficam em `sensor_defaults.json` — use perfis.
+
+## API pública
+
+```python
+from simulation import SimulationEngine
+
+sim = SimulationEngine.get()
+sim.ensure_process("CA01", "active")
+sim.tick_all()
+
+monitor = sim.get_monitor_output()
+sensors = sim.get_sensor_readings("CA01")
+events = sim.get_pending_events("CA01")
+```
+
+## Parser de faixas
+
+Suporta formatos comuns dos ITs: `30–60%`, `< 40 °C`, `>= 4 h`, `≥ 65/80 °C`, `≥ 150 μg/m³`, `< 7,5`.
+
+Testes: `tests/test_threshold_parser.py`, `tests/test_trigger_engine.py`, `tests/test_sim_control.py`
+
+## Bootstrap
+
+### `plant_config.json`
+
+```json
+{
+  "processes": [
+    {"process_id": "CA01", "status": "active", "profile": "CA01/default"},
+    {"process_id": "CA02", "status": "active", "profile": "CA02/bearing_overheat"}
+  ]
+}
+```
+
+### `sensor_defaults.json`
+
+Valores **normais** only (PDS-surrogate). Keyed por `sensor_id`.
+
+## Próximos passos (SPEC)
+
+| Task | Descrição |
+|------|-----------|
+| E2-T1 | CA01–CA10 ativos em `plant_config.json` |

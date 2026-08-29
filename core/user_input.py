@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import queue
 import threading
+from collections.abc import Callable
+
+import config
+from simulation.control import SimCommandResult, parse_command_line
 
 
 class UserInputBroker:
@@ -12,12 +16,19 @@ class UserInputBroker:
 
     Quando ask_user está ativo, linhas vão para a fila de resposta.
     Caso contrário, linhas não vazias vão para a fila de eventos do agente.
+    Comandos /sim ou sim ... são enfileirados no SimulationEngine.
     """
 
-    def __init__(self, event_queue: queue.Queue) -> None:
+    def __init__(
+        self,
+        event_queue: queue.Queue,
+        *,
+        on_sim_result: Callable[[SimCommandResult], None] | None = None,
+    ) -> None:
         self._event_queue = event_queue
         self._waiting_for_answer = threading.Event()
         self._answer_queue: queue.Queue[str] = queue.Queue()
+        self._on_sim_result = on_sim_result
 
     def is_waiting_for_answer(self) -> bool:
         return self._waiting_for_answer.is_set()
@@ -42,16 +53,33 @@ class UserInputBroker:
         """Roteia uma linha lida exclusivamente pela StdinReaderThread."""
         if self._waiting_for_answer.is_set():
             self._answer_queue.put(line)
-        elif line.strip():
+            return
+
+        cmd = parse_command_line(line, ui_mode=config.UI_MODE)
+        if cmd is not None:
+            from simulation.engine import SimulationEngine
+
+            engine = SimulationEngine.get()
+            engine.enqueue_command(cmd)
+            results = engine.process_pending_commands()
+            if self._on_sim_result and results:
+                self._on_sim_result(results[-1])
+            return
+
+        if line.strip():
             self._event_queue.put(line.strip())
 
 
 _broker: UserInputBroker | None = None
 
 
-def init_broker(event_queue: queue.Queue) -> UserInputBroker:
+def init_broker(
+    event_queue: queue.Queue,
+    *,
+    on_sim_result: Callable[[SimCommandResult], None] | None = None,
+) -> UserInputBroker:
     global _broker
-    _broker = UserInputBroker(event_queue)
+    _broker = UserInputBroker(event_queue, on_sim_result=on_sim_result)
     return _broker
 
 
