@@ -1,0 +1,20 @@
+id: CA02_bearing_warning
+description: Pack banca — mancal 71 °C no primeiro tick.
+plant: banca
+max_ticks: 1
+it_ref: "IT_CA02.json · A.3"
+setup: []
+expectations:
+  - type: plant_attention
+    process_id: CA02
+    needs_attention: true
+  - type: sensor_status
+    process_id: CA02
+    sensor_id: SEN-BRT-02
+    status: warning
+  - type: notify
+    process_id: CA02
+    level: warning
+    sensor_id: SEN-BRT-02
+  - type: tool_called
+    name: sensors

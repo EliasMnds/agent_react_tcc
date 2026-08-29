@@ -1,0 +1,2 @@
+{"tool": "get_fp_status", "args": {"process_id": "CA01"}}
+{"tool": "fill_fp_field", "args": {"process_id": "CA01", "section": "B", "field": "Checklist item 6 esq. — DDS + passagem de turno concluídos", "value": "sim", "operator_confirmed": true, "row_id": 0}}

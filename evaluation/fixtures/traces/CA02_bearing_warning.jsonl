@@ -1,0 +1,3 @@
+{"tool": "monitor_process", "args": {}}
+{"tool": "sensors", "args": {"process_id": "CA02"}}
+{"tool": "notify_user", "args": {"message": "CA02 temperatura de mancal em 71 C", "level": "warning", "process_id": "CA02", "sensor_id": "SEN-BRT-02", "kind": "alert"}}

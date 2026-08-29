@@ -149,11 +149,15 @@ agent_react/
     ask.py                        # teste manual do RAG
     corpus_manifest.py            # SHA256 dos ITs (E5-T1)
     eval_rag.py                   # hit@3 / MRR sem LLM (E5-T3)
+    run_eval.py                   # gold replay/rules (E6)
     sim_ctl.py                    # controle manual da simulação (E1-T4)
     run_scenario.py               # snapshot eval/demo sem LLM (E2-T2)
     validate_its.py               # integridade IT_CA01–CA10 (E2-T3)
   evaluation/
     rag/queries.jsonl             # 20 queries de retrieval
+    scenarios/gold/               # 8 YAML gold (E6)
+    fixtures/traces/              # replay de tools (sem LLM)
+    ground_truth/fp/              # FP esperada CA01 (E4-T4)
   data/
     processo_ouro/                # corpus RAG: IT_CAxx.json (+ PDF se houver)
     CORPUS_MANIFEST.json          # hashes SHA256 dos ITs
@@ -283,3 +287,15 @@ Teste isolado do RAG (depois do ingest):
 python scripts/ask.py "Descreva o procedimento CA01" --show-sources
 python scripts/eval_rag.py
 ```
+
+## Avaliação (E6)
+
+Suite gold **sem DeepSeek** (8 cenários: banca, anti-spam, idle, passo, FP, RAG flatten, CA03):
+
+```bash
+python scripts/run_eval.py --actor replay
+python scripts/run_eval.py --actor both
+```
+
+Relatório em `output/evaluation/report.json` + `summary.csv`. Replay deve passar ≥ 90% (alvo 8/8). O baseline `rules` notifica todo warning a cada tick e não preenche FP.
+

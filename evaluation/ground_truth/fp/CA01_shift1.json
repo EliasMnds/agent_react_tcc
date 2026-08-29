@@ -1,0 +1,29 @@
+{
+  "process_id": "CA01",
+  "fields": [
+    {
+      "section": "B",
+      "field": "Checklist item 6 esq. — DDS + passagem de turno concluídos",
+      "value": "sim",
+      "row_id": 0
+    },
+    {
+      "section": "D",
+      "field": "Ticket SB-10",
+      "value": "T-1",
+      "row_id": 1
+    },
+    {
+      "section": "D",
+      "field": "Ticket SB-10",
+      "value": "T-2",
+      "row_id": 2
+    },
+    {
+      "section": "D",
+      "field": "Ticket SB-10",
+      "value": "T-3",
+      "row_id": 3
+    }
+  ]
+}

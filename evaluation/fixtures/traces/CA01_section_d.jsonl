@@ -1,0 +1,4 @@
+{"tool": "get_fp_status", "args": {"process_id": "CA01"}}
+{"tool": "fill_fp_field", "args": {"process_id": "CA01", "section": "D", "field": "Ticket SB-10", "value": "T-1", "operator_confirmed": true, "row_id": 1}}
+{"tool": "fill_fp_field", "args": {"process_id": "CA01", "section": "D", "field": "Ticket SB-10", "value": "T-2", "operator_confirmed": true, "row_id": 2}}
+{"tool": "fill_fp_field", "args": {"process_id": "CA01", "section": "D", "field": "Ticket SB-10", "value": "T-3", "operator_confirmed": true, "row_id": 3}}

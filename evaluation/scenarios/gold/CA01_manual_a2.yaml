@@ -1,0 +1,12 @@
+id: CA01_manual_a2
+description: RAG flatten do passo A.2 cita SEN-BAL-P1 (sem Chroma).
+plant: banca
+max_ticks: 0
+it_ref: "IT_CA01.json · A.2"
+setup: []
+expectations:
+  - type: rag_flatten
+    process_id: CA01
+    step_id: A.2
+    expected_keywords: [SEN-BAL-P1]
+    citation: "IT_CA01.json · A.2"

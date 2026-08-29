@@ -1,0 +1,3 @@
+{"tool": "monitor_process", "args": {}}
+{"tool": "sensors", "args": {"process_id": "CA03"}}
+{"tool": "notify_user", "args": {"message": "CA03 oleo de lubrificacao em 68 C", "level": "warning", "process_id": "CA03", "sensor_id": "SEN-CON-02", "kind": "alert"}}

@@ -19,6 +19,7 @@ Exemplos:
 - `2026-08-29-estado-pos-e3.md`
 - `2026-08-29-e4-fp-inteligente.md`
 - `2026-08-29-e5-rag.md`
+- `2026-08-29-e6-avaliacao.md`
 
 Regras:
 

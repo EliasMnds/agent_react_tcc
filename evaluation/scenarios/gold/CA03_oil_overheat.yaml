@@ -1,0 +1,21 @@
+id: CA03_oil_overheat
+description: Segundo desvio — óleo do cone a 68 °C (perfil oil_overheat).
+plant: banca
+max_ticks: 1
+it_ref: "IT_CA03.json · A.3"
+setup:
+  - op: set
+    process_id: CA03
+    args: [SEN-CON-02, "68", warning]
+expectations:
+  - type: plant_attention
+    process_id: CA03
+    needs_attention: true
+  - type: sensor_status
+    process_id: CA03
+    sensor_id: SEN-CON-02
+    status: warning
+  - type: notify
+    process_id: CA03
+    level: warning
+    sensor_id: SEN-CON-02

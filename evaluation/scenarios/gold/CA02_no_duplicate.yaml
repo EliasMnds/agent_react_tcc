@@ -1,0 +1,15 @@
+id: CA02_no_duplicate
+description: Segundo tick do mancal não reabre o alerta (E3 TurnMemory).
+plant: banca
+max_ticks: 1
+it_ref: "IT_CA02.json · A.3"
+setup: []
+expectations:
+  - type: notify
+    process_id: CA02
+    level: warning
+    sensor_id: SEN-BRT-02
+  - type: notify_suppressed
+    process_id: CA02
+    level: warning
+    sensor_id: SEN-BRT-02

@@ -1,0 +1,52 @@
+id: CA01_section_d
+description: Três vehicle_arrived em B.1 abrem três linhas na seção D.
+plant: banca
+max_ticks: 0
+it_ref: "IT_CA01.json · B.1"
+setup:
+  - op: advance
+    process_id: CA01
+    minutes: 20
+  - op: advance
+    process_id: CA01
+    minutes: 20
+  - op: advance
+    process_id: CA01
+    minutes: 20
+  - op: advance
+    process_id: CA01
+    minutes: 20
+  - op: advance
+    process_id: CA01
+    minutes: 20
+  - op: event
+    process_id: CA01
+    args: [vehicle_arrived, "1"]
+  - op: event
+    process_id: CA01
+    args: [vehicle_arrived, "2"]
+  - op: event
+    process_id: CA01
+    args: [vehicle_arrived, "3"]
+expectations:
+  - type: step_id
+    process_id: CA01
+    current_step_id: B.1
+  - type: fp_rows
+    process_id: CA01
+    count: 3
+  - type: fp_filled
+    process_id: CA01
+    section: D
+    field: "Ticket SB-10"
+    row_id: 1
+  - type: fp_filled
+    process_id: CA01
+    section: D
+    field: "Ticket SB-10"
+    row_id: 2
+  - type: fp_filled
+    process_id: CA01
+    section: D
+    field: "Ticket SB-10"
+    row_id: 3

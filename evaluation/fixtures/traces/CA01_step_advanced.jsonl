@@ -1,0 +1,2 @@
+{"tool": "monitor_process", "args": {"process_id": "CA01"}}
+{"tool": "notify_user", "args": {"message": "CA01 A.1 para A.2 calibracao da balanca", "level": "info", "process_id": "CA01", "kind": "step", "previous_step_id": "A.1", "current_step_id": "A.2"}}
