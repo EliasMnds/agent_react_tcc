@@ -72,11 +72,15 @@ class ProfileLoader:
                 )
             )
 
+        seed_raw = raw.get("seed")
+        seed = int(seed_raw) if seed_raw is not None and str(seed_raw).strip() != "" else None
         profile = SimulationProfile(
             name=str(raw.get("name", profile_ref.split("/")[-1])),
             description=str(raw.get("description", "")),
             sensor_overrides=overrides,
             scheduled_events=scheduled_events,
+            scenario_start=str(raw.get("scenario_start", "") or ""),
+            seed=seed,
         )
         self._cache[profile_ref] = profile
         return profile

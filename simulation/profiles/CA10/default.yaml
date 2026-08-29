@@ -1,0 +1,4 @@
+name: default
+description: Baseline CA10 — fusão e refino (doré) com CO abaixo do limiar de entrada.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1

@@ -62,8 +62,8 @@ def parse_command_line(line: str, *, ui_mode: str) -> SimCommand | None:
 
     subcommand = tokens[0]
     if subcommand == "status":
-        if len(tokens) < 2:
-            return None
+        if len(tokens) < 2 or tokens[1].upper() in {"ALL", "*"}:
+            return SimCommand(subcommand=subcommand, process_id="")
         return SimCommand(subcommand=subcommand, process_id=normalize_process_id(tokens[1]))
 
     if subcommand == "set":
@@ -118,6 +118,18 @@ def parse_cli_argv(argv: list[str]) -> SimCommand | None:
 
 def execute_command(cmd: SimCommand, engine: SimulationEngine) -> SimCommandResult:
     """Executa um comando contra o SimulationEngine."""
+    if cmd.subcommand == "status" and not cmd.process_id:
+        details = engine.get_plant_status()
+        n = details.get("count", 0)
+        attention = sum(
+            1 for row in details.get("processes", []) if row.get("needs_attention")
+        )
+        return SimCommandResult(
+            ok=True,
+            message=f"Planta · {n} processos · {attention} com atenção",
+            details=details,
+        )
+
     try:
         engine.ensure_process(cmd.process_id)
     except FileNotFoundError as exc:

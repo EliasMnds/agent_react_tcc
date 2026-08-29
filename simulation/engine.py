@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from simulation.attention import compute_attention
 from simulation.command_queue import SimCommandQueue
 from simulation.control import SimCommand, SimCommandResult, execute_command
 from simulation.events import EventQueue
@@ -166,9 +167,11 @@ class SimulationEngine:
         snapshot = self._get_enriched_snapshot(pid)
         if snapshot is None:
             return {"process_id": pid, "error": "snapshot indisponível"}
+        info = self._snapshot_to_process_info(snapshot)
         sensors = self.get_sensor_readings(pid)
         return {
             "process_id": pid,
+            "name": snapshot.name,
             "status": snapshot.status,
             "current_step_id": snapshot.current_step_id,
             "current_step_name": snapshot.current_step_name,
@@ -176,6 +179,8 @@ class SimulationEngine:
             "elapsed_in_step_minutes": snapshot.elapsed_in_step_minutes,
             "trigger_type": snapshot.trigger_type,
             "pending_events_count": len(self._events.pending(pid)),
+            "needs_attention": info.needs_attention,
+            "attention_reason": info.attention_reason,
             "sensors": [
                 {
                     "sensor_id": reading.sensor_id,
@@ -185,6 +190,36 @@ class SimulationEngine:
                 for reading in sensors.readings
             ],
         }
+
+    def get_plant_status(self) -> dict:
+        """Resumo curto dos processos da planta (demo / sim status)."""
+        rows: list[dict] = []
+        for entry in self.plant.processes:
+            try:
+                self.ensure_process(entry.process_id, entry.status)
+            except FileNotFoundError:
+                rows.append(
+                    {
+                        "process_id": entry.process_id,
+                        "error": f"IT não encontrada para {entry.process_id}",
+                    }
+                )
+                continue
+            snapshot = self._get_enriched_snapshot(entry.process_id)
+            if snapshot is None:
+                continue
+            info = self._snapshot_to_process_info(snapshot)
+            rows.append(
+                {
+                    "process_id": info.process_id,
+                    "name": info.name,
+                    "status": info.status,
+                    "current_step_id": info.current_step_id,
+                    "needs_attention": info.needs_attention,
+                    "attention_reason": info.attention_reason,
+                }
+            )
+        return {"count": len(rows), "processes": rows}
 
     def _resync_process(self, process_id: str) -> None:
         pid = normalize_process_id(process_id)
@@ -216,10 +251,17 @@ class SimulationEngine:
         return self._enrich_and_sync(snapshot)
 
     def _snapshot_to_process_info(self, snapshot: StepSnapshot) -> ProcessInfo:
-        pending = [
-            PendingEvent(**serialize_sim_event(event))
-            for event in self._events.pending(snapshot.process_id)
+        pending_raw = self._events.pending(snapshot.process_id)
+        pending = [PendingEvent(**serialize_sim_event(event)) for event in pending_raw]
+        expected_ids = [
+            sensor["id"] for sensor in snapshot.expected_sensors if sensor.get("id")
         ]
+        readings = self._sensor_store.get_readings(snapshot.process_id, expected_ids)
+        needs_attention, attention_reason = compute_attention(
+            snapshot,
+            pending_events=pending_raw,
+            readings=readings,
+        )
         return ProcessInfo(
             process_id=snapshot.process_id,
             name=snapshot.name,
@@ -246,6 +288,8 @@ class SimulationEngine:
             step_advanced=snapshot.step_advanced,
             previous_step_id=snapshot.previous_step_id,
             pending_events=pending,
+            needs_attention=needs_attention,
+            attention_reason=attention_reason,
         )
 
     def get_monitor_output(self, process_id: str | None = None) -> MonitorProcessOutput:
@@ -260,6 +304,10 @@ class SimulationEngine:
 
         processes: list[ProcessInfo] = []
         for entry in selected:
+            try:
+                self.ensure_process(entry.process_id, entry.status)
+            except FileNotFoundError:
+                continue
             enriched = self._get_enriched_snapshot(entry.process_id)
             if enriched is None:
                 continue

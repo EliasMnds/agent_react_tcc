@@ -1,5 +1,7 @@
 name: pm10_alert
 description: Demo — elevação de PM10 dispara sensor_alert no passo E.3
+scenario_start: "2026-07-12T06:00:00"
+seed: 1
 scheduled_events:
   - at_step: E.3
     type: sensor_alert

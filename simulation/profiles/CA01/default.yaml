@@ -1,5 +1,7 @@
 name: default
-description: Perfil baseline CA01 — valores normais derivados do IT
+description: Baseline CA01 — recebimento de ROM com sensores em faixa normal.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1
 scheduled_events:
   - at_step: B.1
     type: vehicle_event

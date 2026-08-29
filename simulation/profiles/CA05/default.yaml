@@ -1,0 +1,4 @@
+name: default
+description: Baseline CA05 — classificação por hidrociclones em operação normal.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1

@@ -109,3 +109,11 @@ class ProgramadorUI:
 
     def debug(self, message: str) -> None:
         self._console.print(f"[dim][DEBUG][/dim] {message}")
+
+    def sim_result(self, message: str, *, ok: bool = True, details: dict | None = None) -> None:
+        prefix = "SIM-CTL" if ok else "SIM-CTL ERRO"
+        style = "green" if ok else "red"
+        self._console.print(f"[{style}][{prefix}][/{style}] {message}")
+        if details:
+            formatted = json.dumps(details, ensure_ascii=False, indent=2)
+            self._console.print(Syntax(formatted, "json", theme="monokai", padding=(0, 2)))

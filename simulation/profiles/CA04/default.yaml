@@ -1,0 +1,4 @@
+name: default
+description: Baseline CA04 — moagem (SAG/bolas) com mancais em temperatura normal.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1

@@ -33,6 +33,12 @@ FP_OUTPUT_DIR = Path(__file__).parent / "output" / "fp"
 # Bootstrap da simulação (processos ativos + defaults de sensores)
 SIMULATION_BOOTSTRAP_DIR = Path(__file__).parent / "simulation" / "bootstrap"
 
+# JSON da planta: caminho, nome em bootstrap/ ou atalho (ex.: banca)
+PLANT_CONFIG = os.getenv("PLANT_CONFIG", "")
+
+# Limite de tool-calls por ciclo ReAct (10 processos exigem folga para notify_user)
+MAX_REACT_STEPS = 16
+
 # notify_user: quando True e VERBOSE=True, a tool não imprime (agent loga via Observation)
 SILENT_USER_IO = True
 

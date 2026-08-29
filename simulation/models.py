@@ -71,6 +71,8 @@ class SimulationProfile:
     description: str = ""
     sensor_overrides: dict[str, SensorOverride] = field(default_factory=dict)
     scheduled_events: list[ScheduledEvent] = field(default_factory=list)
+    scenario_start: str = ""
+    seed: int | None = None
 
 
 @dataclass

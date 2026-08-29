@@ -1,0 +1,4 @@
+name: default
+description: Baseline CA09 — eluição e eletrodeposição com coluna fria e HCN residual baixo.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1

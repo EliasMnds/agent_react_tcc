@@ -1,2 +1,4 @@
 name: default
-description: Perfil baseline CA07 — valores normais
+description: Baseline CA07 — flotação de sulfetos (linha tipicamente idle na planta demo).
+scenario_start: "2026-07-12T06:00:00"
+seed: 1

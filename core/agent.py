@@ -51,7 +51,7 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
         state.add_trigger(trigger_text)
 
         # Ciclo interno de Reasoning + Acting
-        max_steps = 10  # evita loop infinito em caso de mau comportamento do modelo
+        max_steps = config.MAX_REACT_STEPS
         consecutive_errors = 0  # Contador de erros consecutivos
 
         for step_num in range(max_steps):

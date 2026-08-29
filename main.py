@@ -12,6 +12,7 @@ para cada evento recebido.
 from __future__ import annotations
 
 import argparse
+import os
 import queue
 import sys
 import threading
@@ -55,14 +56,7 @@ def _timer_thread(event_queue: queue.Queue, stop: threading.Event) -> None:
 
 
 def _on_sim_result(result: SimCommandResult) -> None:
-    ui = get_ui()
-    if result.ok:
-        if config.UI_MODE == "programador":
-            ui.debug(f"[SIM-CTL] {result.message}")
-        else:
-            ui.status(f"[sim] {result.message}")
-    else:
-        ui.warning(f"[SIM-CTL] {result.message}")
+    get_ui().sim_result(result.message, ok=result.ok, details=result.details)
 
 
 def _stdin_reader_thread(stop: threading.Event) -> None:
@@ -94,12 +88,20 @@ def _parse_args() -> argparse.Namespace:
         default=config.UI_MODE,
         help="Modo de interface: operador (minimalista) ou programador (log ReAct completo)",
     )
+    parser.add_argument(
+        "--plant",
+        default=None,
+        help="Planta: banca | plant_config.json | caminho. Default: planta completa CA01–CA10.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = _parse_args()
     config.apply_ui_mode(args.mode)
+    if args.plant:
+        os.environ["PLANT_CONFIG"] = args.plant
+        config.PLANT_CONFIG = args.plant
     ui = init_ui(args.mode)
     ui.banner()
 

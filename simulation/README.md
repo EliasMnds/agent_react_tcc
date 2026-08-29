@@ -10,6 +10,10 @@ Motor central que unifica **cenário IT** (passos, tempos, FP fields) e **leitur
 | **E1-T2** | Sensores ambientes do processo + parser de faixas + perfis YAML de desvio |
 | **E1-T3** | `TriggerEngine` + gatilhos IT simulados + `pending_events` em monitor_process |
 | **E1-T4** | Controle manual via stdin (`/sim`, `sim`) e CLI `scripts/sim_ctl.py` |
+| **E2-T1** | Planta CA01–CA10 + `needs_attention` + `sim status` da planta |
+| **E2-T2** | Perfis default por CA + anomalia CA03 + `scripts/run_scenario.py` |
+| **E2-T3** | `scripts/validate_its.py` — integridade IT × motor |
+| **E2-T4** | Pack banca, prompt 10 processos, feedback `/sim` no operador |
 
 ## Fontes de dados
 
@@ -84,7 +88,7 @@ Comandos manuais para demo ao vivo — desvios, eventos e avanço temporal sem r
 
 | Comando | Exemplo |
 |---------|---------|
-| status | `sim status CA02` |
+| status | `sim status` (planta) ou `sim status CA02` |
 | set | `sim set CA02 SEN-BRT-02 71 warning` |
 | event | `sim event CA01 vehicle_arrived 3` |
 | advance | `sim advance CA01 --minutes 12` |
@@ -103,6 +107,7 @@ Comandos são enfileirados em `SimCommandQueue` e aplicados no início de cada `
 ### CLI standalone
 
 ```bash
+python scripts/sim_ctl.py status
 python scripts/sim_ctl.py status CA02
 python scripts/sim_ctl.py set CA02 SEN-BRT-02 71 warning
 python scripts/sim_ctl.py event CA01 vehicle_arrived 3
@@ -174,6 +179,23 @@ scheduled_events:
 
 Anomalias demo **não** ficam em `sensor_defaults.json` — use perfis.
 
+### Catálogo de perfis (E2)
+
+| Processo | Perfis | Uso |
+|----------|--------|-----|
+| CA01 | `default`, `pm10_alert` | Recebimento ROM; PM10 no passo E.3 |
+| CA02 | `default`, `bearing_overheat` | Mancal 71 °C (pack banca) |
+| CA03 | `default`, `oil_overheat` | Óleo do cone 68 °C |
+| CA04–CA10 | `default` | Baseline normal; CA07 idle na planta |
+
+Campos YAML: `description`, `scenario_start`, `seed` (reservado; leituras já são determinísticas).
+
+```bash
+python scripts/run_scenario.py --process CA02 --profile bearing_overheat --mode eval
+python scripts/run_scenario.py --mode demo
+python scripts/validate_its.py
+```
+
 ## API pública
 
 ```python
@@ -192,27 +214,36 @@ events = sim.get_pending_events("CA01")
 
 Suporta formatos comuns dos ITs: `30–60%`, `< 40 °C`, `>= 4 h`, `≥ 65/80 °C`, `≥ 150 μg/m³`, `< 7,5`.
 
-Testes: `tests/test_threshold_parser.py`, `tests/test_trigger_engine.py`, `tests/test_sim_control.py`
+Testes: `tests/test_threshold_parser.py`, `tests/test_trigger_engine.py`, `tests/test_sim_control.py`, `tests/test_all_scenarios_load.py`, `tests/test_sensor_profiles.py`
 
 ## Bootstrap
 
 ### `plant_config.json`
 
-```json
-{
-  "processes": [
-    {"process_id": "CA01", "status": "active", "profile": "CA01/default"},
-    {"process_id": "CA02", "status": "active", "profile": "CA02/bearing_overheat"}
-  ]
-}
+Planta completa (SPEC): CA01–CA06 e CA08–CA10 `active`, CA07 `idle`. Perfis `default`.
+
+Atalho de demo: `plant_config.banca.json` (CA02 `bearing_overheat`).
+
+```bash
+python main.py --mode operador --plant banca
 ```
+
+`PLANT_CONFIG=banca` também funciona.
 
 ### `sensor_defaults.json`
 
-Valores **normais** only (PDS-surrogate). Keyed por `sensor_id`.
+Valores **normais** (PDS-surrogate), pelo menos um sensor nominal por CA. Keyed por `sensor_id`.
+
+## Demo banca (~5 min)
+
+1. `python main.py --mode operador --plant banca`
+2. Primeiro ciclo: aviso CA02 (mancal ~71 °C). CA07 não avança.
+3. `/sim status` — 10 processos; `*` marca atenção.
+4. `/sim advance CA01 --minutes 13` — próximo ciclo notifica A.1 → A.2.
+5. Opcional: `/sim set CA03 SEN-CON-02 68 warning`
 
 ## Próximos passos (SPEC)
 
 | Task | Descrição |
 |------|-----------|
-| E2-T1 | CA01–CA10 ativos em `plant_config.json` |
+| E3 | Memória de turno (anti-spam de alerta) |

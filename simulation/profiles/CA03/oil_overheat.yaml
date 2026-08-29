@@ -1,0 +1,11 @@
+name: oil_overheat
+description: Demo — óleo de lubrificação do cone acima de 65 °C (investigar antes do start-up).
+scenario_start: "2026-07-12T06:00:00"
+seed: 1
+sensor_overrides:
+  SEN-CON-02:
+    value: 68.0
+    status: warning
+    expected_range: "0-55 C"
+    unit: C
+    sensor_name: Temperatura do oleo de lubrificacao do cone

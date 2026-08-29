@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from simulation.engine import SimulationEngine, inject_for_tests
-from simulation.plant_config import load_plant_config
+from simulation.plant_config import load_plant_config, resolve_plant_config_path
 from tools.tool1_monitor_process.tool import MonitorProcessTool
 from tools.tool2_sensors.tool import SensorsTool
 
@@ -32,11 +31,13 @@ def reset_simulation() -> None:
     SimulationEngine.reset()
 
 
-def test_plant_config_loads_three_processes() -> None:
+def test_plant_config_loads_ten_processes() -> None:
     plant = load_plant_config()
     ids = [entry.process_id for entry in plant.processes]
-    assert ids == ["CA01", "CA02", "CA07"]
-    assert plant.processes[1].profile == "CA02/bearing_overheat"
+    assert ids == [f"CA{i:02d}" for i in range(1, 11)]
+    assert plant.processes[6].process_id == "CA07"
+    assert plant.processes[6].status == "idle"
+    assert plant.processes[1].profile == "CA02/default"
 
 
 def test_ca01_step_a1_has_ambient_sensors() -> None:
@@ -105,7 +106,8 @@ def test_step_advance_keeps_ambient_and_step_sensors() -> None:
 def test_ca02_profile_overheat_warning() -> None:
     start = datetime(2026, 7, 12, 8, 0, 0)
     clock = FixedClock(start)
-    sim = inject_for_tests(now_fn=clock.now)
+    plant = load_plant_config(resolve_plant_config_path("banca"))
+    sim = inject_for_tests(now_fn=clock.now, plant=plant)
     sim.ensure_process("CA02", "active")
 
     sensors = sim.get_sensor_readings("CA02")
@@ -172,6 +174,78 @@ def test_monitor_process_tool_integration() -> None:
 
     ca07 = next(p for p in result.processes if p.process_id == "CA07")
     assert ca07.status == "idle"
+    assert len(result.processes) == 10
+
+
+def test_monitor_lists_ten_processes_idle_does_not_advance() -> None:
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    sim = inject_for_tests(now_fn=clock.now)
+    for entry in sim.plant.processes:
+        sim.ensure_process(entry.process_id, entry.status)
+
+    first = sim.get_monitor_output()
+    ids = [p.process_id for p in first.processes]
+    assert ids == [f"CA{i:02d}" for i in range(1, 11)]
+    ca07_step = next(p.current_step_id for p in first.processes if p.process_id == "CA07")
+
+    clock.advance(30)
+    sim.tick_all()
+    second = sim.get_monitor_output("CA07")
+    assert second.processes[0].current_step_id == ca07_step
+    assert second.processes[0].status == "idle"
+
+
+def test_monitor_filters_ca05() -> None:
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    sim = inject_for_tests(now_fn=clock.now)
+    sim.ensure_process("CA05", "active")
+    output = sim.get_monitor_output("CA05")
+    assert len(output.processes) == 1
+    assert output.processes[0].process_id == "CA05"
+
+
+def test_unknown_process_filter_returns_empty() -> None:
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    sim = inject_for_tests(now_fn=clock.now)
+    output = sim.get_monitor_output("CA99")
+    assert output.processes == []
+
+
+def test_expected_sensors_match_readings_all_processes() -> None:
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    sim = inject_for_tests(now_fn=clock.now)
+    for entry in sim.plant.processes:
+        sim.ensure_process(entry.process_id, entry.status)
+    sim.tick_all()
+    for entry in sim.plant.processes:
+        monitor = sim.get_monitor_output(entry.process_id)
+        sensors = sim.get_sensor_readings(entry.process_id)
+        expected_ids = {s.id for s in monitor.processes[0].expected_sensors}
+        reading_ids = {r.sensor_id for r in sensors.readings}
+        assert expected_ids == reading_ids
+
+
+def test_banca_ca02_needs_attention() -> None:
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    plant = load_plant_config(resolve_plant_config_path("banca"))
+    sim = inject_for_tests(now_fn=clock.now, plant=plant)
+    for entry in plant.processes:
+        sim.ensure_process(entry.process_id, entry.status)
+    sim.tick_all()
+    ca02 = sim.get_monitor_output("CA02").processes[0]
+    assert ca02.needs_attention is True
+    assert ca02.attention_reason == "sensor_warning"
+    flagged = [
+        p.process_id
+        for p in sim.get_monitor_output().processes
+        if p.needs_attention
+    ]
+    assert flagged == ["CA02"]
 
 
 def test_get_pending_events_after_fixed_time() -> None:

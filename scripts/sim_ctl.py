@@ -60,7 +60,7 @@ def main() -> int:
     cmd = parse_cli_argv(args.command)
     if cmd is None:
         print(
-            "Uso: sim_ctl.py status CA01 | set CA02 SEN-BRT-02 71 warning | "
+            "Uso: sim_ctl.py status | status CA01 | set CA02 SEN-BRT-02 71 warning | "
             "event CA01 vehicle_arrived 3 | advance CA01 --minutes 12",
             file=sys.stderr,
         )

@@ -147,6 +147,16 @@ def test_sim_line_not_routed_to_agent() -> None:
     assert results[0].ok
 
 
+def test_parse_status_plant_wide() -> None:
+    cmd = parse_command_line("sim status", ui_mode="programador")
+    assert cmd is not None
+    assert cmd.subcommand == "status"
+    assert cmd.process_id == ""
+    cmd_all = parse_command_line("sim status ALL", ui_mode="programador")
+    assert cmd_all is not None
+    assert cmd_all.process_id == ""
+
+
 def test_status_command_returns_details() -> None:
     start = datetime(2026, 7, 12, 6, 0, 0)
     clock = FixedClock(start)
@@ -157,6 +167,20 @@ def test_status_command_returns_details() -> None:
     result = execute_command(cmd, sim)
     assert result.ok
     assert result.details["current_step_id"] == "A.1"
+
+
+def test_plant_status_lists_processes() -> None:
+    start = datetime(2026, 7, 12, 6, 0, 0)
+    clock = FixedClock(start)
+    sim = inject_for_tests(now_fn=clock.now)
+    cmd = SimCommand(subcommand="status", process_id="")
+    result = execute_command(cmd, sim)
+    assert result.ok
+    assert result.details["count"] == 10
+    ids = [row["process_id"] for row in result.details["processes"]]
+    assert "CA07" in ids
+    ca07 = next(row for row in result.details["processes"] if row["process_id"] == "CA07")
+    assert ca07["status"] == "idle"
 
 
 def test_invalid_set_status_rejected_by_parser() -> None:

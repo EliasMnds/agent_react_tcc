@@ -33,6 +33,10 @@ chroma_db/
 output/fp/*
 !output/fp/.gitkeep
 
+# Relatório gerado por scripts/validate_its.py
+output/validation/*
+!output/validation/.gitkeep
+
 # IDEs e editores
 .idea/
 .vscode/

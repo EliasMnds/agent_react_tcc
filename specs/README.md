@@ -13,7 +13,8 @@ YYYY-MM-DD-<slug>.md
 Exemplos:
 
 - `2026-08-26-evolucao-do-agente.md`
-- `2026-09-15-e2-cobertura-ca01-ca10.md`
+- `2026-08-29-e2-cobertura-ca01-ca10.md`
+- `2026-08-29-estado-pos-e2-cenarios.md`
 
 Regras:
 

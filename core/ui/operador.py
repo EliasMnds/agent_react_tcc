@@ -14,6 +14,21 @@ _LEVEL_STYLE = {
 }
 
 
+def _format_sim_body(message: str, details: dict | None) -> str:
+    if not details or "processes" not in details:
+        return message
+    lines = [message, ""]
+    for row in details["processes"]:
+        flag = "*" if row.get("needs_attention") else " "
+        pid = row.get("process_id", "")
+        status = row.get("status", "")
+        step = row.get("current_step_id", "")
+        reason = row.get("attention_reason") or ""
+        extra = f"  {reason}" if reason else ""
+        lines.append(f"{flag} {pid:<5} {status:<8} {step}{extra}")
+    return "\n".join(lines).rstrip()
+
+
 class OperadorUI:
     """Silêncio total exceto notificações e perguntas."""
 
@@ -61,3 +76,10 @@ class OperadorUI:
 
     def debug(self, message: str) -> None:
         pass
+
+    def sim_result(self, message: str, *, ok: bool = True, details: dict | None = None) -> None:
+        body = _format_sim_body(message, details)
+        style = "green" if ok else "red"
+        self._console.print()
+        self._console.print(Panel(body, title="Simulação", border_style=style))
+        self._console.print()

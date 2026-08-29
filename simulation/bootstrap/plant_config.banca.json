@@ -1,0 +1,15 @@
+{
+  "description": "Pack de demo para banca: 10 processos, um desvio estrelado (CA02 overheat), CA07 parado.",
+  "processes": [
+    {"process_id": "CA01", "status": "active", "profile": "CA01/default"},
+    {"process_id": "CA02", "status": "active", "profile": "CA02/bearing_overheat"},
+    {"process_id": "CA03", "status": "active", "profile": "CA03/default"},
+    {"process_id": "CA04", "status": "active", "profile": "CA04/default"},
+    {"process_id": "CA05", "status": "active", "profile": "CA05/default"},
+    {"process_id": "CA06", "status": "active", "profile": "CA06/default"},
+    {"process_id": "CA07", "status": "idle", "profile": "CA07/default"},
+    {"process_id": "CA08", "status": "active", "profile": "CA08/default"},
+    {"process_id": "CA09", "status": "active", "profile": "CA09/default"},
+    {"process_id": "CA10", "status": "active", "profile": "CA10/default"}
+  ]
+}

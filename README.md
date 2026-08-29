@@ -29,6 +29,7 @@ cd agent_react
 python main.py                      # modo operador (padrão)
 python main.py --mode operador      # interface minimalista para o operador
 python main.py --mode programador   # log ReAct completo e estilizado
+python main.py --mode operador --plant banca   # 10 processos, desvio CA02 visível
 ```
 
 Também é possível definir o modo via variável de ambiente:
@@ -144,6 +145,8 @@ agent_react/
     ingest.py                     # indexação offline de documentos
     ask.py                        # teste manual do RAG
     sim_ctl.py                    # controle manual da simulação (E1-T4)
+    run_scenario.py               # snapshot eval/demo sem LLM (E2-T2)
+    validate_its.py               # integridade IT_CA01–CA10 (E2-T3)
   data/
     processo_ouro/                # documentos RT/FP/PDS para ingestão
   chroma_db/                      # índice vetorial (gerado pelo ingest)
@@ -215,6 +218,28 @@ python scripts/sim_ctl.py event CA01 vehicle_arrived 3
 ```
 
 Ver [`simulation/README.md`](simulation/README.md) — seção **Controle de simulação**.
+
+### Demo banca (E2)
+
+```bash
+python main.py --mode operador --plant banca
+```
+
+No terminal (prefixo `/sim` no modo operador):
+
+```text
+/sim status
+/sim advance CA01 --minutes 13
+```
+
+A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo. `monitor_process` marca `needs_attention` para o LLM não chamar `sensors` nos 9 ativos.
+
+Scripts:
+
+```bash
+python scripts/run_scenario.py --mode demo
+python scripts/validate_its.py
+```
 
 ## Tools 5 e 6 — horário e Folha de Processo (FP)
 

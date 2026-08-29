@@ -40,3 +40,6 @@ class AgentUI(Protocol):
 
     def debug(self, message: str) -> None:
         """Log de debug técnico."""
+
+    def sim_result(self, message: str, *, ok: bool = True, details: dict | None = None) -> None:
+        """Feedback de comando /sim ou sim (visível também no modo operador)."""

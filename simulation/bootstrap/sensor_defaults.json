@@ -39,12 +39,68 @@
     "expected_range": "100-220 kW",
     "status": "normal"
   },
-  "SEN-H2S-07": {
+  "SEN-CON-02": {
+    "process_id": "CA03",
+    "sensor_name": "Temperatura do oleo de lubrificacao do cone",
+    "value": 48.0,
+    "unit": "C",
+    "expected_range": "0-55 C",
+    "status": "normal"
+  },
+  "SEN-MOI-03": {
+    "process_id": "CA04",
+    "sensor_name": "Temperatura dos mancais do moinho",
+    "value": 28.0,
+    "unit": "C",
+    "expected_range": "< 35 C",
+    "status": "normal"
+  },
+  "SEN-CIC-04": {
+    "process_id": "CA05",
+    "sensor_name": "Fluxo de polpa alimentacao ciclones",
+    "value": 0.0,
+    "unit": "m3/h",
+    "expected_range": "0 m3/h (bomba parada)",
+    "status": "normal"
+  },
+  "SEN-GRV-02": {
+    "process_id": "CA06",
+    "sensor_name": "Fluxo de agua de fluidizacao",
+    "value": 12.0,
+    "unit": "L/min",
+    "expected_range": "8-20 L/min",
+    "status": "normal"
+  },
+  "SEN-REA-01": {
     "process_id": "CA07",
-    "sensor_name": "Concentracao H2S",
-    "value": 1.2,
+    "sensor_name": "H2S na area de flotacao",
+    "value": 0.3,
     "unit": "ppm",
-    "expected_range": "0-5 ppm",
+    "expected_range": "< 1 ppm",
+    "status": "normal"
+  },
+  "SEN-HCN-01": {
+    "process_id": "CA08",
+    "sensor_name": "HCN na area CIL",
+    "value": 0.1,
+    "unit": "ppm",
+    "expected_range": "< 0.5 ppm",
+    "status": "normal"
+  },
+  "SEN-ELU-01": {
+    "process_id": "CA09",
+    "sensor_name": "Temperatura da coluna de eluicao",
+    "value": 32.0,
+    "unit": "C",
+    "expected_range": "< 40 C",
+    "status": "normal"
+  },
+  "SEN-CO-01": {
+    "process_id": "CA10",
+    "sensor_name": "CO na casa de fusao",
+    "value": 8.0,
+    "unit": "ppm",
+    "expected_range": "< 25 ppm",
     "status": "normal"
   }
 }
