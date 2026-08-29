@@ -40,7 +40,7 @@ class UserInputBroker:
         self._waiting_for_answer.clear()
 
     def wait_for_answer(self) -> str:
-        """Bloqueia até a stdin thread entregar uma linha para ask_user."""
+        """Bloqueia até a stdin thread (ou o dashboard) entregar uma linha para ask_user."""
         self.begin_wait_for_answer()
         try:
             return self._answer_queue.get().strip()
@@ -48,6 +48,23 @@ class UserInputBroker:
             return ""
         finally:
             self.cancel_wait()
+
+    def submit_answer(self, text: str) -> bool:
+        """Entrega resposta HITL (browser ou stdin). False se ninguém está esperando."""
+        if not self._waiting_for_answer.is_set():
+            return False
+        self._answer_queue.put(text)
+        return True
+
+    def submit_chat(self, text: str) -> str:
+        """Enfileira fala livre do operador. Recusa se ask_user está ativo."""
+        if self.is_waiting_for_answer():
+            return "waiting_for_answer"
+        stripped = (text or "").strip()
+        if not stripped:
+            return "empty"
+        self._event_queue.put(stripped)
+        return "ok"
 
     def route_line(self, line: str) -> None:
         """Roteia uma linha lida exclusivamente pela StdinReaderThread."""
@@ -69,6 +86,10 @@ class UserInputBroker:
         if line.strip():
             self._event_queue.put(line.strip())
 
+    def report_sim(self, result: SimCommandResult) -> None:
+        if self._on_sim_result:
+            self._on_sim_result(result)
+
 
 _broker: UserInputBroker | None = None
 
@@ -87,3 +108,8 @@ def get_broker() -> UserInputBroker:
     if _broker is None:
         raise RuntimeError("UserInputBroker não inicializado. Chame init_broker() em main().")
     return _broker
+
+
+def reset_broker() -> None:
+    global _broker
+    _broker = None

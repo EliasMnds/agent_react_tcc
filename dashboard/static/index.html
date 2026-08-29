@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planta — Agent ReAct</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --card: #1c2330;
+      --border: #2b3545;
+      --text: #e8eef7;
+      --muted: #8b98a8;
+      --ok: #3dcc8c;
+      --warn: #e6a817;
+      --crit: #e24b4b;
+      --accent: #5b9fd6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+    }
+    header {
+      display: flex; align-items: baseline; gap: 1rem;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    header h1 { font-size: 1.1rem; margin: 0; font-weight: 600; }
+    header .hint { color: var(--muted); font-size: 0.85rem; }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 22rem;
+      gap: 1rem;
+      padding: 1rem;
+      min-height: calc(100vh - 3rem);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+      gap: 0.6rem;
+      align-content: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.8rem;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font: inherit;
+    }
+    .card.selected { outline: 2px solid var(--accent); }
+    .card.attention { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+    .card .pid { font-weight: 700; letter-spacing: 0.04em; }
+    .card .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+    .star { color: var(--warn); font-weight: 700; }
+    .side { display: flex; flex-direction: column; gap: 0.75rem; }
+    section.panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem;
+    }
+    section.panel h2 {
+      margin: 0 0 0.5rem; font-size: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+    }
+    .reading { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0; }
+    .st-normal { color: var(--ok); }
+    .st-warning { color: var(--warn); }
+    .st-critical { color: var(--crit); font-weight: 700; }
+    .log { max-height: 14rem; overflow: auto; font-size: 0.8rem; }
+    .log .row { margin-bottom: 0.35rem; }
+    .log .kind { color: var(--accent); font-weight: 600; }
+    .log .ts { color: var(--muted); }
+    textarea, input[type=text] {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 0.45rem 0.55rem; font: inherit;
+    }
+    button.act {
+      background: var(--accent); color: #0b1220; border: 0;
+      border-radius: 6px; padding: 0.4rem 0.7rem;
+      font-weight: 600; cursor: pointer; margin: 0.2rem 0.2rem 0 0;
+    }
+    button.ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 0.35rem 0.55rem; cursor: pointer; margin: 0.15rem 0.15rem 0 0;
+      font: inherit;
+    }
+    .ask-box { border-color: var(--accent); }
+    .empty { color: var(--muted); }
+    html.kiosk main { grid-template-columns: 1fr; }
+    html.kiosk .side, html.kiosk .hint { display: none; }
+    html.kiosk .chat-panel,
+    html.kiosk .sim-panel,
+    html.kiosk .log-panel { display: none; }
+    html.kiosk .cards { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; }
+    html.kiosk .card.attention {
+      font-size: 28px;
+      padding: 1.25rem 1.4rem;
+    }
+    html.kiosk .card:not(.attention) { display: none; }
+    html.kiosk header h1 { font-size: 1.6rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Monitoramento da planta</h1>
+    <span class="hint">espelho do SimulationEngine · 1 s</span>
+  </header>
+  <main>
+    <div>
+      <div id="cards" class="cards"></div>
+      <p id="kiosk-empty" class="empty" hidden>Nenhum processo em atenção.</p>
+    </div>
+    <div class="side">
+      <section class="panel" id="detail">
+        <h2>Detalhe</h2>
+        <p class="empty" id="detail-empty">Selecione um processo.</p>
+        <div id="detail-body" hidden>
+          <div id="sensors"></div>
+          <h2 style="margin-top:0.8rem">Folha de processo</h2>
+          <div id="fp"></div>
+        </div>
+      </section>
+      <section class="panel log-panel">
+        <h2>Agente</h2>
+        <div id="log" class="log empty">Aguardando ciclos…</div>
+      </section>
+      <section class="panel ask-box" id="ask-panel" hidden>
+        <h2>Pergunta (HITL)</h2>
+        <p id="ask-q"></p>
+        <p id="ask-fp" class="empty"></p>
+        <input id="ask-input" type="text" placeholder="s confirma · n recusa · ou valor" autocomplete="off">
+        <button class="act" id="ask-send" type="button">Responder</button>
+      </section>
+      <section class="panel chat-panel">
+        <h2>Chat com o agente</h2>
+        <textarea id="chat" rows="2" placeholder="Mensagem livre (mesmo broker do terminal)"></textarea>
+        <button class="act" id="chat-send" type="button">Enviar</button>
+      </section>
+      <section class="panel sim-panel">
+        <h2>Demo</h2>
+        <button class="ghost" type="button" data-sim='{"subcommand":"set","process_id":"CA02","args":["SEN-BRT-02","71","warning"]}'>CA02 71 warning</button>
+        <button class="ghost" type="button" data-sim='{"subcommand":"advance","process_id":"CA01","minutes":13}'>advance CA01 13</button>
+        <button class="ghost" type="button" data-sim='{"subcommand":"event","process_id":"CA01","args":["vehicle_arrived","1"]}'>vehicle_arrived CA01</button>
+      </section>
+    </div>
+  </main>
+  <script>
+    const kiosk = new URLSearchParams(location.search).get("kiosk") === "1"
+      || location.pathname.replace(/\/+$/, "") === "/presentation";
+    document.documentElement.classList.toggle("kiosk", kiosk);
+
+    let selected = null;
+
+    async function getJson(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(url + " " + r.status);
+      if (r.headers.get("content-type")?.includes("application/json")) return r.json();
+      return r.json();
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function renderCards(processes) {
+      const root = document.getElementById("cards");
+      root.innerHTML = "";
+      const visible = kiosk ? processes.filter(p => p.needs_attention) : processes;
+      document.getElementById("kiosk-empty").hidden = !(kiosk && visible.length === 0);
+      for (const p of visible) {
+        const btn = document.createElement("button");
+        btn.className = "card" + (p.needs_attention ? " attention" : "") + (selected === p.process_id ? " selected" : "");
+        btn.type = "button";
+        const star = p.needs_attention ? '<span class="star">*</span> ' : "";
+        btn.innerHTML = `<div class="pid">${star}${esc(p.process_id)}</div>
+          <div class="meta">${esc(p.status)} · ${esc(p.current_step_id || "—")}</div>
+          <div class="meta">${esc(p.attention_reason || p.current_step_name || "")}</div>`;
+        btn.addEventListener("click", () => { selected = p.process_id; refresh(); });
+        root.appendChild(btn);
+      }
+      if (!kiosk && !selected && processes.length) selected = processes[0].process_id;
+    }
+
+    function renderSensors(data) {
+      const el = document.getElementById("sensors");
+      if (!data || !data.readings || !data.readings.length) {
+        el.innerHTML = '<p class="empty">Sem leituras neste passo.</p>';
+        return;
+      }
+      el.innerHTML = data.readings.map(r => {
+        const st = r.status === "critical" ? "st-critical"
+          : r.status === "warning" ? "st-warning" : "st-normal";
+        return `<div class="reading"><span>${esc(r.sensor_name || r.sensor_id)}</span>
+          <span class="${st}">${esc(r.value)} ${esc(r.unit)} · ${esc(r.status)}</span></div>`;
+      }).join("");
+    }
+
+    function renderFp(data) {
+      const el = document.getElementById("fp");
+      if (!data) {
+        el.innerHTML = '<p class="empty">FP indisponível.</p>';
+        return;
+      }
+      const actionable = data.actionable_fields || [];
+      const filled = data.filled_fields || [];
+      const lines = [
+        `<div class="meta">preenchidos ${esc(data.filled_count)} · pendentes ${esc(data.pending_count)} · next_row ${esc(data.next_row_id)}</div>`
+      ];
+      if (actionable.length) {
+        lines.push("<div><strong>Agora</strong></div>");
+        for (const f of actionable) {
+          const prop = f.proposed_value ? ` → ${esc(f.proposed_value)}` : "";
+          lines.push(`<div>${esc(f.section)}.${esc(f.field)}${prop}</div>`);
+        }
+      } else {
+        lines.push('<div class="empty">Nada acionável agora.</div>');
+      }
+      if (filled.length) {
+        lines.push("<div><strong>Preenchidos</strong></div>");
+        for (const f of filled.slice(-8)) {
+          lines.push(`<div class="meta">${esc(f.section)}.${esc(f.field)} = ${esc(f.value)}</div>`);
+        }
+      }
+      el.innerHTML = lines.join("");
+    }
+
+    function renderLog(events) {
+      const el = document.getElementById("log");
+      if (!events || !events.length) {
+        el.classList.add("empty");
+        el.textContent = "Aguardando ciclos…";
+        return;
+      }
+      el.classList.remove("empty");
+      el.innerHTML = events.slice().reverse().map(e =>
+        `<div class="row"><span class="ts">${esc(e.ts)}</span>
+         <span class="kind">${esc(e.kind)}</span> ${esc(e.text)}</div>`
+      ).join("");
+    }
+
+    function renderAsk(ask) {
+      const panel = document.getElementById("ask-panel");
+      if (!ask) { panel.hidden = true; return; }
+      panel.hidden = false;
+      document.getElementById("ask-q").textContent = ask.question || "";
+      const fp = ask.fp;
+      const fpEl = document.getElementById("ask-fp");
+      if (fp) {
+        fpEl.textContent = [fp.process_id, fp.section, fp.field, fp.proposed_value]
+          .filter(Boolean).join(" · ");
+      } else {
+        fpEl.textContent = "";
+      }
+    }
+
+    async function refresh() {
+      try {
+        const plant = await getJson("/api/plant");
+        const processes = plant.processes || [];
+        renderCards(processes);
+        const [log, ask] = await Promise.all([
+          getJson("/api/log?n=40"),
+          fetch("/api/ask").then(r => r.json())
+        ]);
+        renderLog(log.events);
+        renderAsk(ask);
+        if (selected && !kiosk) {
+          document.getElementById("detail-empty").hidden = true;
+          document.getElementById("detail-body").hidden = false;
+          const [sens, fp] = await Promise.all([
+            getJson("/api/processes/" + encodeURIComponent(selected) + "/sensors"),
+            getJson("/api/fp/" + encodeURIComponent(selected))
+          ]);
+          renderSensors(sens);
+          renderFp(fp);
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
+    async function postJson(url, body) {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || r.statusText);
+      return data;
+    }
+
+    document.getElementById("chat-send").addEventListener("click", async () => {
+      const el = document.getElementById("chat");
+      const text = el.value.trim();
+      if (!text) return;
+      try { await postJson("/api/chat", { text }); el.value = ""; }
+      catch (e) { alert(e.message); }
+    });
+
+    document.getElementById("ask-send").addEventListener("click", async () => {
+      const el = document.getElementById("ask-input");
+      try { await postJson("/api/answer", { text: el.value }); el.value = ""; }
+      catch (e) { alert(e.message); }
+    });
+
+    document.querySelectorAll("[data-sim]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        try { await postJson("/api/sim", JSON.parse(btn.getAttribute("data-sim"))); }
+        catch (e) { alert(e.message); }
+      });
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      const panel = document.getElementById("ask-panel");
+      if (panel.hidden) return;
+      if (ev.target.tagName === "TEXTAREA") return;
+      if (ev.key === "s" || ev.key === "n") {
+        if (document.activeElement === document.getElementById("ask-input")
+            && document.getElementById("ask-input").value) return;
+        ev.preventDefault();
+        postJson("/api/answer", { text: ev.key }).catch(e => alert(e.message));
+      }
+    });
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>

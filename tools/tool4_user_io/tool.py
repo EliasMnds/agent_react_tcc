@@ -95,10 +95,16 @@ class AskUserTool(BaseTool):
                 "proposed_source": proposed_source,
                 "row_id": row_id,
             }
+        from core.agent_log import AgentLog
+
+        AgentLog.get().set_pending_ask({"question": question, "fp": fp_meta})
         try:
-            answer = ui.ask(question, fp=fp_meta)
-        except TypeError:
-            answer = ui.ask(question)
+            try:
+                answer = ui.ask(question, fp=fp_meta)
+            except TypeError:
+                answer = ui.ask(question)
+        finally:
+            AgentLog.get().clear_pending_ask()
 
         if fp_meta is not None:
             action, confirmed = interpret_fp_reply(answer, proposed_value)

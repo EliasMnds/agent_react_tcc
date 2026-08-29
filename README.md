@@ -33,6 +33,7 @@ python main.py                      # modo operador (padrão)
 python main.py --mode operador      # interface minimalista para o operador
 python main.py --mode programador   # log ReAct completo e estilizado
 python main.py --mode operador --plant banca   # 10 processos, desvio CA02 visível
+python main.py --mode operador --plant banca --dashboard  # + http://127.0.0.1:8765
 ```
 
 Também é possível definir o modo via variável de ambiente:
@@ -118,8 +119,9 @@ agent_react/
   config.py                       # modelo DeepSeek, intervalo, verbose
   requirements.txt
   .env.example                    # DeepSeek + Chroma
-  core/
+    core/
     agent.py                      # loop ReAct principal
+    agent_log.py                  # ring buffer do ciclo (dashboard)
     reasoning.py                  # chamada ao DeepSeek e interpretação de tool_calls
     state.py                      # histórico de mensagens
     ui/                           # interface operador vs programador (Rich)
@@ -128,6 +130,9 @@ agent_react/
       programador.py              # log ReAct estilizado
     prompts/
       system_prompt.py            # prompt de sistema do agente
+  dashboard/                      # FastAPI + HTML polling (E7)
+    api.py                        # GET planta/sensores/FP/log + POST HITL/sim
+    static/index.html             # cards + kiosk ?kiosk=1
   tools/
     base.py                       # BaseTool (contrato comum)
     registry.py                   # ToolRegistry (despacho de chamadas)
@@ -184,6 +189,8 @@ Edite `config.py` ou use `--mode` para ajustar intervalo e interface:
 |---|---|---|
 | `--mode operador` | sim | Interface minimalista — só notificações e perguntas |
 | `--mode programador` | | Log ReAct completo com Rich |
+| `--dashboard` | | HTTP em `http://127.0.0.1:8765` (thread ao lado do terminal) |
+| `--dashboard-port` | `8765` | Porta do dashboard |
 | `DEEPSEEK_MODEL` | `deepseek-reasoner` | Modelo DeepSeek a usar |
 | `TIMER_INTERVAL_SECONDS` | `60` | Intervalo entre ciclos autônomos |
 | `SCENARIO_TIME_SCALE` | `12` | Minutos de cenário IT por minuto real |
@@ -250,6 +257,16 @@ No terminal (prefixo `/sim` no modo operador):
 ```
 
 A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo; o segundo tick não reabre o mesmo alerta. `get_fp_status` só oferece `actionable_fields` (não pergunta Data/Turno de todos os CAs). Três `vehicle_arrived` no CA01 abrem três linhas na seção D da FP.
+
+## Dashboard (E7)
+
+A mesma planta do terminal, numa página HTML com polling de 1 s (sem React, sem WebSocket):
+
+```bash
+python main.py --mode operador --plant banca --dashboard
+```
+
+Abra `http://127.0.0.1:8765` (cards CA01–CA10, CA02 em atenção). Confirmar FP no browser usa o mesmo broker do stdin (`s`/`n`). OpenAPI em `/docs`. Modo projetor: `http://127.0.0.1:8765/?kiosk=1` (só processos em alerta, fonte grande).
 
 Scripts:
 

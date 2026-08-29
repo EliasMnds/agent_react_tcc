@@ -93,7 +93,25 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Planta: banca | plant_config.json | caminho. Default: planta completa CA01–CA10.",
     )
+    parser.add_argument(
+        "--dashboard",
+        action="store_true",
+        help="Sobe o dashboard HTTP (FastAPI) numa thread, ao lado do terminal.",
+    )
+    parser.add_argument(
+        "--dashboard-port",
+        type=int,
+        default=8765,
+        help="Porta do dashboard (default 8765).",
+    )
     return parser.parse_args()
+
+
+def _run_dashboard(host: str, port: int) -> None:
+    import uvicorn
+    from dashboard.api import app
+
+    uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
 def main() -> None:
@@ -125,6 +143,20 @@ def main() -> None:
 
     timer.start()
     stdin_reader.start()
+
+    if args.dashboard:
+        dash = threading.Thread(
+            target=_run_dashboard,
+            args=("127.0.0.1", args.dashboard_port),
+            daemon=True,
+            name="DashboardThread",
+        )
+        dash.start()
+        url = f"http://127.0.0.1:{args.dashboard_port}"
+        if args.mode == "programador":
+            ui.status(f"Dashboard: {url}  ·  OpenAPI: {url}/docs  ·  kiosk: {url}/?kiosk=1")
+        else:
+            print(f"Dashboard: {url}", flush=True)
 
     try:
         agent.run(event_queue, registry)

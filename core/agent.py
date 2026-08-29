@@ -10,8 +10,22 @@ from core import reasoning
 from core.error_handling import ToolExecutionError, log_error
 from core.state import AgentState
 from core.turn_memory import TurnMemory
+from core.agent_log import AgentLog
 from core.ui import get_ui
+from core.ui.programador import format_consult_manual_log, is_consult_manual_observation
 from tools.registry import ToolRegistry
+
+
+def _log_react(label: str, content: str) -> None:
+    text = content or ""
+    if label == "Observation":
+        try:
+            parsed = json.loads(text)
+        except (json.JSONDecodeError, TypeError):
+            parsed = None
+        if isinstance(parsed, dict) and is_consult_manual_observation(parsed):
+            text = format_consult_manual_log(parsed)
+    AgentLog.get().append(label, text)
 
 
 def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
@@ -49,6 +63,7 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
             trigger_text = f"O operador enviou uma mensagem: {event}"
 
         ui.react_step("Trigger", trigger_text)
+        _log_react("Trigger", trigger_text)
         state.reset_cycle()
         state.add_trigger(trigger_text)
 
@@ -63,7 +78,9 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
                 # Verifica se houve erro no reasoning
                 if response.has_error:
                     consecutive_errors += 1
-                    ui.react_step("Error", f"Reasoning failed: {response.content}")
+                    err = f"Reasoning failed: {response.content}"
+                    ui.react_step("Error", err)
+                    _log_react("Error", err)
 
                     if consecutive_errors >= 3:
                         ui.error(
@@ -106,9 +123,12 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
                     tool_execution_errors = 0
                     for call in response.tool_calls:
                         try:
-                            ui.react_step("Action", f"{call.name}({call.arguments})")
+                            action = f"{call.name}({call.arguments})"
+                            ui.react_step("Action", action)
+                            _log_react("Action", action)
                             result_json = registry.dispatch(call.name, call.arguments)
                             ui.react_step("Observation", result_json)
+                            _log_react("Observation", result_json)
                             state.add_tool_result(call.id, result_json)
 
                         except Exception as e:
@@ -122,7 +142,9 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
                                 "tool_name": call.name
                             }
                             state.add_tool_result(call.id, str(error_result))
-                            ui.react_step("Observation", f"ERROR: {str(e)}")
+                            err_obs = f"ERROR: {str(e)}"
+                            ui.react_step("Observation", err_obs)
+                            _log_react("Observation", err_obs)
 
                     if tool_execution_errors >= len(response.tool_calls):
                         ui.warning("Todas as tools falharam. Continuando com próximo step...")
@@ -130,8 +152,10 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
                 else:
                     final = response.content or "(sem resposta)"
                     ui.react_step("Thought", final)
+                    _log_react("Thought", final)
                     state.add_assistant(final)
                     ui.final_answer(final)
+                    _log_react("Resposta", final)
                     break
 
             except Exception as e:
@@ -139,7 +163,9 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
                 context = f"Agent loop step {step_num + 1}/{max_steps}"
                 log_error(e, context)
 
-                ui.react_step("Critical", f"Erro crítico no step {step_num + 1}: {str(e)}")
+                crit = f"Erro crítico no step {step_num + 1}: {str(e)}"
+                ui.react_step("Critical", crit)
+                _log_react("Critical", crit)
 
                 if consecutive_errors >= 2:
                     ui.error("Erros críticos consecutivos. Encerrando ciclo atual.")

@@ -1,0 +1,187 @@
+"""API do dashboard (E7) — TestClient, planta banca, sem DeepSeek."""
+
+from __future__ import annotations
+
+import json
+import queue
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from core.agent_log import AgentLog
+from core.turn_memory import TurnMemory
+from core.user_input import get_broker, init_broker, reset_broker
+from dashboard.api import app
+from simulation.engine import SimulationEngine, inject_for_tests
+from simulation.plant_config import load_plant_config, resolve_plant_config_path
+from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
+from tools.tool6_full_FP.fp_store import FpStore
+
+
+class FixedClock:
+    def __init__(self, start: datetime) -> None:
+        self._current = start
+
+    def now(self) -> datetime:
+        return self._current
+
+    def advance(self, minutes: float) -> None:
+        self._current += timedelta(minutes=minutes)
+
+
+@pytest.fixture
+def client(tmp_path) -> TestClient:
+    TurnMemory.reset()
+    SimulationEngine.reset()
+    ScenarioEngine.reset()
+    FpStore.reset()
+    AgentLog.reset()
+    reset_broker()
+    FpStore._instance = FpStore(output_dir=tmp_path)
+
+    start = datetime(2026, 7, 12, 8, 0, 0)
+    clock = FixedClock(start)
+    plant = load_plant_config(resolve_plant_config_path("banca"))
+    sim = inject_for_tests(now_fn=clock.now, plant=plant)
+    for entry in plant.processes:
+        sim.ensure_process(entry.process_id, entry.status)
+    sim.tick_all()
+
+    init_broker(queue.Queue())
+    return TestClient(app)
+
+
+def test_health(client: TestClient) -> None:
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["ok"] is True
+    assert client.get("/docs").status_code == 200
+
+
+def test_plant_banca_marks_ca02(client: TestClient) -> None:
+    r = client.get("/api/plant")
+    assert r.status_code == 200
+    processes = r.json()["processes"]
+    assert len(processes) == 10
+    by_id = {p["process_id"]: p for p in processes}
+    assert by_id["CA02"]["needs_attention"] is True
+    flagged = [p["process_id"] for p in processes if p["needs_attention"]]
+    assert flagged == ["CA02"]
+
+
+def test_index_html(client: TestClient) -> None:
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers.get("content-type", "")
+    assert "Monitoramento da planta" in r.text
+    kiosk = client.get("/?kiosk=1")
+    assert kiosk.status_code == 200
+
+
+def test_presentation_html(client: TestClient) -> None:
+    r = client.get("/presentation")
+    assert r.status_code == 200
+    assert "kiosk" in r.text
+    assert "28px" in r.text
+
+
+def test_sensors_ca02_warning(client: TestClient) -> None:
+    r = client.get("/api/processes/CA02/sensors")
+    assert r.status_code == 200
+    brt = next(x for x in r.json()["readings"] if x["sensor_id"] == "SEN-BRT-02")
+    assert brt["value"] == 71.0
+    assert brt["status"] == "warning"
+
+
+def test_fp_has_actionable_and_next_row(client: TestClient) -> None:
+    r = client.get("/api/fp/CA02")
+    assert r.status_code == 200
+    body = r.json()
+    assert "actionable_fields" in body
+    assert "next_row_id" in body
+    assert body["process_id"] == "CA02"
+
+
+def test_unknown_process_404(client: TestClient) -> None:
+    assert client.get("/api/processes/CA99/sensors").status_code == 404
+    assert client.get("/api/fp/CA99").status_code == 404
+
+
+def test_log_ring_buffer(client: TestClient) -> None:
+    AgentLog.get().append("Trigger", "ciclo de teste")
+    r = client.get("/api/log?n=10")
+    assert r.status_code == 200
+    events = r.json()["events"]
+    assert events[-1]["kind"] == "Trigger"
+    assert "ciclo de teste" in events[-1]["text"]
+
+
+def test_ask_null_then_pending(client: TestClient) -> None:
+    assert client.get("/api/ask").json() is None
+    AgentLog.get().set_pending_ask({"question": "Confirma 71°C?", "fp": {"process_id": "CA02"}})
+    body = client.get("/api/ask").json()
+    assert body["question"] == "Confirma 71°C?"
+    assert body["fp"]["process_id"] == "CA02"
+
+
+def test_answer_requires_wait(client: TestClient) -> None:
+    r = client.post("/api/answer", json={"text": "s"})
+    assert r.status_code == 409
+
+
+def test_answer_when_waiting(client: TestClient) -> None:
+    broker = get_broker()
+    broker.begin_wait_for_answer()
+    r = client.post("/api/answer", json={"text": "s"})
+    assert r.status_code == 200
+    assert broker._answer_queue.get_nowait().strip() == "s"
+
+
+def test_chat_enqueues(client: TestClient) -> None:
+    broker = get_broker()
+    r = client.post("/api/chat", json={"text": "estado do CA01"})
+    assert r.status_code == 200
+    assert broker._event_queue.get_nowait() == "estado do CA01"
+
+
+def test_chat_blocked_while_ask(client: TestClient) -> None:
+    get_broker().begin_wait_for_answer()
+    r = client.post("/api/chat", json={"text": "oi"})
+    assert r.status_code == 409
+
+
+def test_consult_manual_observation_is_citation_not_json(client: TestClient) -> None:
+    from core.agent import _log_react
+
+    payload = {
+        "source_chunks": [{"source_file": "IT_CA01.json", "step_id": "A.2"}],
+        "query": "passo A.2",
+        "answer": "texto longo da IT que não deve ir cru para o dashboard",
+        "process_id": "CA01",
+        "citation": "IT_CA01.json · A.2",
+    }
+    _log_react("Observation", json.dumps(payload, ensure_ascii=False))
+    events = client.get("/api/log").json()["events"]
+    text = events[-1]["text"]
+    assert "citação" in text
+    assert "IT_CA01.json · A.2" in text
+    assert "texto longo da IT" not in text
+
+
+def test_sim_set_ca02(client: TestClient) -> None:
+    r = client.post(
+        "/api/sim",
+        json={
+            "subcommand": "set",
+            "process_id": "CA02",
+            "args": ["SEN-BRT-02", "80", "critical"],
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True
+    assert "80" in body["message"]
+    status = client.post("/api/sim", json={"subcommand": "status", "process_id": "CA02"})
+    assert status.status_code == 200
+    assert status.json()["ok"] is True
