@@ -9,6 +9,7 @@ import config
 from core import reasoning
 from core.error_handling import ToolExecutionError, log_error
 from core.state import AgentState
+from core.turn_memory import TurnMemory
 from core.ui import get_ui
 from tools.registry import ToolRegistry
 
@@ -41,7 +42,8 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
             trigger_text = (
                 "Novo ciclo de monitoramento autônomo iniciado. "
                 "Verifique processos, sensores, horário (se aplicável), "
-                "campos pendentes da FP e step_advanced (transições de passo)."
+                "campos pendentes da FP e step_advanced (transições de passo). "
+                + TurnMemory.get().summary_for_prompt()
             )
         else:
             trigger_text = f"O operador enviou uma mensagem: {event}"

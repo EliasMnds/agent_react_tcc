@@ -43,7 +43,7 @@ def main() -> int:
     parser.add_argument(
         "command",
         nargs=argparse.REMAINDER,
-        help="Subcomando: status|set|event|advance ...",
+        help="Subcomando: status|set|event|advance|reset-turn ...",
     )
     parser.add_argument(
         "--tick",
@@ -61,7 +61,7 @@ def main() -> int:
     if cmd is None:
         print(
             "Uso: sim_ctl.py status | status CA01 | set CA02 SEN-BRT-02 71 warning | "
-            "event CA01 vehicle_arrived 3 | advance CA01 --minutes 12",
+            "event CA01 vehicle_arrived 3 | advance CA01 --minutes 12 | reset-turn",
             file=sys.stderr,
         )
         return 2

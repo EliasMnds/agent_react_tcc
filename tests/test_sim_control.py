@@ -27,9 +27,13 @@ class FixedClock:
 
 @pytest.fixture(autouse=True)
 def reset_simulation() -> None:
+    from core.turn_memory import TurnMemory
+
     SimulationEngine.reset()
+    TurnMemory.reset()
     yield
     SimulationEngine.reset()
+    TurnMemory.reset()
 
 
 def test_parse_operador_prefix() -> None:
@@ -185,3 +189,15 @@ def test_plant_status_lists_processes() -> None:
 
 def test_invalid_set_status_rejected_by_parser() -> None:
     assert parse_command_line("sim set CA02 SEN-BRT-02 71 invalid", ui_mode="programador") is None
+
+
+def test_parse_and_execute_reset_turn() -> None:
+    from core.turn_memory import TurnMemory
+
+    TurnMemory.get().record_alert("CA02", "SEN-BRT-02", "warning")
+    cmd = parse_command_line("sim reset-turn", ui_mode="programador")
+    assert cmd is not None
+    assert cmd.subcommand == "reset-turn"
+    result = execute_command(cmd, SimulationEngine.get())
+    assert result.ok
+    assert TurnMemory.get().should_notify_alert("CA02", "SEN-BRT-02", "warning")

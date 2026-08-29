@@ -13,14 +13,48 @@ class NotifyInput(BaseModel):
         default="info",
         description="Nível de severidade: 'info', 'warning' ou 'critical'.",
     )
+    process_id: str = Field(
+        default="",
+        description="ID do processo (ex: 'CA02'). Obrigatório em alertas e transições.",
+    )
+    sensor_id: str = Field(
+        default="",
+        description="ID do sensor (ex: 'SEN-BRT-02') quando kind='alert'.",
+    )
+    kind: str = Field(
+        default="",
+        description="'alert' | 'step' | 'info'. Vazio: inferido da mensagem.",
+    )
+    previous_step_id: str = Field(
+        default="",
+        description="Passo anterior quando kind='step' (ex: 'A.1').",
+    )
+    current_step_id: str = Field(
+        default="",
+        description="Passo novo quando kind='step' (ex: 'A.2').",
+    )
 
 
 class AskUserInput(BaseModel):
     question: str = Field(description="Pergunta a fazer ao usuário, esperando resposta textual.")
+    process_id: str = Field(
+        default="",
+        description="ID do processo quando a pergunta for sobre um campo da FP.",
+    )
+    section: str = Field(
+        default="",
+        description="Seção da FP (ex: 'A') quando a pergunta for proposta de campo.",
+    )
+    field: str = Field(
+        default="",
+        description="Nome do campo da FP quando a pergunta for proposta de preenchimento.",
+    )
 
 
 class UserIOOutput(BaseModel):
-    action: str = Field(description="'notified' ou 'answered'")
+    action: str = Field(
+        description="'notified', 'answered', 'suppressed' ou 'skipped'.",
+    )
     user_response: str | None = Field(
         default=None,
         description="Resposta do usuário quando action='answered'.",

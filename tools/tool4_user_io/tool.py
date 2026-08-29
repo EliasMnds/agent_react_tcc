@@ -3,6 +3,13 @@
 from __future__ import annotations
 
 import config
+from core.turn_memory import (
+    TurnMemory,
+    extract_process_id,
+    extract_sensor_id,
+    extract_step_ids,
+    infer_kind,
+)
 from core.ui import get_ui
 from tools.base import BaseTool
 from tools.tool4_user_io.prompt import ASK_USER_DESCRIPTION, NOTIFY_DESCRIPTION
@@ -14,7 +21,41 @@ class NotifyUserTool(BaseTool):
     description = NOTIFY_DESCRIPTION
     args_schema = NotifyInput
 
-    def run(self, message: str, level: str = "info") -> UserIOOutput:
+    def run(
+        self,
+        message: str,
+        level: str = "info",
+        process_id: str = "",
+        sensor_id: str = "",
+        kind: str = "",
+        previous_step_id: str = "",
+        current_step_id: str = "",
+    ) -> UserIOOutput:
+        pid = process_id or extract_process_id(message)
+        sid = sensor_id or extract_sensor_id(message)
+        from_step = previous_step_id
+        to_step = current_step_id
+        if not from_step and not to_step:
+            from_step, to_step = extract_step_ids(message)
+
+        resolved_kind = infer_kind(
+            kind=kind or "",
+            message=message,
+            sensor_id=sid,
+            previous_step_id=from_step,
+            current_step_id=to_step,
+        )
+        memory = TurnMemory.get()
+
+        if resolved_kind == "alert" and pid:
+            if not memory.should_notify_alert(pid, sid, level):
+                return UserIOOutput(action="suppressed")
+            memory.record_alert(pid, sid, level)
+        elif resolved_kind == "step" and pid and to_step:
+            if not memory.should_notify_step(pid, from_step, to_step):
+                return UserIOOutput(action="suppressed")
+            memory.record_step(pid, from_step, to_step)
+
         if not (config.SILENT_USER_IO and config.VERBOSE):
             get_ui().notify(message, level)
         return UserIOOutput(action="notified")
@@ -25,6 +66,20 @@ class AskUserTool(BaseTool):
     description = ASK_USER_DESCRIPTION
     args_schema = AskUserInput
 
-    def run(self, question: str) -> UserIOOutput:
+    def run(
+        self,
+        question: str,
+        process_id: str = "",
+        section: str = "",
+        field: str = "",
+    ) -> UserIOOutput:
+        memory = TurnMemory.get()
+        if process_id and section and field and memory.has_fp(process_id, section, field):
+            return UserIOOutput(
+                action="skipped",
+                user_response="(campo já perguntado/gravado neste turno)",
+            )
         answer = get_ui().ask(question)
+        if process_id and section and field:
+            memory.record_fp(process_id, section, field)
         return UserIOOutput(action="answered", user_response=answer)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from core.turn_memory import TurnMemory
 from tools.base import BaseTool
 from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
 from tools.tool6_full_FP.fp_store import FpStore
@@ -80,6 +81,7 @@ class FillFpFieldTool(BaseTool):
             step_id=snapshot.current_step_id,
             fill_type=fill_type,
         )
+        TurnMemory.get().record_fp(process_id, section, field)
         return FillFpFieldOutput(**result)
 
 
@@ -91,6 +93,7 @@ class ExportFpTool(BaseTool):
     def run(self, process_id: str) -> ExportFpOutput:
         store = FpStore.get()
         json_path, pdf_path = store.export(process_id)
+        TurnMemory.get().clear_fp(process_id)
         state = store.to_dict(process_id)
         return ExportFpOutput(
             process_id=state["process_id"],

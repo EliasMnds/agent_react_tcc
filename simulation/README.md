@@ -14,6 +14,8 @@ Motor central que unifica **cenário IT** (passos, tempos, FP fields) e **leitur
 | **E2-T2** | Perfis default por CA + anomalia CA03 + `scripts/run_scenario.py` |
 | **E2-T3** | `scripts/validate_its.py` — integridade IT × motor |
 | **E2-T4** | Pack banca, prompt 10 processos, feedback `/sim` no operador |
+| **E3-T1** | `TurnMemory` + `notify_user` sem spam + `sim reset-turn` |
+| **E3-T2** | Histórico seletivo entre ciclos (`ask_user` / FP / operador) |
 
 ## Fontes de dados
 
@@ -92,6 +94,7 @@ Comandos manuais para demo ao vivo — desvios, eventos e avanço temporal sem r
 | set | `sim set CA02 SEN-BRT-02 71 warning` |
 | event | `sim event CA01 vehicle_arrived 3` |
 | advance | `sim advance CA01 --minutes 12` |
+| reset-turn | `sim reset-turn` (zera memória de alertas/FP do turno; não persiste o motor) |
 
 ### Stdin (agente em execução)
 
@@ -112,6 +115,7 @@ python scripts/sim_ctl.py status CA02
 python scripts/sim_ctl.py set CA02 SEN-BRT-02 71 warning
 python scripts/sim_ctl.py event CA01 vehicle_arrived 3
 python scripts/sim_ctl.py advance CA01 --minutes 12
+python scripts/sim_ctl.py reset-turn
 python scripts/sim_ctl.py status CA01 --json
 python scripts/sim_ctl.py advance CA01 --minutes 13 --tick
 ```
@@ -237,13 +241,14 @@ Valores **normais** (PDS-surrogate), pelo menos um sensor nominal por CA. Keyed 
 ## Demo banca (~5 min)
 
 1. `python main.py --mode operador --plant banca`
-2. Primeiro ciclo: aviso CA02 (mancal ~71 °C). CA07 não avança.
+2. Primeiro ciclo: aviso CA02 (mancal ~71 °C). Segundo ciclo **não** reabre o mesmo painel.
 3. `/sim status` — 10 processos; `*` marca atenção.
 4. `/sim advance CA01 --minutes 13` — próximo ciclo notifica A.1 → A.2.
-5. Opcional: `/sim set CA03 SEN-CON-02 68 warning`
+5. `/sim set CA02 SEN-BRT-02 85 critical` — alerta de novo (nível novo). `/sim reset-turn` limpa o turno.
+6. Opcional: `/sim set CA03 SEN-CON-02 68 warning`
 
 ## Próximos passos (SPEC)
 
 | Task | Descrição |
 |------|-----------|
-| E3 | Memória de turno (anti-spam de alerta) |
+| E3-T3 | Session resume em disco (`--resume`) — fora do corte MVP |

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from simulation.engine import SimulationEngine
 
 _VALID_STATUSES = frozenset({"normal", "warning", "critical"})
-_VALID_SUBCOMMANDS = frozenset({"status", "set", "event", "advance"})
+_VALID_SUBCOMMANDS = frozenset({"status", "set", "event", "advance", "reset-turn"})
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,9 @@ def parse_command_line(line: str, *, ui_mode: str) -> SimCommand | None:
         if len(tokens) < 2 or tokens[1].upper() in {"ALL", "*"}:
             return SimCommand(subcommand=subcommand, process_id="")
         return SimCommand(subcommand=subcommand, process_id=normalize_process_id(tokens[1]))
+
+    if subcommand == "reset-turn":
+        return SimCommand(subcommand=subcommand, process_id="")
 
     if subcommand == "set":
         if len(tokens) < 4:
@@ -118,6 +121,16 @@ def parse_cli_argv(argv: list[str]) -> SimCommand | None:
 
 def execute_command(cmd: SimCommand, engine: SimulationEngine) -> SimCommandResult:
     """Executa um comando contra o SimulationEngine."""
+    if cmd.subcommand == "reset-turn":
+        from core.turn_memory import TurnMemory
+
+        TurnMemory.reset()
+        return SimCommandResult(
+            ok=True,
+            message="Memória do turno zerada",
+            details={"reset": "turn_memory"},
+        )
+
     if cmd.subcommand == "status" and not cmd.process_id:
         details = engine.get_plant_status()
         n = details.get("count", 0)

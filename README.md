@@ -230,9 +230,10 @@ No terminal (prefixo `/sim` no modo operador):
 ```text
 /sim status
 /sim advance CA01 --minutes 13
+/sim reset-turn
 ```
 
-A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo. `monitor_process` marca `needs_attention` para o LLM não chamar `sensors` nos 9 ativos.
+A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo; o segundo tick não reabre o mesmo alerta. `monitor_process` marca `needs_attention` para o LLM não chamar `sensors` nos 9 ativos.
 
 Scripts:
 

@@ -7,6 +7,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from core.turn_memory import TurnMemory
 from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
 from tools.tool6_full_FP.fp_store import FpStore
 from tools.tool6_full_FP.tool import ExportFpTool, FillFpFieldTool, GetFpStatusTool
@@ -23,6 +24,7 @@ class FixedClock:
 def _setup(tmp_dir: Path) -> None:
     ScenarioEngine.reset()
     FpStore.reset()
+    TurnMemory.reset()
     start = datetime(2026, 7, 12, 8, 0, 0)
     clock = FixedClock(start)
     engine = ScenarioEngine(now_fn=clock.now)

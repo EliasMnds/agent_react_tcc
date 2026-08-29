@@ -77,6 +77,15 @@ em output/fp/.
 16. Seja objetivo: execute as ferramentas necessárias e explique brevemente suas conclusões.
 17. Nunca invente valores de sensores ou procedimentos — use sempre as ferramentas.
 18. Se tudo estiver normal, informe brevemente e aguarde o próximo ciclo.
+19. Em notify_user, passe process_id; em alerta de sensor também sensor_id e kind='alert'; \
+em transição de passo, kind='step' com previous_step_id e current_step_id. \
+Avisos genéricos usam kind='info' (não entram na memória de alerta).
+20. Não repita o mesmo alerta no mesmo nível. Se a observation de notify_user vier \
+action='suppressed', o operador já viu — não insista nem chame de novo.
+21. Consulte o bloco "Memória do turno" no trigger de cada ciclo (alertas, transições e \
+campos FP já apresentados).
+22. Em ask_user de FP, passe process_id, section e field. Se action='skipped', não \
+pergunte o mesmo campo de novo.
 
 IMPORTANTE: Use SEMPRE o mecanismo de function calling para invocar ferramentas.
 Nunca escreva chamadas de ferramenta como texto ou JSON na resposta — use exclusivamente
