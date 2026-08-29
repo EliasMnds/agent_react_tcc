@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CI deps
+        run: pip install -r requirements-ci.txt
+      - name: Pytest (offline)
+        run: pytest -m "not live_llm" -q
+      - name: Validate ITs
+        run: python scripts/validate_its.py
+      - name: Eval gold replay
+        run: python scripts/run_eval.py --actor replay

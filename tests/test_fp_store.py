@@ -138,22 +138,3 @@ def test_three_truck_rows_in_json_and_pdf() -> None:
         data = json.loads(Path(result.json_path).read_text(encoding="utf-8"))
         d_rows = {e["row_id"] for e in data["fields"] if e["section"] == "D"}
         assert d_rows == {1, 2, 3}
-
-
-if __name__ == "__main__":
-    test_fill_field_persists_json()
-    print("OK test_fill_field_persists_json")
-
-    test_fill_field_rejects_without_confirmation()
-    print("OK test_fill_field_rejects_without_confirmation")
-
-    test_get_status_pending_for_step_a1()
-    print("OK test_get_status_pending_for_step_a1")
-
-    test_export_fp_generates_json_and_pdf()
-    print("OK test_export_fp_generates_json_and_pdf")
-
-    test_three_truck_rows_in_json_and_pdf()
-    print("OK test_three_truck_rows_in_json_and_pdf")
-
-    print("\nTodos os testes passaram.")

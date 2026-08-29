@@ -1,0 +1,21 @@
+{
+  "function": {
+    "description": "Exporta a Folha de Processo preenchida para JSON e PDF em output/fp/. Use ao encerrar o turno ou na passagem de turno.",
+    "name": "export_fp",
+    "parameters": {
+      "properties": {
+        "process_id": {
+          "description": "ID do processo (ex: 'CA01').",
+          "title": "Process Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process_id"
+      ],
+      "title": "ExportFpInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}

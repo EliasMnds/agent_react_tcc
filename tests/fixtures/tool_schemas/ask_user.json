@@ -1,0 +1,57 @@
+{
+  "function": {
+    "description": "Faz uma pergunta ao operador humano e aguarda a resposta. Use quando precisar de uma decisão do operador, de uma confirmação, ou de informação que só ele pode fornecer. Para propostas de campo da FP, passe process_id, section, field e, se houver, proposed_value e proposed_source (sensor). O operador responde s/sim para aceitar, n/não para recusar, ou outro texto para substituir. Se a observation vier action='skipped', o campo foi recusado ou já perguntado neste turno. A resposta do usuário (valor confirmado) estará em user_response.",
+    "name": "ask_user",
+    "parameters": {
+      "properties": {
+        "field": {
+          "default": "",
+          "description": "Nome do campo da FP quando a pergunta for proposta de preenchimento.",
+          "title": "Field",
+          "type": "string"
+        },
+        "process_id": {
+          "default": "",
+          "description": "ID do processo quando a pergunta for sobre um campo da FP.",
+          "title": "Process Id",
+          "type": "string"
+        },
+        "proposed_source": {
+          "default": "",
+          "description": "Origem da proposta (ex: SEN-COR-01).",
+          "title": "Proposed Source",
+          "type": "string"
+        },
+        "proposed_value": {
+          "default": "",
+          "description": "Valor proposto (sensor ou checkbox). s/sim confirma; n recusa; outro texto substitui.",
+          "title": "Proposed Value",
+          "type": "string"
+        },
+        "question": {
+          "description": "Pergunta a fazer ao usuário, esperando resposta textual.",
+          "title": "Question",
+          "type": "string"
+        },
+        "row_id": {
+          "default": 0,
+          "description": "Linha da seção D (caminhão). 0 se não aplicável.",
+          "title": "Row Id",
+          "type": "integer"
+        },
+        "section": {
+          "default": "",
+          "description": "Seção da FP (ex: 'A') quando a pergunta for proposta de campo.",
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "title": "AskUserInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}

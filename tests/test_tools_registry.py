@@ -33,13 +33,3 @@ def test_each_tool_has_valid_openai_schema() -> None:
         assert fn["name"] in EXPECTED_TOOLS
         assert isinstance(fn["description"], str) and fn["description"]
         assert isinstance(fn["parameters"], dict)
-
-
-if __name__ == "__main__":
-    test_registry_has_nine_tools()
-    print("OK test_registry_has_nine_tools")
-
-    test_each_tool_has_valid_openai_schema()
-    print("OK test_each_tool_has_valid_openai_schema")
-
-    print("\nTodos os testes passaram.")

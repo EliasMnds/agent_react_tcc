@@ -1,0 +1,21 @@
+{
+  "function": {
+    "description": "Consulta o estado da Folha de Processo (FP) de um processo. Use actionable_fields (não pending_fields) para decidir o que perguntar agora: auto_validated com proposed_value/proposed_source, on_completion do passo que acabou, condicionais só com desvio, seção D quando houver vehicle_event (use next_row_id). Não pergunte cabeçalho (Data/Turno) de todos os processos no tick.",
+    "name": "get_fp_status",
+    "parameters": {
+      "properties": {
+        "process_id": {
+          "description": "ID do processo (ex: 'CA01').",
+          "title": "Process Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process_id"
+      ],
+      "title": "GetFpStatusInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}

@@ -15,16 +15,20 @@ from tools.tool3_manual_rag.schema import ManualQueryInput, ManualQueryOutput, S
 CHUNK_TEXT_LIMIT = 200
 
 
+def _rag_ask(question: str, *, show_sources: bool = True):
+    from rag.query import ask
+
+    return ask(question, show_sources=show_sources)
+
+
 class ConsultManualTool(BaseTool):
     name = "consult_manual"
     description = DESCRIPTION
     args_schema = ManualQueryInput
 
     def run(self, process_id: str, query: str) -> ManualQueryOutput:
-        from rag.query import ask as rag_ask
-
         try:
-            result = rag_ask(f"[{process_id}] {query}", show_sources=True)
+            result = _rag_ask(f"[{process_id}] {query}", show_sources=True)
         except FileNotFoundError as exc:
             return ManualQueryOutput(
                 process_id=process_id,

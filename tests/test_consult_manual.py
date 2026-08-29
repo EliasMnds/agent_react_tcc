@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from core.ui.programador import format_consult_manual_log, is_consult_manual_observation
-from rag.query import QueryResult
+from rag.result import QueryResult
 from tools.tool3_manual_rag.schema import ManualQueryOutput
 from tools.tool3_manual_rag.tool import CHUNK_TEXT_LIMIT, ConsultManualTool
 
@@ -29,7 +29,7 @@ def test_consult_manual_fills_citation_and_truncates() -> None:
         scope_source="regex",
     )
     tool = ConsultManualTool()
-    with patch("rag.query.ask", return_value=fake):
+    with patch("tools.tool3_manual_rag.tool._rag_ask", return_value=fake):
         result = tool.run("CA01", "sensores A.2")
 
     assert isinstance(result, ManualQueryOutput)

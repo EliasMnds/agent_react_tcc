@@ -1,0 +1,62 @@
+{
+  "function": {
+    "description": "Exibe uma notificação ao operador humano no terminal. Use para avisar sobre desvios de sensor, situações de alerta ou informações relevantes. Defina o nivel: 'info' para informações gerais, 'warning' para alertas moderados, 'critical' para situações críticas que exigem ação imediata. Passe process_id, e em alertas também sensor_id e kind='alert'. Em transições de passo, kind='step' com previous_step_id e current_step_id. kind='info' para avisos genéricos (não entram na memória de alerta). Se a observation vier action='suppressed', o operador já viu aquele alerta — não insista. Não use esta tool para fazer perguntas — use ask_user para isso.",
+    "name": "notify_user",
+    "parameters": {
+      "properties": {
+        "current_step_id": {
+          "default": "",
+          "description": "Passo novo quando kind='step' (ex: 'A.2').",
+          "title": "Current Step Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "",
+          "description": "'alert' | 'step' | 'info'. Vazio: inferido da mensagem.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "level": {
+          "default": "info",
+          "description": "Nível de severidade: 'info', 'warning' ou 'critical'.",
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "message": {
+          "description": "Mensagem de notificação a exibir ao usuário.",
+          "title": "Message",
+          "type": "string"
+        },
+        "previous_step_id": {
+          "default": "",
+          "description": "Passo anterior quando kind='step' (ex: 'A.1').",
+          "title": "Previous Step Id",
+          "type": "string"
+        },
+        "process_id": {
+          "default": "",
+          "description": "ID do processo (ex: 'CA02'). Obrigatório em alertas e transições.",
+          "title": "Process Id",
+          "type": "string"
+        },
+        "sensor_id": {
+          "default": "",
+          "description": "ID do sensor (ex: 'SEN-BRT-02') quando kind='alert'.",
+          "title": "Sensor Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "NotifyInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}

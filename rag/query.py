@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
 import chromadb
 from llama_index.core import VectorStoreIndex
 from llama_index.core.schema import NodeWithScore
@@ -22,6 +20,7 @@ from rag.procedimento import (
     normalize_procedimento,
     resolve_scope_with_llm,
 )
+from rag.result import QueryResult
 
 TEXT_QA_TEMPLATE = """\
 Você é um assistente de documentação interna e procedimentos operacionais.
@@ -39,14 +38,6 @@ Trechos recuperados:
 Pergunta: {query_str}
 
 Resposta:"""
-
-
-@dataclass
-class QueryResult:
-    answer: str
-    sources: list[dict[str, str]] = field(default_factory=list)
-    scope: list[str] = field(default_factory=list)
-    scope_source: ScopeSource = "none"
 
 
 def _load_index() -> VectorStoreIndex:

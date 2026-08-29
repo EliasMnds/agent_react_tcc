@@ -1,5 +1,7 @@
 # Agent ReAct — Monitoramento de Processos Industriais
 
+[![CI](https://github.com/EliasMnds/agent_react/actions/workflows/ci.yml/badge.svg)](https://github.com/EliasMnds/agent_react/actions/workflows/ci.yml)
+
 Agente autônomo ReAct (Reasoning + Acting) que monitora processos industriais via DeepSeek, com ferramentas organizadas em pastas próprias e loop de raciocínio nativo por tool-calling. O RAG (manual técnico) está integrado na Tool 3 (`consult_manual`).
 
 ## Pré-requisitos
@@ -118,6 +120,9 @@ agent_react/
   main.py                         # bootstrap: threads + fila de eventos
   config.py                       # modelo DeepSeek, intervalo, verbose
   requirements.txt
+  requirements-ci.txt             # CI sem torch/Chroma (E10)
+  pytest.ini
+  .github/workflows/ci.yml
   .env.example                    # DeepSeek + Chroma
     core/
     agent.py                      # loop ReAct principal
@@ -170,6 +175,8 @@ agent_react/
     scenarios/gold/               # 8 YAML gold (E6)
     fixtures/traces/              # replay de tools (sem LLM)
     ground_truth/fp/              # FP esperada CA01 (E4-T4)
+  tests/                          # pytest (markers unit/integration/evaluation)
+    fixtures/tool_schemas/        # snapshots OpenAI das 9 tools (E10)
   data/
     processo_ouro/                # corpus RAG: IT_CAxx.json (+ PDF se houver)
     CORPUS_MANIFEST.json          # hashes SHA256 dos ITs
@@ -334,4 +341,17 @@ python scripts/run_eval.py --actor both
 ```
 
 Relatório em `output/evaluation/report.json` + `summary.csv`. Replay deve passar ≥ 90% (alvo 8/8). O baseline `rules` notifica todo warning a cada tick e não preenche FP.
+
+## Testes e CI (E10)
+
+Offline, sem DeepSeek e sem torch:
+
+```bash
+pytest -m unit
+pytest -m "not live_llm"
+python scripts/validate_its.py
+python scripts/run_eval.py --actor replay
+```
+
+`pytest -m live_llm` chama a API e **skip** se `DEEPSEEK_API_KEY` estiver ausente. O GitHub Actions (`.github/workflows/ci.yml`) instala `requirements-ci.txt` e corre pytest + ITs + eval replay. Schemas das 9 tools: `tests/fixtures/tool_schemas/`.
 

@@ -29,9 +29,3 @@ def test_get_current_time_uses_scenario_engine_clock() -> None:
     assert result.date == "2026-07-12"
     assert result.time == "08:00:00"
     assert result.weekday == "domingo"
-
-
-if __name__ == "__main__":
-    test_get_current_time_uses_scenario_engine_clock()
-    print("OK test_get_current_time_uses_scenario_engine_clock")
-    print("\nTodos os testes passaram.")

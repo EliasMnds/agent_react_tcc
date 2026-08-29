@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rag.query import QueryResult
+from rag.result import QueryResult
 
 
 def print_query_result(result: QueryResult, *, show_sources: bool) -> None:

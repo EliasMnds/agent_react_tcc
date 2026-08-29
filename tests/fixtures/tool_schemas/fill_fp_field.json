@@ -1,0 +1,51 @@
+{
+  "function": {
+    "description": "Grava um campo da Folha de Processo (FP). OBRIGATÓRIO: chame ask_user antes; só chame esta tool com operator_confirmed=true usando o user_response confirmado. Em auto_validated, value vazio usa a proposta do sensor. Campo conditional sem desvio é recusado. Para log de caminhões (seção D), use next_row_id de get_fp_status (1, 2, ...).",
+    "name": "fill_fp_field",
+    "parameters": {
+      "properties": {
+        "field": {
+          "description": "Nome do campo conforme roteiro IT.",
+          "title": "Field",
+          "type": "string"
+        },
+        "operator_confirmed": {
+          "description": "Deve ser true apos confirmacao via ask_user.",
+          "title": "Operator Confirmed",
+          "type": "boolean"
+        },
+        "process_id": {
+          "description": "ID do processo (ex: 'CA01').",
+          "title": "Process Id",
+          "type": "string"
+        },
+        "row_id": {
+          "default": 0,
+          "description": "Indice da linha para secao D (1, 2, ... por caminhao). Default 0.",
+          "title": "Row Id",
+          "type": "integer"
+        },
+        "section": {
+          "description": "Secao da FP (ex: 'A', 'D', 'VCQ').",
+          "title": "Section",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "Valor confirmado. Vazio em auto_validated usa a proposta do sensor.",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process_id",
+        "section",
+        "field",
+        "operator_confirmed"
+      ],
+      "title": "FillFpFieldInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}

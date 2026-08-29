@@ -1,0 +1,21 @@
+{
+  "function": {
+    "description": "Lê os valores atuais de todos os sensores de um processo específico. Para cada sensor retorna o valor medido, a unidade, a faixa esperada e o status ('normal', 'warning' ou 'critical'). Use esta tool após monitor_process para inspecionar em detalhe os sensores de um processo ativo. Sensores com status 'warning' ou 'critical' devem ser analisados e possivelmente reportados ao usuário.",
+    "name": "sensors",
+    "parameters": {
+      "properties": {
+        "process_id": {
+          "description": "ID do processo cujos sensores devem ser consultados (ex: 'CA01').",
+          "title": "Process Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process_id"
+      ],
+      "title": "SensorsInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}
