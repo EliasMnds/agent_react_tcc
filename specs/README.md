@@ -23,6 +23,7 @@ Exemplos:
 - `2026-08-29-e7-dashboard.md`
 - `2026-08-29-e8-observabilidade.md`
 - `2026-08-29-e10-ci.md`
+- `2026-08-29-e12-documentacao.md`
 
 Regras:
 
@@ -52,4 +53,5 @@ Todo spec começa com:
 | `specs/*.md` | O que **já está** no código nesta data |
 | `TCC_SPEC.md` | Backlog E1–E13 (o que **falta** para o TCC 100%) |
 | `README.md` | Como rodar agora |
+| `docs/*.md` | Texto acadêmico colável (E12): arquitetura, método, resultados, demo, limites |
 | `simulation/README.md` | Detalhe operacional do motor de simulação |

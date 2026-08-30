@@ -50,6 +50,7 @@ def eval_trace_to_audit(
     *,
     cycle_id: int = 1,
     trigger: str = "Novo ciclo de monitoramento (fixture CA02 bearing warning).",
+    final_answer: str = "CA02 em atenção: temperatura de mancal 71 °C (warning).",
 ) -> list[dict[str, Any]]:
     """Converte replay E6 (tool/args) no schema JSONL do agente."""
     events: list[dict[str, Any]] = [
@@ -92,7 +93,7 @@ def eval_trace_to_audit(
         {
             "cycle_id": cycle_id,
             "kind": "final_answer",
-            "text": "CA02 em atenção: temperatura de mancal 71 °C (warning).",
+            "text": final_answer,
         }
     )
     events.append({"cycle_id": cycle_id, "kind": "cycle_end", "duration_ms": 0, "tokens": None})

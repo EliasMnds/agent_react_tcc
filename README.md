@@ -156,8 +156,9 @@ agent_react/
   output/
     fp/                           # FP exportadas (JSON + PDF)
     logs/                         # JSONL diário do agente (E8, gitignorado)
-  docs/
-    examples/                     # trace HTML CA02 (E8)
+  docs/                           # monografia (E12): arquitetura, método, resultados, demo, limites
+    README.md                     # índice das cinco peças
+    examples/                     # traces HTML CA02 warning + CA01 FP (replay)
   rag/                            # pipeline RAG (ingest, query, embeddings)
   scripts/
     ingest.py                     # indexação offline (IT JSON por passo)
@@ -341,6 +342,21 @@ python scripts/run_eval.py --actor both
 ```
 
 Relatório em `output/evaluation/report.json` + `summary.csv`. Replay deve passar ≥ 90% (alvo 8/8). O baseline `rules` notifica todo warning a cada tick e não preenche FP.
+
+## Documentação acadêmica (E12)
+
+Texto para colar na monografia (Mermaid no Markdown, sem PNG/LaTeX). **Não** afirma que o ReAct live passou 8/8 — G3 neste corte é o replay.
+
+| Peça | Ficheiro |
+|------|----------|
+| Índice | [`docs/README.md`](docs/README.md) |
+| Arquitetura | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Metodologia | [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) |
+| Resultados | [`docs/RESULTS.md`](docs/RESULTS.md) |
+| Roteiro banca | [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) |
+| Limitações | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) |
+
+Traces HTML: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html), [`docs/examples/trace_CA01_fp.html`](docs/examples/trace_CA01_fp.html). Spec: [`specs/2026-08-29-e12-documentacao.md`](specs/2026-08-29-e12-documentacao.md).
 
 ## Testes e CI (E10)
 

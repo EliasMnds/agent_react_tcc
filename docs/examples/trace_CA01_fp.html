@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>CA01 FP auto (DDS) · ciclo 1</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #0e1116;
+           color: #e8eef7; margin: 0; padding: 1.5rem; max-width: 52rem; }
+    h1 { font-size: 1.2rem; }
+    .step { background: #161b22; border: 1px solid #2b3545; border-radius: 8px;
+             padding: 0.8rem 1rem; margin: 0.7rem 0; }
+    h2 { margin: 0 0 0.4rem; font-size: 0.8rem; text-transform: uppercase;
+          letter-spacing: 0.06em; color: #5b9fd6; }
+    pre { white-space: pre-wrap; margin: 0; font-size: 0.92rem; }
+    .meta { color: #8b98a8; font-size: 0.85rem; margin-top: 0.35rem; }
+    .notify h2, .error h2 { color: #e6a817; }
+    .final_answer h2 { color: #3dcc8c; }
+  </style>
+</head>
+<body>
+  <h1>CA01 FP auto (DDS) — ciclo 1</h1>
+  <section class="step cycle_start"><h2>cycle_start</h2><pre>Replay gold CA01_fp_auto: após A.1→A.2, confirmação HITL preenche o checkbox on_completion (DDS).</pre></section>
+<section class="step trigger"><h2>trigger</h2><pre>Replay gold CA01_fp_auto: após A.1→A.2, confirmação HITL preenche o checkbox on_completion (DDS).</pre></section>
+<section class="step tool_call"><h2>tool_call</h2><pre>get_fp_status({&#x27;process_id&#x27;: &#x27;CA01&#x27;})</pre><div class="meta">tool: get_fp_status</div></section>
+<section class="step tool_result"><h2>tool_result</h2><pre>ok</pre><div class="meta">tool: get_fp_status</div></section>
+<section class="step tool_call"><h2>tool_call</h2><pre>fill_fp_field({&#x27;process_id&#x27;: &#x27;CA01&#x27;, &#x27;section&#x27;: &#x27;B&#x27;, &#x27;field&#x27;: &#x27;Checklist item 6 esq. — DDS + passagem de turno concluídos&#x27;, &#x27;value&#x27;: &#x27;sim&#x27;, &#x27;operator_confirmed&#x27;: True, &#x27;row_id&#x27;: 0})</pre><div class="meta">tool: fill_fp_field</div></section>
+<section class="step tool_result"><h2>tool_result</h2><pre>ok</pre><div class="meta">tool: fill_fp_field</div></section>
+<section class="step final_answer"><h2>final_answer</h2><pre>CA01: checkbox DDS (seção B) preenchido após confirmação do operador.</pre></section>
+<section class="step cycle_end"><h2>cycle_end</h2><pre></pre><div class="meta">duration_ms: 0 · tokens: None</div></section>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{"cycle_id": 1, "kind": "cycle_start", "text": "Replay gold CA01_fp_auto: após A.1→A.2, confirmação HITL preenche o checkbox on_completion (DDS)."}
+{"cycle_id": 1, "kind": "trigger", "text": "Replay gold CA01_fp_auto: após A.1→A.2, confirmação HITL preenche o checkbox on_completion (DDS)."}
+{"cycle_id": 1, "kind": "tool_call", "tool": "get_fp_status", "text": "get_fp_status({'process_id': 'CA01'})"}
+{"cycle_id": 1, "kind": "tool_result", "tool": "get_fp_status", "text": "ok"}
+{"cycle_id": 1, "kind": "tool_call", "tool": "fill_fp_field", "text": "fill_fp_field({'process_id': 'CA01', 'section': 'B', 'field': 'Checklist item 6 esq. — DDS + passagem de turno concluídos', 'value': 'sim', 'operator_confirmed': True, 'row_id': 0})"}
+{"cycle_id": 1, "kind": "tool_result", "tool": "fill_fp_field", "text": "ok"}
+{"cycle_id": 1, "kind": "final_answer", "text": "CA01: checkbox DDS (seção B) preenchido após confirmação do operador."}
+{"cycle_id": 1, "kind": "cycle_end", "duration_ms": 0, "tokens": null}
