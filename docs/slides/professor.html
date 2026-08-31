@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent ReAct — tools e operação</title>
+  <style>
+    :root {
+      --bg: #0e1116; --card: #161b22; --line: #2b3545;
+      --fg: #e8eef7; --muted: #8b98a8; --acc: #5b9fd6;
+      --ok: #3dcc8c; --warn: #e6a817; --bad: #e85d5d;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+      font-family: "Segoe UI", system-ui, sans-serif; }
+    .deck { height: 100%; position: relative; }
+    .slide {
+      display: none; height: 100%; padding: 3.2rem 4rem 4.2rem;
+      flex-direction: column; justify-content: center; max-width: 58rem; margin: 0 auto;
+    }
+    .slide.on { display: flex; }
+    h1 { font-size: 2.1rem; margin: 0 0 0.6rem; line-height: 1.2; }
+    h2 { font-size: 1.65rem; margin: 0 0 1rem; color: var(--acc); font-weight: 600; }
+    p, li { font-size: 1.15rem; line-height: 1.45; }
+    .lede { font-size: 1.35rem; color: var(--muted); max-width: 42rem; }
+    ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+    li { margin: 0.35rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 0.42rem 0.5rem; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .tag { display: inline-block; background: var(--card); border: 1px solid var(--line);
+      border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.85rem; color: var(--acc); }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+    .kicker { color: var(--muted); font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.4rem; }
+    .bar {
+      position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+      padding: 0.55rem 1.2rem; color: var(--muted); font-size: 0.85rem; background: #0e1116cc;
+    }
+    code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em;
+      background: #1c2330; padding: 0.05em 0.35em; border-radius: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1.4rem; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.85rem 1rem; }
+    .card h3 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--acc); }
+    .card p { margin: 0; font-size: 0.98rem; color: var(--fg); }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide on">
+  <div class="kicker">TCC · reunião com o professor</div>
+  <h1>Agente ReAct na planta de ouro simulada</h1>
+  <p class="lede">Nove tools. Uma planta. Um humano no loop da Folha de Processo. O LLM decide; o Python executa — excepto o RAG.</p>
+  <p>Setas ← → · F11 ecrã inteiro · <span class="tag">não é eval live 8/8</span></p>
+</section>
+
+<section class="slide">
+  <h2>Tese em uma frase</h2>
+  <p>Um agente autónomo (DeepSeek + function calling) vigia CA01–CA10 numa <strong>simulação unificada</strong>, alerta o operador sem spam, e só grava a FP depois de <code>s</code>/<code>n</code>.</p>
+  <ul>
+    <li>Verdade da planta = <code>SimulationEngine</code>, não o modelo.</li>
+    <li>Dashboard só lê. Terminal e Chrome partilham o mesmo broker.</li>
+    <li>Capítulo científico publicado = <strong>replay vs regras</strong> (8/8 vs 4/8), não o ReAct ao vivo.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Camadas</h2>
+  <p class="lede" style="margin-bottom:1rem">UI → agente → tools → mundo</p>
+  <div class="grid">
+    <div class="card"><h3>UI</h3><p>Rich operador (silêncio) · programador (log ReAct) · dashboard :8765</p></div>
+    <div class="card"><h3>Agente</h3><p><code>deepseek-reasoner</code> · até 16 steps/ciclo · 1 API call por step</p></div>
+    <div class="card"><h3>Tools (9)</h3><p>Python local. Só <code>consult_manual</code> chama outro LLM.</p></div>
+    <div class="card"><h3>Mundo</h3><p>IT JSON + sensores · FpStore · Chroma opcional</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Onde existe LLM?</h2>
+  <table>
+    <tr><th>Sítio</th><th>Modelo</th><th>Por ciclo</th></tr>
+    <tr><td>Loop ReAct (<code>reasoning.step</code>)</td><td>deepseek-reasoner</td><td>1× por step (máx. 16)</td></tr>
+    <tr><td><code>consult_manual</code> — resposta</td><td>deepseek-chat</td><td>+1 se a tool for chamada</td></tr>
+    <tr><td>Escopo RAG (sem código CA na query)</td><td>deepseek-chat</td><td>0 ou +1</td></tr>
+    <tr><td>Embeddings</td><td>bge-m3 <em>local</em></td><td>0 API</td></tr>
+    <tr><td>As outras 8 tools</td><td>—</td><td class="ok">zero</td></tr>
+  </table>
+  <p>System prompt + descriptions das tools vão no reasoner. O <code>run()</code> das tools <strong>não</strong> é um prompt.</p>
+</section>
+
+<section class="slide">
+  <h2>Tools 1–3 — ver o mundo</h2>
+  <table>
+    <tr><th>Tool</th><th>Dados</th><th>LLM?</th></tr>
+    <tr><td><code>monitor_process</code></td><td>IT + planta. <strong>Dá o tick</strong>.</td><td class="ok">Não</td></tr>
+    <tr><td><code>sensors</code></td><td>Valores/status do processo</td><td class="ok">Não</td></tr>
+    <tr><td><code>consult_manual</code></td><td>Chroma (flatten IT). Sem índice = erro.</td><td class="warn">Sim (chat)</td></tr>
+  </table>
+  <p>Prompt do sistema: começar sempre por monitor; <code>sensors</code> só se <code>needs_attention</code>. A tool 2 <em>não</em> recusa os outros CAs.</p>
+</section>
+
+<section class="slide">
+  <h2>Tools 4–5 — humano e relógio</h2>
+  <table>
+    <tr><th>Tool</th><th>O que faz</th><th>LLM?</th></tr>
+    <tr><td><code>notify_user</code></td><td>Painel info/warning/critical. 2.º alerta igual → <code>suppressed</code></td><td class="ok">Não</td></tr>
+    <tr><td><code>ask_user</code></td><td>Bloqueia. <code>s</code> confirma · <code>n</code> recusa · texto substitui</td><td class="ok">Não</td></tr>
+    <tr><td><code>get_current_time</code></td><td>Relógio <em>simulado</em> (não o Windows)</td><td class="ok">Não</td></tr>
+  </table>
+  <p>Anti-spam é código (<code>TurnMemory</code>), não esperança no modelo.</p>
+</section>
+
+<section class="slide">
+  <h2>Tools 6 — Folha de Processo</h2>
+  <table>
+    <tr><th>Tool</th><th>O que faz</th><th>LLM?</th></tr>
+    <tr><td><code>get_fp_status</code></td><td><code>actionable_fields</code> + proposta de sensor/checkbox</td><td class="ok">Não</td></tr>
+    <tr><td><code>fill_fp_field</code></td><td>Grava se <code>operator_confirmed=true</code></td><td class="ok">Não</td></tr>
+    <tr><td><code>export_fp</code></td><td>JSON + PDF em <code>output/fp/</code></td><td class="ok">Não</td></tr>
+  </table>
+  <p class="warn">Contrato HITL = prompt + flag. Se o modelo mentir o boolean, o store grava. Isso é o furo E9.</p>
+</section>
+
+<section class="slide">
+  <h2>De onde vêm os dados</h2>
+  <ul>
+    <li><strong>Passo / tempos / campos FP</strong> — <code>IT_CAxx.json</code> no motor de cenário.</li>
+    <li><strong>71 °C no tick 1</strong> — pack <code>--plant banca</code> (perfil do britador), não o LLM.</li>
+    <li><strong>Manual</strong> — índice Chroma (opcional). Demo de alerta <strong>não</strong> precisa de ingest.</li>
+    <li><strong>Confirmação</strong> — teclado ou caixa HITL do dashboard (mesmo broker).</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Como o operador deve operar</h2>
+  <ul>
+    <li>Modo <code>operador</code>: <strong>não</strong> vê Thought/Action. Só painéis.</li>
+    <li><strong>Atenção / Crítico / Informação</strong> — ler. Não precisa responder.</li>
+    <li><strong>FP</strong> — <code>s</code> / <code>n</code> / valor. Enquanto isto, o agente espera.</li>
+    <li><code>/sim …</code> — mexe na planta, <strong>zero tokens</strong>. Chat livre = próximo ciclo ReAct.</li>
+    <li>Dashboard: cards + kiosk <code>/?kiosk=1</code> + botões Demo.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Como rodar (hoje)</h2>
+  <p><code>python main.py --mode operador --plant banca --dashboard</code></p>
+  <ul>
+    <li>Browser: <code>http://127.0.0.1:8765</code> · kiosk <code>/?kiosk=1</code> · OpenAPI <code>/docs</code></li>
+    <li>Precisa de <code>DEEPSEEK_API_KEY</code> no <code>.env</code> para o ciclo live.</li>
+    <li>Ver o miolo: <code>--mode programador</code>.</li>
+    <li>Plano B sem API: <code>python scripts/run_eval.py --actor both</code> + traces HTML.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>O que mostrar ao vivo</h2>
+  <ol>
+    <li>Cards: CA02 em atenção (71 °C) — planta, não “mágica”.</li>
+    <li>Painel Atenção; 2.º tick <em>não</em> repete o banner.</li>
+    <li><code>advance CA01 13</code> → A.1→A.2 → FP com <code>s</code>.</li>
+    <li>Opcional: <code>vehicle_arrived</code> (secção D).</li>
+    <li>Manual só se o Chroma existir; senão citar flatten/IT.</li>
+  </ol>
+</section>
+
+<section class="slide">
+  <h2>Furos (não esconder)</h2>
+  <ul>
+    <li class="bad">8/8 gold = <strong>replay de tools</strong>, não DeepSeek live.</li>
+    <li class="bad">FP: o modelo pode saltar o humano se mentir <code>operator_confirmed</code>.</li>
+    <li class="warn">Sem ingest, RAG falha; o texto final ainda pode inventar se ignorar a observation.</li>
+    <li class="warn">Sem E9 (teto extra, recusa, PII). Sem SCADA/OPC-UA.</li>
+    <li class="ok">Não é furo: uma planta, dashboard read-only, anti-spam no código, recusa se a flag for false.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>O que pedir nesta reunião</h2>
+  <ul>
+    <li>Aceitar G3/G4 como <strong>replay 100% vs rules 50%</strong> neste semestre?</li>
+    <li>Prioridade se sobrar tempo: <strong>eval live</strong> ou <strong>guardrail E9</strong> (HITL à prova de mentira)?</li>
+    <li>8 gold + corpus JSON (sem PDF oficial) chega para entregar?</li>
+  </ul>
+  <p class="lede">Spec: <code>specs/2026-08-30-tools-e-operacao.md</code></p>
+</section>
+
+</div>
+<div class="bar">
+  <span>Agent ReAct · tools e operação</span>
+  <span id="pos">1 / 13</span>
+  <span>← →</span>
+</div>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    document.getElementById("pos").textContent = (i + 1) + " / " + slides.length;
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(i + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp" || e.key === "Backspace") { e.preventDefault(); show(i - 1); }
+    if (e.key === "Home") show(0);
+    if (e.key === "End") show(slides.length - 1);
+  });
+  document.body.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    show(i + (e.clientX > innerWidth / 2 ? 1 : -1));
+  });
+</script>
+</body>
+</html>

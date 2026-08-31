@@ -355,8 +355,10 @@ Texto para colar na monografia (Mermaid no Markdown, sem PNG/LaTeX). **Não** af
 | Resultados | [`docs/RESULTS.md`](docs/RESULTS.md) |
 | Roteiro banca | [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) |
 | Limitações | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) |
+| Tools + operação (professor) | [`specs/2026-08-30-tools-e-operacao.md`](specs/2026-08-30-tools-e-operacao.md) |
+| Slides (browser, setas) | [`docs/slides/professor.html`](docs/slides/professor.html) |
 
-Traces HTML: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html), [`docs/examples/trace_CA01_fp.html`](docs/examples/trace_CA01_fp.html). Spec: [`specs/2026-08-29-e12-documentacao.md`](specs/2026-08-29-e12-documentacao.md).
+Traces HTML: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html), [`docs/examples/trace_CA01_fp.html`](docs/examples/trace_CA01_fp.html). Spec E12: [`specs/2026-08-29-e12-documentacao.md`](specs/2026-08-29-e12-documentacao.md).
 
 ## Testes e CI (E10)
 

@@ -22,3 +22,5 @@ python scripts/run_eval.py --actor both
 ```
 
 Demo ao vivo: `python main.py --mode operador --plant banca --dashboard`. Spec do corte: [`specs/2026-08-29-e12-documentacao.md`](../specs/2026-08-29-e12-documentacao.md).
+
+Reunião com o professor (tools + operador + furos): spec [`specs/2026-08-30-tools-e-operacao.md`](../specs/2026-08-30-tools-e-operacao.md) e slides [`slides/professor.html`](slides/professor.html) (abrir no browser, setas).
