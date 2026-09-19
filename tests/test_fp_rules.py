@@ -172,3 +172,83 @@ def test_vehicle_makes_section_d_actionable() -> None:
         current_step_id="B.1",
     )
     assert is_actionable(spec, ctx)
+
+
+def test_date_field_actionable_when_needs_update() -> None:
+    """Testa que campos Data são acionáveis quando precisam ser atualizados."""
+    spec = {
+        "section": "A",
+        "field": "Data",
+        "fill_type": "manual",
+        "fill_trigger": "immediate",
+        "_step_id": "A.1",
+    }
+    
+    # Context com data desatualizada
+    ctx_outdated = FpRuleContext(
+        has_deviation=False,
+        has_sensor_alert=False,
+        has_vehicle_event=False,
+        step_overdue=False,
+        completed_step_id="",
+        current_step_id="A.1",
+        date_needs_update=True,
+    )
+    assert is_actionable(spec, ctx_outdated)
+    
+    # Context com data atualizada
+    ctx_updated = FpRuleContext(
+        has_deviation=False,
+        has_sensor_alert=False,
+        has_vehicle_event=False,
+        step_overdue=False,
+        completed_step_id="",
+        current_step_id="A.1",
+        date_needs_update=False,
+    )
+    assert not is_actionable(spec, ctx_updated)
+
+
+def test_date_field_actionable_in_attention_scope() -> None:
+    """Testa que campos Data são acionáveis quando processo está em atenção."""
+    spec = {
+        "section": "A",
+        "field": "Data", 
+        "fill_type": "manual",
+        "fill_trigger": "immediate",
+        "_step_id": "A.1",
+    }
+    
+    # Context com desvio (in_attention_scope)
+    ctx_attention = FpRuleContext(
+        has_deviation=True,
+        has_sensor_alert=False,
+        has_vehicle_event=False,
+        step_overdue=False,
+        completed_step_id="",
+        current_step_id="A.1",
+        date_needs_update=False,
+    )
+    assert is_actionable(spec, ctx_attention)
+
+
+def test_non_date_manual_fields_not_actionable() -> None:
+    """Testa que outros campos manuais não ficam acionáveis por engano."""
+    spec = {
+        "section": "A",
+        "field": "Turno",
+        "fill_type": "manual", 
+        "fill_trigger": "immediate",
+        "_step_id": "A.1",
+    }
+    
+    ctx = FpRuleContext(
+        has_deviation=False,
+        has_sensor_alert=False,
+        has_vehicle_event=False,
+        step_overdue=False,
+        completed_step_id="",
+        current_step_id="A.1",
+        date_needs_update=True,  # Mesmo com data desatualizada
+    )
+    assert not is_actionable(spec, ctx)  # Campo "Turno" não deve ser acionável

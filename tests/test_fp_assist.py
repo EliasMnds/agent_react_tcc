@@ -158,3 +158,90 @@ def test_get_fp_status_exposes_proposed_on_auto_validated() -> None:
     headers = {f.field for f in status.pending_fields}
     assert "Data" in headers
     assert all(f.field != "Data" for f in status.actionable_fields)
+
+
+def test_propose_value_for_date_field() -> None:
+    """Testa proposta automática de data para campos manuais."""
+    clock = FixedClock(datetime(2026, 7, 12, 6, 0, 0))
+    inject_for_tests(now_fn=clock.now)
+    
+    spec = {
+        "section": "A",
+        "field": "Data",
+        "fill_type": "manual",
+        "fill_trigger": "immediate",
+        "format": "DD/MM/AAAA"
+    }
+    
+    proposal = propose_value("CA01", spec)
+    assert proposal is not None
+    assert proposal["value"] == "12/07/2026"
+    assert proposal["sensor_id"] == "system_clock"
+    assert proposal["unit"] == ""
+
+
+def test_date_needs_update_when_different() -> None:
+    """Testa detecção de data desatualizada."""
+    clock = FixedClock(datetime(2026, 7, 12, 6, 0, 0))
+    inject_for_tests(now_fn=clock.now)
+    
+    # Preenche data com valor antigo
+    FillFpFieldTool().run(
+        process_id="CA01",
+        section="A",
+        field="Data",
+        value="11/07/2026",  # Data diferente da atual
+        operator_confirmed=True,
+    )
+    
+    # Verifica que precisa atualizar
+    store = FpStore.get()
+    assert store.needs_date_update("CA01") is True
+
+
+def test_date_does_not_need_update_when_same() -> None:
+    """Testa que data atual não precisa ser atualizada."""
+    clock = FixedClock(datetime(2026, 7, 12, 6, 0, 0))
+    inject_for_tests(now_fn=clock.now)
+    
+    # Preenche data com valor atual
+    FillFpFieldTool().run(
+        process_id="CA01",
+        section="A",
+        field="Data",
+        value="12/07/2026",  # Data igual à atual
+        operator_confirmed=True,
+    )
+    
+    # Verifica que não precisa atualizar
+    store = FpStore.get()
+    assert store.needs_date_update("CA01") is False
+
+
+def test_date_becomes_actionable_when_outdated() -> None:
+    """Testa que campos de Data ficam acionáveis quando desatualizados."""
+    clock = FixedClock(datetime(2026, 7, 12, 6, 0, 0))
+    inject_for_tests(now_fn=clock.now)
+    
+    # Preenche data antiga manualmente no store
+    store = FpStore.get()
+    with patch("tools.tool6_full_FP.fp_store.ScenarioEngine") as mock_scenario:
+        mock_scenario.get.return_value.now.return_value = datetime(2026, 7, 11, 6, 0, 0)
+        
+        # Simula preenchimento de data antiga
+        from tools.tool6_full_FP.fp_store import FpFieldEntry, FpProcessState
+        state = FpProcessState(process_id="CA01", started_at="2026-07-11T06:00:00")
+        state.fields.append(FpFieldEntry(
+            section="A",
+            field="Data", 
+            value="11/07/2026",
+            filled_at="2026-07-11T06:00:00",
+            confirmed=True
+        ))
+        store._states["CA01"] = state
+        
+        # Muda para data atual (12/07)
+        mock_scenario.get.return_value.now.return_value = datetime(2026, 7, 12, 6, 0, 0)
+        
+        # Verifica que precisa atualizar
+        assert store.needs_date_update("CA01") is True

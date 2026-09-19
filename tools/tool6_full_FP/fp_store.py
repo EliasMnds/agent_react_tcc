@@ -253,3 +253,17 @@ class FpStore:
             "started_at": state.started_at,
             "fields": [asdict(entry) for entry in state.fields],
         }
+
+    def needs_date_update(self, process_id: str) -> bool:
+        """Verifica se os campos de data precisam ser atualizados."""
+        from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
+        
+        state = self._ensure_state(process_id)
+        current_date = ScenarioEngine.get().now().strftime("%d/%m/%Y")
+        
+        for entry in state.fields:
+            if entry.field == "Data" and entry.section == "A":
+                stored_date = entry.value
+                if stored_date != current_date:
+                    return True
+        return False

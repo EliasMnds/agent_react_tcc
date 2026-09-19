@@ -21,6 +21,59 @@ from tools.tool6_full_FP.tool import GetFpStatusTool
 _STATIC = Path(__file__).resolve().parent / "static"
 _VALID_SIM = frozenset({"advance", "set", "event", "status", "reset-turn"})
 
+# Definição dos cenários demonstrativos
+DEMO_SCENARIOS = {
+    "critical_bearing": {
+        "title": "Alerta Crítico de Mancal",
+        "description": "Simula superaquecimento do mancal principal (71°C). O agente detecta automaticamente, classifica como WARNING, consulta sensores específicos, notifica o operador e evita spam de alertas duplicados.",
+        "capabilities": ["Detecção Automática", "Notificação Inteligente", "Anti-spam"],
+        "duration": "30-60 segundos",
+        "commands": [
+            {"subcommand": "set", "process_id": "CA02", "args": ["SEN-BRT-02", "71", "warning"]}
+        ]
+    },
+    "intelligent_fp": {
+        "title": "Preenchimento Inteligente da Folha de Processo",
+        "description": "Avança processo CA01 para próxima etapa (A.1→A.2). O agente identifica campos obrigatórios da Folha de Processo, propõe valores automáticos e solicita confirmação humana (HITL).",
+        "capabilities": ["HITL", "Progressão de Passos", "Campos Automáticos"],
+        "duration": "45-90 segundos",
+        "commands": [
+            {"subcommand": "advance", "process_id": "CA01", "minutes": 13}
+        ]
+    },
+    "multiple_processes": {
+        "title": "Múltiplos Processos em Atenção",
+        "description": "Ativa alertas simultâneos em dois processos (mancal CA02 + óleo CA03). Demonstra capacidade do agente de monitorar múltiplos pontos, priorizar ações e otimizar recursos do sistema.",
+        "capabilities": ["Monitoramento Paralelo", "Priorização", "Eficiência"],
+        "duration": "60-90 segundos",
+        "commands": [
+            {"subcommand": "set", "process_id": "CA02", "args": ["SEN-BRT-02", "71", "warning"]},
+            {"subcommand": "set", "process_id": "CA03", "args": ["SEN-CON-02", "68", "warning"]}
+        ]
+    },
+    "contextual_rag": {
+        "title": "Consulta RAG Contextual",
+        "description": "Posiciona processo CA01 no passo A.2 e demonstra consulta inteligente ao manual técnico. O agente busca informações contextuais sobre sensores (SEN-BAL-P1) e procedimentos específicos.",
+        "capabilities": ["Inteligência Baseada em Docs", "Contextualização", "RAG"],
+        "duration": "30-45 segundos",
+        "commands": [
+            {"subcommand": "advance", "process_id": "CA01", "minutes": 13}
+        ]
+    },
+    "logistics_flow": {
+        "title": "Fluxo Logístico Completo",
+        "description": "Simula chegada sequencial de 3 caminhões no processo CA01. O agente gerencia automaticamente registros da seção D (logística), cria linhas individuais e mantém rastreabilidade completa.",
+        "capabilities": ["Eventos Externos", "Logs Estruturados", "Rastreabilidade"],
+        "duration": "90-120 segundos",
+        "commands": [
+            {"subcommand": "advance", "process_id": "CA01", "minutes": 80},  # Avançar para B.1
+            {"subcommand": "event", "process_id": "CA01", "args": ["vehicle_arrived", "1"]},
+            {"subcommand": "event", "process_id": "CA01", "args": ["vehicle_arrived", "2"]},
+            {"subcommand": "event", "process_id": "CA01", "args": ["vehicle_arrived", "3"]}
+        ]
+    }
+}
+
 app = FastAPI(title="Agent ReAct — Dashboard", version="e7")
 
 
@@ -97,6 +150,11 @@ def log(n: int = Query(default=40, ge=1, le=200)) -> dict[str, Any]:
     return {"events": AgentLog.get().recent(n)}
 
 
+@app.get("/api/scenarios")
+def get_demo_scenarios() -> dict[str, Any]:
+    return {"scenarios": DEMO_SCENARIOS}
+
+
 @app.get("/api/ask")
 def ask() -> Response:
     payload = AgentLog.get().pending_ask
@@ -132,6 +190,50 @@ def chat(body: TextBody) -> dict[str, Any]:
     if status == "empty":
         raise HTTPException(status_code=400, detail="Texto vazio.")
     return {"ok": True}
+
+
+@app.post("/api/scenarios/{scenario_id}/execute")
+def execute_scenario(scenario_id: str) -> dict[str, Any]:
+    scenario = DEMO_SCENARIOS.get(scenario_id)
+    if not scenario:
+        raise HTTPException(404, "Cenário não encontrado")
+    
+    results = []
+    # Executar comandos do cenário
+    for cmd_data in scenario["commands"]:
+        if cmd_data["subcommand"] not in _VALID_SIM:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Subcomando inválido: {cmd_data['subcommand']}",
+            )
+        
+        cmd = SimCommand(
+            subcommand=cmd_data["subcommand"],
+            process_id=cmd_data.get("process_id", ""),
+            args=tuple(cmd_data.get("args", [])),
+            minutes=cmd_data.get("minutes"),
+        )
+        
+        result = execute_command(cmd, _sim())
+        results.append({
+            "command": cmd_data,
+            "ok": result.ok,
+            "message": result.message,
+            "details": result.details
+        })
+        
+        try:
+            get_broker().report_sim(result)
+        except RuntimeError:
+            pass
+    
+    return {
+        "status": "executed", 
+        "scenario": scenario["title"],
+        "scenario_id": scenario_id,
+        "commands_executed": len(results),
+        "results": results
+    }
 
 
 @app.post("/api/sim")

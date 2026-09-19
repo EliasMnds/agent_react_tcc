@@ -109,6 +109,89 @@
     }
     html.kiosk .card:not(.attention) { display: none; }
     html.kiosk header h1 { font-size: 1.6rem; }
+
+    /* Estilos para cenários demonstrativos */
+    .scenario-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem;
+      margin-bottom: 0.6rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .scenario-card:hover {
+      border-color: var(--accent);
+    }
+    .scenario-title {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+    .scenario-capabilities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin: 0.4rem 0;
+    }
+    .capability-tag {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    /* Estilos para modal */
+    .modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    /* Garantir que modal hidden funcione corretamente */
+    .modal[hidden] {
+      display: none !important;
+    }
+    .modal-content {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      margin: 0 0 1rem;
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+    .modal-content p {
+      margin: 0.5rem 0;
+      line-height: 1.5;
+    }
+    .modal-duration {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+    .modal-actions button {
+      flex: 1;
+    }
+
+    /* Ocultar modal em modo kiosk */
+    html.kiosk .sim-panel { display: none; }
   </style>
 </head>
 <body>
@@ -148,19 +231,50 @@
         <button class="act" id="chat-send" type="button">Enviar</button>
       </section>
       <section class="panel sim-panel">
-        <h2>Demo</h2>
-        <button class="ghost" type="button" data-sim='{"subcommand":"set","process_id":"CA02","args":["SEN-BRT-02","71","warning"]}'>CA02 71 warning</button>
-        <button class="ghost" type="button" data-sim='{"subcommand":"advance","process_id":"CA01","minutes":13}'>advance CA01 13</button>
-        <button class="ghost" type="button" data-sim='{"subcommand":"event","process_id":"CA01","args":["vehicle_arrived","1"]}'>vehicle_arrived CA01</button>
+        <h2>Cenários Demonstrativos</h2>
+        <div id="scenarios-container">
+          <p class="empty">Carregando cenários...</p>
+        </div>
       </section>
     </div>
   </main>
+
+  <!-- Modal para cenários demonstrativos -->
+  <div id="scenario-modal" class="modal" hidden>
+    <div class="modal-content">
+      <h3 id="modal-title"></h3>
+      <p id="modal-description"></p>
+      <div id="modal-capabilities"></div>
+      <p class="modal-duration">Duração estimada: <span id="modal-duration"></span></p>
+      <div class="modal-actions">
+        <button class="act" id="modal-execute">Executar Cenário</button>
+        <button class="ghost" id="modal-cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    console.log("Dashboard iniciando...");
+    
     const kiosk = new URLSearchParams(location.search).get("kiosk") === "1"
       || location.pathname.replace(/\/+$/, "") === "/presentation";
     document.documentElement.classList.toggle("kiosk", kiosk);
 
     let selected = null;
+    let scenarios = {};
+
+    // Garantir que modal inicia escondido
+    function initializeModal() {
+      console.log("Inicializando modal...");
+      const modal = document.getElementById("scenario-modal");
+      if (modal) {
+        modal.hidden = true;
+        modal.style.display = "none";
+        console.log("Modal inicializado como escondido");
+      } else {
+        console.error("Modal não encontrado durante inicialização");
+      }
+    }
 
     async function getJson(url) {
       const r = await fetch(url);
@@ -251,6 +365,57 @@
       ).join("");
     }
 
+    async function loadScenarios() {
+      try {
+        console.log("Carregando cenários...");
+        console.log("Status do modal antes de carregar cenários:", 
+          document.getElementById("scenario-modal")?.hidden);
+        
+        const data = await getJson("/api/scenarios");
+        console.log("Dados recebidos:", data);
+        scenarios = data.scenarios;
+        console.log("Cenários carregados:", Object.keys(scenarios));
+        renderScenarios();
+        
+        console.log("Status do modal após carregar cenários:", 
+          document.getElementById("scenario-modal")?.hidden);
+      } catch (err) {
+        console.error("Erro carregando cenários:", err);
+        const container = document.getElementById("scenarios-container");
+        container.innerHTML = '<p class="empty">Erro ao carregar cenários.</p>';
+      }
+    }
+
+    function renderScenarios() {
+      const container = document.getElementById("scenarios-container");
+      console.log("Renderizando cenários. Total:", Object.keys(scenarios || {}).length);
+      
+      if (!scenarios || Object.keys(scenarios).length === 0) {
+        container.innerHTML = '<p class="empty">Nenhum cenário disponível.</p>';
+        return;
+      }
+      
+      container.innerHTML = "";
+      Object.entries(scenarios).forEach(([id, scenario]) => {
+        console.log("Renderizando cenário:", id, scenario.title);
+        const card = document.createElement("div");
+        card.className = "scenario-card";
+        card.innerHTML = `
+          <div class="scenario-title">${esc(scenario.title)}</div>
+          <div class="scenario-capabilities">
+            ${scenario.capabilities.map(cap => 
+              `<span class="capability-tag">${esc(cap)}</span>`
+            ).join('')}
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          console.log("Clicou no cenário:", id);
+          showScenarioModal(id, scenario);
+        });
+        container.appendChild(card);
+      });
+    }
+
     function renderAsk(ask) {
       const panel = document.getElementById("ask-panel");
       if (!ask) { panel.hidden = true; return; }
@@ -264,6 +429,71 @@
       } else {
         fpEl.textContent = "";
       }
+    }
+
+    function showScenarioModal(id, scenario) {
+      console.log("showScenarioModal chamado com:", id, scenario);
+      
+      // Verificações de segurança
+      if (!id || !scenario) {
+        console.error("Tentativa de abrir modal com dados inválidos:", id, scenario);
+        return;
+      }
+      
+      if (!scenario.title || !scenario.description) {
+        console.error("Cenário com dados incompletos:", scenario);
+        return;
+      }
+      
+      console.log("Abrindo modal para cenário válido:", id, scenario.title);
+      document.getElementById("modal-title").textContent = scenario.title;
+      document.getElementById("modal-description").textContent = scenario.description;
+      document.getElementById("modal-duration").textContent = scenario.duration || "Não especificado";
+      
+      const capContainer = document.getElementById("modal-capabilities");
+      capContainer.innerHTML = scenario.capabilities.map(cap => 
+        `<span class="capability-tag">${esc(cap)}</span>`
+      ).join('');
+      
+      const modal = document.getElementById("scenario-modal");
+      modal.hidden = false;
+      
+      const executeBtn = document.getElementById("modal-execute");
+      const cancelBtn = document.getElementById("modal-cancel");
+      
+      executeBtn.onclick = async () => {
+        executeBtn.disabled = true;
+        executeBtn.textContent = "Executando...";
+        
+        try {
+          const result = await postJson(`/api/scenarios/${id}/execute`, {});
+          modal.hidden = true;
+          
+          // Mostrar feedback de sucesso
+          console.log("Cenário executado:", result);
+          
+          // Opcional: mostrar notificação visual
+          if (result.status === "executed") {
+            // Pode adicionar uma notificação toast aqui
+          }
+        } catch (e) {
+          alert(`Erro ao executar cenário: ${e.message}`);
+        } finally {
+          executeBtn.disabled = false;
+          executeBtn.textContent = "Executar Cenário";
+        }
+      };
+      
+      cancelBtn.onclick = () => {
+        modal.hidden = true;
+      };
+      
+      // Fechar modal ao clicar fora
+      modal.onclick = (e) => {
+        if (e.target === modal) {
+          modal.hidden = true;
+        }
+      };
     }
 
     async function refresh() {
@@ -317,12 +547,8 @@
       catch (e) { alert(e.message); }
     });
 
-    document.querySelectorAll("[data-sim]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        try { await postJson("/api/sim", JSON.parse(btn.getAttribute("data-sim"))); }
-        catch (e) { alert(e.message); }
-      });
-    });
+    // Event listeners dos botões de demo antigos foram removidos
+    // Agora usamos apenas os cenários demonstrativos
 
     document.addEventListener("keydown", (ev) => {
       const panel = document.getElementById("ask-panel");
@@ -336,7 +562,10 @@
       }
     });
 
+    // Inicializar componentes
+    initializeModal();  // Garantir que modal começa escondido
     refresh();
+    loadScenarios();  // Carregar cenários na inicialização
     setInterval(refresh, 1000);
   </script>
 </body>

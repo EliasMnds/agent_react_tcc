@@ -47,6 +47,10 @@ def _rule_context(process_id: str, snapshot) -> FpRuleContext:
                 has_sensor_alert = True
             if event.event_type == "vehicle_event":
                 has_vehicle_event = True
+    
+    # NOVA VERIFICAÇÃO: Data desatualizada
+    date_needs_update = FpStore.get().needs_date_update(process_id)
+    
     return FpRuleContext(
         has_deviation=has_deviation,
         has_sensor_alert=has_sensor_alert,
@@ -54,6 +58,7 @@ def _rule_context(process_id: str, snapshot) -> FpRuleContext:
         step_overdue=bool(snapshot.step_overdue),
         completed_step_id=getattr(snapshot, "completed_step_id", "") or "",
         current_step_id=snapshot.current_step_id,
+        date_needs_update=date_needs_update,
     )
 
 

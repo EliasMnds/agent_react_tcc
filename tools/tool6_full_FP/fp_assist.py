@@ -39,8 +39,17 @@ def format_proposed_value(value: float, unit: str = "") -> str:
 def propose_value(process_id: str, spec: dict[str, Any]) -> dict[str, str] | None:
     """Retorna {value, sensor_id, unit} ou None."""
     fill_type = spec.get("fill_type") or ""
+    field_name = spec.get("field") or ""
+    
     if fill_type == "checkbox":
         return {"value": "sim", "sensor_id": "", "unit": ""}
+
+    # NOVA LÓGICA: Proposta automática para campos de data
+    if field_name == "Data" and fill_type == "manual":
+        from tools.tool1_monitor_process.scenario_engine import ScenarioEngine
+        current_time = ScenarioEngine.get().now()
+        formatted_date = current_time.strftime("%d/%m/%Y")
+        return {"value": formatted_date, "sensor_id": "system_clock", "unit": ""}
 
     sensor_id = extract_sensor_id_from_spec(spec)
     if fill_type != "auto_validated" or not sensor_id:

@@ -14,6 +14,7 @@ class FpRuleContext:
     step_overdue: bool
     completed_step_id: str
     current_step_id: str
+    date_needs_update: bool = False
 
     @property
     def in_attention_scope(self) -> bool:
@@ -42,7 +43,12 @@ def is_actionable(spec: dict[str, Any], ctx: FpRuleContext) -> bool:
     fill_type = spec.get("fill_type") or ""
     trigger = spec.get("fill_trigger") or ""
     section = spec.get("section") or ""
+    field_name = spec.get("field") or ""
     spec_step = spec.get("_step_id") or ""
+
+    # NOVA REGRA: Campos de Data são acionáveis quando desatualizados ou em atenção
+    if field_name == "Data" and fill_type == "manual" and trigger == "immediate":
+        return ctx.date_needs_update or ctx.in_attention_scope
 
     if is_conditional(spec):
         return ctx.has_deviation or ctx.has_sensor_alert or ctx.step_overdue
@@ -62,6 +68,13 @@ def is_actionable(spec: dict[str, Any], ctx: FpRuleContext) -> bool:
 def due_reason(spec: dict[str, Any], ctx: FpRuleContext) -> str:
     if not is_actionable(spec, ctx):
         return ""
+    
+    field_name = spec.get("field") or ""
+    if field_name == "Data" and ctx.date_needs_update:
+        return "date_outdated"
+    if field_name == "Data" and (spec.get("fill_type") == "manual" and spec.get("fill_trigger") == "immediate"):
+        return "date_manual"
+    
     if is_conditional(spec):
         return "conditional_deviation"
     if (spec.get("fill_trigger") or "") == "on_completion":
