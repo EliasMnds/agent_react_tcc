@@ -27,6 +27,7 @@ class SensorStateStore:
         self._catalog = catalog
         self._readings: dict[str, dict[str, RuntimeSensorReading]] = {}
         self._runtime_overrides: dict[str, dict[str, SensorOverride]] = {}
+        self._resolved: dict[str, set[str]] = {}
 
     def _context_for_sensor(
         self,
@@ -59,7 +60,6 @@ class SensorStateStore:
         existing: RuntimeSensorReading | None,
         pds_default: SensorDefault | None,
     ) -> RuntimeSensorReading:
-        override = profile.sensor_overrides.get(sensor_id)
         thresholds = self._thresholds_for(entry, step_ctx)
         variable = (step_ctx.variable if step_ctx else "") or entry.variable
         parsed = parse_thresholds(
@@ -68,6 +68,21 @@ class SensorStateStore:
             fallback_unit=pds_default.unit if pds_default else "",
         )
 
+        if sensor_id in self._resolved.get(process_id, set()):
+            value = nominal_in_normal_zone(parsed)
+            unit = (pds_default.unit if pds_default else parsed.unit) or extract_unit_from_variable(variable)
+            sensor_name = (pds_default.sensor_name if pds_default else "") or variable or sensor_id
+            expected_range = (pds_default.expected_range if pds_default else "") or parsed.expected_range
+            return RuntimeSensorReading(
+                sensor_id=sensor_id,
+                sensor_name=sensor_name,
+                value=value,
+                unit=unit,
+                expected_range=expected_range,
+                status="normal",
+            )
+
+        override = profile.sensor_overrides.get(sensor_id)
         if override is not None:
             value = override.value if override.value is not None else nominal_in_normal_zone(parsed)
             expected_range = override.expected_range or pds_default.expected_range if pds_default else parsed.expected_range
@@ -114,7 +129,12 @@ class SensorStateStore:
             )
 
         if existing is not None:
-            status = compute_status(existing.value, parsed=parsed)
+            # O valor nominal não vira warning só porque o texto do passo seguinte
+            # parseia um limiar diferente. Desvio real entra por perfil ou override.
+            if existing.status in {"normal", "warning", "critical"}:
+                status = existing.status
+            else:
+                status = compute_status(existing.value, parsed=parsed)
             return RuntimeSensorReading(
                 sensor_id=sensor_id,
                 sensor_name=existing.sensor_name,
@@ -196,6 +216,13 @@ class SensorStateStore:
             if sensor_id in process_readings
         ]
 
+    def resolve_sensor(self, process_id: str, sensor_id: str) -> None:
+        """Ignora perfil e override: a leitura volta ao normal."""
+        self._resolved.setdefault(process_id, set()).add(sensor_id)
+        overrides = self._runtime_overrides.get(process_id)
+        if overrides is not None:
+            overrides.pop(sensor_id, None)
+
     def apply_runtime_override(
         self,
         process_id: str,
@@ -206,9 +233,13 @@ class SensorStateStore:
         process_overrides = self._runtime_overrides.setdefault(process_id, {})
         process_overrides[sensor_id] = override
 
+    def all_readings(self, process_id: str) -> list[RuntimeSensorReading]:
+        return list(self._readings.get(process_id, {}).values())
+
     def get_reading(self, process_id: str, sensor_id: str) -> RuntimeSensorReading | None:
         return self._readings.get(process_id, {}).get(sensor_id)
 
     def clear(self) -> None:
         self._readings.clear()
         self._runtime_overrides.clear()
+        self._resolved.clear()

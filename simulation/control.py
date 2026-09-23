@@ -122,13 +122,13 @@ def parse_cli_argv(argv: list[str]) -> SimCommand | None:
 def execute_command(cmd: SimCommand, engine: SimulationEngine) -> SimCommandResult:
     """Executa um comando contra o SimulationEngine."""
     if cmd.subcommand == "reset-turn":
-        from core.turn_memory import TurnMemory
+        from simulation.session import reset_turn
 
-        TurnMemory.reset()
+        reset_turn()
         return SimCommandResult(
             ok=True,
-            message="Memória do turno zerada",
-            details={"reset": "turn_memory"},
+            message="Memória do turno e Folha de Processo zeradas",
+            details={"reset": "turn_memory_and_fp"},
         )
 
     if cmd.subcommand == "status" and not cmd.process_id:

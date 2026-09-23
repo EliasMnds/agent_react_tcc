@@ -10,11 +10,14 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+import config
+from core.agent_control import AgentControl
 from core.agent_log import AgentLog
+from core.consult_chat import get_consult_worker
 from core.metrics import RuntimeMetrics
 from core.user_input import get_broker
 from simulation.control import SimCommand, execute_command
-from simulation.engine import SimulationEngine
+from simulation.engine import HandoffNotPending, SimulationEngine
 from tools.tool1_monitor_process.scenario_engine import normalize_process_id
 from tools.tool6_full_FP.tool import GetFpStatusTool
 
@@ -25,7 +28,7 @@ _VALID_SIM = frozenset({"advance", "set", "event", "status", "reset-turn"})
 DEMO_SCENARIOS = {
     "critical_bearing": {
         "title": "Alerta Crítico de Mancal",
-        "description": "Simula superaquecimento do mancal principal (71°C). O agente detecta automaticamente, classifica como WARNING, consulta sensores específicos, notifica o operador e evita spam de alertas duplicados.",
+        "description": "Simula superaquecimento do mancal principal (71°C) quando CA02 está em execução. O agente detecta, classifica como WARNING, consulta sensores, notifica o operador e evita spam de alertas duplicados.",
         "capabilities": ["Detecção Automática", "Notificação Inteligente", "Anti-spam"],
         "duration": "30-60 segundos",
         "commands": [
@@ -39,16 +42,6 @@ DEMO_SCENARIOS = {
         "duration": "45-90 segundos",
         "commands": [
             {"subcommand": "advance", "process_id": "CA01", "minutes": 13}
-        ]
-    },
-    "multiple_processes": {
-        "title": "Múltiplos Processos em Atenção",
-        "description": "Ativa alertas simultâneos em dois processos (mancal CA02 + óleo CA03). Demonstra capacidade do agente de monitorar múltiplos pontos, priorizar ações e otimizar recursos do sistema.",
-        "capabilities": ["Monitoramento Paralelo", "Priorização", "Eficiência"],
-        "duration": "60-90 segundos",
-        "commands": [
-            {"subcommand": "set", "process_id": "CA02", "args": ["SEN-BRT-02", "71", "warning"]},
-            {"subcommand": "set", "process_id": "CA03", "args": ["SEN-CON-02", "68", "warning"]}
         ]
     },
     "contextual_rag": {
@@ -79,6 +72,10 @@ app = FastAPI(title="Agent ReAct — Dashboard", version="e7")
 
 class TextBody(BaseModel):
     text: str = ""
+
+
+class ControlBody(BaseModel):
+    paused: bool
 
 
 class SimBody(BaseModel):
@@ -121,8 +118,20 @@ def presentation() -> FileResponse:
 
 @app.get("/api/plant")
 def plant() -> dict[str, Any]:
-    output = _sim().get_monitor_output()
-    return output.model_dump()
+    sim = _sim()
+    payload = sim.get_monitor_output().model_dump()
+    payload["scenario_now"] = sim.now().isoformat(timespec="seconds")
+    payload["time_scale"] = config.SCENARIO_TIME_SCALE
+    return payload
+
+
+@app.post("/api/chain/confirm")
+def chain_confirm() -> dict[str, Any]:
+    try:
+        handoff = _sim().confirm_handoff()
+    except HandoffNotPending as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"ok": True, "handoff": handoff.model_dump()}
 
 
 @app.get("/api/processes/{process_id}/sensors")
@@ -130,7 +139,7 @@ def sensors(process_id: str) -> dict[str, Any]:
     pid = normalize_process_id(process_id)
     if pid not in _known_process_ids():
         raise HTTPException(status_code=404, detail=f"Processo desconhecido: {pid}")
-    _sim().ensure_process(pid)
+    _sim().ensure_configured(pid)
     return _sim().get_sensor_readings(pid).model_dump()
 
 
@@ -150,6 +159,17 @@ def log(n: int = Query(default=40, ge=1, le=200)) -> dict[str, Any]:
     return {"events": AgentLog.get().recent(n)}
 
 
+@app.get("/api/control")
+def control_get() -> dict[str, Any]:
+    return AgentControl.get().snapshot()
+
+
+@app.post("/api/control")
+def control_post(body: ControlBody) -> dict[str, Any]:
+    paused = AgentControl.get().set_paused(body.paused)
+    return {"paused": paused}
+
+
 @app.get("/api/scenarios")
 def get_demo_scenarios() -> dict[str, Any]:
     return {"scenarios": DEMO_SCENARIOS}
@@ -157,7 +177,7 @@ def get_demo_scenarios() -> dict[str, Any]:
 
 @app.get("/api/ask")
 def ask() -> Response:
-    payload = AgentLog.get().pending_ask
+    payload = AgentLog.get().get_pending_ask()
     return Response(
         content=json.dumps(payload, ensure_ascii=False),
         media_type="application/json",
@@ -175,18 +195,18 @@ def answer(body: TextBody) -> dict[str, Any]:
     return {"ok": True}
 
 
+@app.get("/api/chat")
+def chat_get() -> dict[str, Any]:
+    return AgentLog.get().chat_snapshot()
+
+
 @app.post("/api/chat")
 def chat(body: TextBody) -> dict[str, Any]:
     try:
-        broker = get_broker()
+        worker = get_consult_worker()
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    status = broker.submit_chat(body.text)
-    if status == "waiting_for_answer":
-        raise HTTPException(
-            status_code=409,
-            detail="Responda a pergunta pendente antes de enviar chat.",
-        )
+    status = worker.submit(body.text)
     if status == "empty":
         raise HTTPException(status_code=400, detail="Texto vazio.")
     return {"ok": True}

@@ -10,6 +10,7 @@ from core import reasoning
 from core.error_handling import ToolExecutionError, log_error
 from core.state import AgentState
 from core.turn_memory import TurnMemory
+from core.agent_control import ticks_enabled
 from core.agent_log import AgentLog
 from core.metrics import RuntimeMetrics
 from core.ui import get_ui
@@ -80,6 +81,9 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
         try:
             event: str = event_queue.get(timeout=1)
         except queue.Empty:
+            continue
+
+        if event == "tick" and not ticks_enabled():
             continue
 
         ui.cycle_divider()

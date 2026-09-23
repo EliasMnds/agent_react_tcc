@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import queue
+import tempfile
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -184,7 +186,7 @@ def test_plant_status_lists_processes() -> None:
     ids = [row["process_id"] for row in result.details["processes"]]
     assert "CA07" in ids
     ca07 = next(row for row in result.details["processes"] if row["process_id"] == "CA07")
-    assert ca07["status"] == "idle"
+    assert ca07["status"] == "queued"
 
 
 def test_invalid_set_status_rejected_by_parser() -> None:
@@ -193,11 +195,19 @@ def test_invalid_set_status_rejected_by_parser() -> None:
 
 def test_parse_and_execute_reset_turn() -> None:
     from core.turn_memory import TurnMemory
+    from tools.tool6_full_FP.fp_store import FpStore
 
-    TurnMemory.get().record_alert("CA02", "SEN-BRT-02", "warning")
-    cmd = parse_command_line("sim reset-turn", ui_mode="programador")
-    assert cmd is not None
-    assert cmd.subcommand == "reset-turn"
-    result = execute_command(cmd, SimulationEngine.get())
-    assert result.ok
-    assert TurnMemory.get().should_notify_alert("CA02", "SEN-BRT-02", "warning")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        FpStore.reset()
+        FpStore._instance = FpStore(output_dir=tmp_dir)
+        (tmp_dir / "CA01.json").write_text("{}", encoding="utf-8")
+        TurnMemory.get().record_alert("CA02", "SEN-BRT-02", "warning")
+        cmd = parse_command_line("sim reset-turn", ui_mode="programador")
+        assert cmd is not None
+        assert cmd.subcommand == "reset-turn"
+        result = execute_command(cmd, SimulationEngine.get())
+        assert result.ok
+        assert TurnMemory.get().should_notify_alert("CA02", "SEN-BRT-02", "warning")
+        assert FpStore._instance is None
+        assert not (tmp_dir / "CA01.json").exists()

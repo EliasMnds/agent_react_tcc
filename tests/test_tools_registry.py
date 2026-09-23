@@ -14,14 +14,15 @@ EXPECTED_TOOLS = (
     "get_fp_status",
     "fill_fp_field",
     "export_fp",
+    "acknowledge_warning",
 )
 
 
-def test_registry_has_nine_tools() -> None:
+def test_registry_has_ten_tools() -> None:
     registry = _build_registry()
     schemas = registry.to_openai_tools()
     names = {s["function"]["name"] for s in schemas}
-    assert len(schemas) == 9
+    assert len(schemas) == 10
     assert names == set(EXPECTED_TOOLS)
 
 

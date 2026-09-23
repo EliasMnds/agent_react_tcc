@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import tempfile
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from core.agent_log import AgentLog
 from core.turn_memory import TurnMemory, extract_process_id, extract_sensor_id
 from simulation.control import SimCommand, execute_command, parse_command_line
 from simulation.engine import SimulationEngine, inject_for_tests
@@ -63,6 +66,26 @@ def test_duplicate_alert_is_suppressed() -> None:
     assert first.action == "notified"
     assert second.action == "suppressed"
     assert ui.notify.call_count == 1
+
+
+def test_notify_records_kind_on_dashboard() -> None:
+    ui = MagicMock()
+    with patch("tools.tool4_user_io.tool.get_ui", return_value=ui), patch(
+        "config.SILENT_USER_IO", False
+    ):
+        NotifyUserTool().run(
+            message="CA01 A.1 → A.2",
+            level="info",
+            process_id="CA01",
+            kind="step",
+            previous_step_id="A.1",
+            current_step_id="A.2",
+        )
+    event = AgentLog.get().recent(1)[0]
+    assert event["kind"] == "notify"
+    assert event["notify_kind"] == "step"
+    assert event["action"] == "notified"
+    assert event["level"] == "info"
 
 
 def test_escalation_warning_to_critical_notifies() -> None:
@@ -168,10 +191,15 @@ def test_sim_reset_turn_allows_alert_again() -> None:
         assert tool.run(**kwargs).action == "notified"
         assert tool.run(**kwargs).action == "suppressed"
 
-        cmd = parse_command_line("sim reset-turn", ui_mode="programador")
-        assert cmd is not None
-        result = execute_command(cmd, SimulationEngine.get())
-        assert result.ok
+        from tools.tool6_full_FP.fp_store import FpStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            FpStore.reset()
+            FpStore._instance = FpStore(output_dir=Path(tmp))
+            cmd = parse_command_line("sim reset-turn", ui_mode="programador")
+            assert cmd is not None
+            result = execute_command(cmd, SimulationEngine.get())
+            assert result.ok
 
         assert tool.run(**kwargs).action == "notified"
     assert ui.notify.call_count == 2

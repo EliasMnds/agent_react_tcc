@@ -20,7 +20,7 @@ class MonitorProcessTool(BaseTool):
         for entry in sim.plant.processes:
             sim.ensure_process(entry.process_id, entry.status)
         sim.tick_all()
-        output = sim.get_monitor_output(process_id)
+        output = sim.get_monitor_output(process_id, announce_handoff=True)
         if config.UI_MODE == "programador":
             ui = get_ui()
             for proc in output.processes:

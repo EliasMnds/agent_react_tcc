@@ -116,6 +116,9 @@ def _bootstrap(scenario: dict[str, Any], fp_dir: Path) -> SimulationEngine:
         except FileNotFoundError:
             continue
     sim.tick_all()
+    focus = scenario.get("chain_focus")
+    if focus:
+        sim.place_on_chain(str(focus))
     _apply_setup(sim, scenario.get("setup") or [])
     extra_ticks = max(0, int(scenario.get("max_ticks") or 0) - 1)
     for _ in range(extra_ticks):

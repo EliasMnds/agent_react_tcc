@@ -27,7 +27,7 @@ def compute_attention(
     Idle/finished não pedem sensors no ciclo padrão.
     Prioridade: critical > warning > evento > avanço de passo > overdue.
     """
-    if snapshot.status in {"idle", "finished"}:
+    if snapshot.status in {"idle", "finished", "queued"}:
         return False, ""
 
     reasons: list[str] = []

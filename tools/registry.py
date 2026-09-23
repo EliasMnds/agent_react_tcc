@@ -14,9 +14,12 @@ class ToolRegistry:
     def register(self, tool: BaseTool) -> None:
         self._tools[tool.name] = tool
 
-    def to_openai_tools(self) -> list[dict]:
+    def to_openai_tools(self, names: frozenset[str] | set[str] | None = None) -> list[dict]:
         """Retorna a lista de schemas no formato esperado pela API OpenAI."""
-        return [t.to_openai_schema() for t in self._tools.values()]
+        tools = self._tools.values()
+        if names is not None:
+            tools = [t for t in tools if t.name in names]
+        return [t.to_openai_schema() for t in tools]
 
     def dispatch(self, name: str, arguments: str | dict) -> str:
         """

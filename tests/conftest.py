@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import config
+from core.agent_control import AgentControl
 from core.agent_log import AgentLog
 from core.metrics import RuntimeMetrics
 
@@ -22,6 +23,7 @@ _UNIT = frozenset(
         "test_error_handling.py",
         "test_tools_registry.py",
         "test_get_current_time.py",
+        "test_agent_control.py",
     }
 )
 _EVALUATION = frozenset(
@@ -54,7 +56,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 def _e8_quiet_defaults(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(config, "LOG_JSONL", False)
     AgentLog.reset()
+    AgentControl.reset()
     RuntimeMetrics.reset()
     yield
     AgentLog.reset()
+    AgentControl.reset()
     RuntimeMetrics.reset()

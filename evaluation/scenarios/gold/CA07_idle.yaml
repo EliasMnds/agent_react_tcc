@@ -1,5 +1,5 @@
 id: CA07_idle
-description: CA07 permanece idle e sem needs_attention no pack banca.
+description: CA07 permanece na fila da cadeia e sem needs_attention no pack banca.
 plant: banca
 max_ticks: 1
 it_ref: "IT_CA07.json · A.1"
@@ -10,4 +10,4 @@ expectations:
     needs_attention: false
   - type: step_id
     process_id: CA07
-    status: idle
+    status: queued

@@ -21,7 +21,7 @@ def run_rule_cycle(registry) -> list[dict[str, Any]]:
     traces.append({"tool": "monitor_process", "args": {}, "observation": raw})
     monitor = _parse(raw)
     for proc in monitor.get("processes") or []:
-        if proc.get("status") == "idle":
+        if proc.get("status") in {"idle", "queued", "finished"}:
             continue
         pid = proc.get("process_id")
         if not pid:

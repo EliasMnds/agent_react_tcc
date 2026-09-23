@@ -20,15 +20,19 @@ import time
 
 import config
 from core import agent
+from core.agent_control import ticks_enabled
+from core.consult_chat import init_consult_worker
 from core.ui import get_ui, init_ui
 from core.user_input import get_broker, init_broker
 from simulation.control import SimCommandResult
+from simulation.session import reset_session_on_start
 from tools.registry import ToolRegistry
 from tools.tool1_monitor_process.tool import MonitorProcessTool
 from tools.tool2_sensors.tool import SensorsTool
 from tools.tool3_manual_rag.tool import ConsultManualTool
 from tools.tool4_user_io.tool import AskUserTool, NotifyUserTool
 from tools.tool5_get_current_time.tool import GetCurrentTimeTool
+from tools.acknowledge_warning.tool import AcknowledgeWarningTool
 from tools.tool6_full_FP.tool import ExportFpTool, FillFpFieldTool, GetFpStatusTool
 
 
@@ -43,16 +47,25 @@ def _build_registry() -> ToolRegistry:
     registry.register(GetFpStatusTool())
     registry.register(FillFpFieldTool())
     registry.register(ExportFpTool())
+    registry.register(AcknowledgeWarningTool())
     return registry
+
+
+def enqueue_autonomous_tick(event_queue: queue.Queue) -> bool:
+    """Enfileira um tick a menos que o agente esteja pausado."""
+    if not ticks_enabled():
+        return False
+    event_queue.put("tick")
+    return True
 
 
 def _timer_thread(event_queue: queue.Queue, stop: threading.Event) -> None:
     """Dispara um 'tick' imediatamente e depois a cada TIMER_INTERVAL_SECONDS."""
-    event_queue.put("tick")
+    enqueue_autonomous_tick(event_queue)
     while not stop.is_set():
         stop.wait(timeout=config.TIMER_INTERVAL_SECONDS)
         if not stop.is_set():
-            event_queue.put("tick")
+            enqueue_autonomous_tick(event_queue)
 
 
 def _on_sim_result(result: SimCommandResult) -> None:
@@ -120,6 +133,8 @@ def main() -> None:
     if args.plant:
         os.environ["PLANT_CONFIG"] = args.plant
         config.PLANT_CONFIG = args.plant
+    reset_session_on_start()
+    init_consult_worker()
     ui = init_ui(args.mode)
     ui.banner()
 

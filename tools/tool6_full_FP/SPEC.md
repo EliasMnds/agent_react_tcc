@@ -136,7 +136,7 @@ O modelo **não** deve iterar `pending_fields` perguntando data de todos os CAs.
 
 1. Recusa campo `conditional` sem desvio (`ValueError` na observation).
 2. Recusa `operator_confirmed=false` (`Confirme com ask_user antes de preencher.`).
-3. Grava no `FpStore`; marca o campo na `TurnMemory` (não perguntar de novo).
+3. Une o campo no `FpStore` (e no JSON) pela chave seção/campo/`row_id`; campos anteriores do mesmo processo permanecem. Marca o campo na `TurnMemory` (não perguntar de novo).
 
 ### Exemplo — depois do `s` do operador
 
@@ -218,5 +218,5 @@ Artefato que o professor pode abrir no Explorer — prova de que o ciclo ReAct *
 |------|----------------|
 | HITL = prompt + boolean | Segurança / E9 ausente |
 | Se o modelo ignorar `actionable_fields` | Spam de cabeçalho (E4 existe para evitar) |
-| Store só vive no processo Python | Sem `--resume` persistente da FP entre *processos* do SO (export é o dossiê) |
+| Arranque do Agent | Simulação e `TurnMemory` zeradas; JSON da FP permanece e o store recarrega. Folha em branco: `sim reset-turn` |
 | Variabilidade live | Outro run pode pular FP mesmo com o mesmo prompt |

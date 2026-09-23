@@ -34,6 +34,15 @@ def _sim():
     return SimulationEngine._instance
 
 
+def _ensure_fp_process(process_id: str) -> ScenarioEngine:
+    """Garante o processo sem tirá-lo da fila da cadeia."""
+    from simulation.engine import SimulationEngine
+
+    engine = ScenarioEngine.get()
+    SimulationEngine.get().ensure_configured(process_id)
+    return engine
+
+
 def _rule_context(process_id: str, snapshot) -> FpRuleContext:
     sim = _sim()
     has_deviation = False
@@ -123,8 +132,7 @@ class GetFpStatusTool(BaseTool):
     args_schema = GetFpStatusInput
 
     def run(self, process_id: str) -> GetFpStatusOutput:
-        engine = ScenarioEngine.get()
-        engine.ensure_process(process_id, "active")
+        engine = _ensure_fp_process(process_id)
         snapshot = engine.get_step_snapshot(process_id)
         tagged = _tagged_specs(process_id, snapshot)
         status = FpStore.get().get_status(
@@ -194,8 +202,7 @@ class FillFpFieldTool(BaseTool):
         operator_confirmed: bool = False,
         row_id: int = 0,
     ) -> FillFpFieldOutput:
-        engine = ScenarioEngine.get()
-        engine.ensure_process(process_id, "active")
+        engine = _ensure_fp_process(process_id)
         snapshot = engine.get_step_snapshot(process_id)
         spec = _find_spec(process_id, snapshot, section, field)
         fill_type = spec.get("fill_type", "")

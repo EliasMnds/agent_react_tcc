@@ -23,21 +23,50 @@
       background: var(--bg); color: var(--text);
       font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 15px;
+      height: 100%;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      height: 100vh;
     }
     header {
-      display: flex; align-items: baseline; gap: 1rem;
+      display: flex; align-items: center; gap: 1rem;
       padding: 0.75rem 1.25rem;
       border-bottom: 1px solid var(--border);
       background: var(--panel);
+      flex-shrink: 0;
     }
     header h1 { font-size: 1.1rem; margin: 0; font-weight: 600; }
     header .hint { color: var(--muted); font-size: 0.85rem; }
+    header .hint.is-paused { color: var(--warn); }
+    .header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .header-actions button.ghost {
+      margin: 0;
+      font-size: 0.8rem;
+    }
+    #control-open {
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      padding: 0.28rem 0.45rem;
+      min-width: 2rem;
+    }
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+    }
     main {
       display: grid;
       grid-template-columns: 1fr 22rem;
       gap: 1rem;
       padding: 1rem;
-      min-height: calc(100vh - 3rem);
     }
     .cards {
       display: grid;
@@ -57,8 +86,83 @@
     }
     .card.selected { outline: 2px solid var(--accent); }
     .card.attention { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+    .card.warning {
+      background: var(--warn);
+      border-color: var(--warn);
+      color: #0b1220;
+    }
+    .card.warning .meta { color: #3d3518; }
+    .card.warning .star { color: #0b1220; }
+    .card.critical {
+      background: var(--crit);
+      border-color: var(--crit);
+      color: #fff;
+    }
+    .card.critical .meta { color: #f5d0d0; }
+    .card.critical .star { color: #fff; }
     .card .pid { font-weight: 700; letter-spacing: 0.04em; }
     .card .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+    .scenario-clock {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .chain-wrap { margin-bottom: 0.75rem; }
+    .chain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.4rem;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .chain-node { color: var(--muted); }
+    .chain-node.run { color: var(--text); font-weight: 700; }
+    .chain-node.done { color: var(--ok); }
+    .chain-arrow { color: var(--border); }
+    .handoff {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .handoff p { margin: 0 0 0.45rem; }
+    .warnings {
+      background: var(--panel);
+      border: 1px solid var(--warn);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .warnings p { margin: 0 0 0.35rem; }
+    .warnings .accepted { color: var(--muted); }
+    .chrono .bar {
+      height: 6px;
+      background: #2b3545;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 0.4rem;
+    }
+    .chrono .bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+    .chrono.over .bar span { background: var(--crit); }
+    .chrono-time {
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      margin-top: 0.25rem;
+    }
+    .detail-chrono { margin-bottom: 0.8rem; }
+    .detail-chrono .chrono-time { font-size: 1.35rem; }
+    .card.warning .chrono-time,
+    .card.critical .chrono-time,
+    .card.warning .chrono .meta,
+    .card.critical .chrono .meta { color: inherit; }
+    html.kiosk .scenario-clock { display: inline; font-size: 1rem; color: var(--text); }
+    html.kiosk .chain-wrap,
+    html.kiosk .handoff { display: block; }
     .star { color: var(--warn); font-weight: 700; }
     .side { display: flex; flex-direction: column; gap: 0.75rem; }
     section.panel {
@@ -75,7 +179,7 @@
     .st-normal { color: var(--ok); }
     .st-warning { color: var(--warn); }
     .st-critical { color: var(--crit); font-weight: 700; }
-    .log { max-height: 14rem; overflow: auto; font-size: 0.8rem; }
+    .log { overflow: auto; font-size: 0.8rem; }
     .log .row { margin-bottom: 0.35rem; }
     .log .kind { color: var(--accent); font-weight: 600; }
     .log .ts { color: var(--muted); }
@@ -98,10 +202,13 @@
     .ask-box { border-color: var(--accent); }
     .empty { color: var(--muted); }
     html.kiosk main { grid-template-columns: 1fr; }
-    html.kiosk .side, html.kiosk .hint { display: none; }
-    html.kiosk .chat-panel,
+    html.kiosk .side { display: none; }
+    html.kiosk .hint { display: none; }
+    html.kiosk .hint.is-paused { display: inline; }
     html.kiosk .sim-panel,
-    html.kiosk .log-panel { display: none; }
+    html.kiosk .agent-dock,
+    html.kiosk #chat-fab,
+    html.kiosk #chat-modal { display: none !important; }
     html.kiosk .cards { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; }
     html.kiosk .card.attention {
       font-size: 28px;
@@ -192,15 +299,190 @@
 
     /* Ocultar modal em modo kiosk */
     html.kiosk .sim-panel { display: none; }
+
+    .chat-thread {
+      flex: 1;
+      min-height: 10rem;
+      max-height: 20rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.5rem;
+    }
+    .bubble {
+      max-width: 95%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      white-space: pre-wrap;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #243044;
+    }
+    .bubble.assistant {
+      align-self: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .chat-status {
+      color: var(--accent);
+      font-size: 0.8rem;
+      margin: 0 0 0.45rem;
+      min-height: 1.1em;
+    }
+    #chat-fab {
+      position: fixed;
+      right: 1rem;
+      bottom: 3.2rem;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: min(22rem, calc(100vw - 2rem));
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.5rem 0.9rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    #chat-fab.busy { border-color: var(--accent); color: var(--accent); }
+    #chat-fab[hidden] { display: none !important; }
+    #chat-fab-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #chat-modal {
+      position: fixed;
+      right: 1rem;
+      bottom: 3.2rem;
+      z-index: 41;
+      width: 28rem;
+      max-width: calc(100vw - 2rem);
+      max-height: min(40rem, calc(100vh - 5.5rem));
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    #chat-modal.expanded {
+      width: 36rem;
+      max-height: calc(100vh - 5.5rem);
+    }
+    #chat-modal.expanded .chat-thread {
+      max-height: min(28rem, calc(100vh - 8rem));
+    }
+    #chat-modal[hidden] { display: none !important; }
+    .chat-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .chat-modal-head h2 {
+      margin: 0;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .chat-modal-actions {
+      display: flex;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+    .chat-modal-actions button.ghost {
+      margin: 0;
+      padding: 0.28rem 0.5rem;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .agent-dock {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+    }
+    .agent-dock.collapsed {
+      height: 2.4rem;
+    }
+    .agent-dock.collapsed .dock-log { display: none; }
+    .agent-dock:not(.collapsed) {
+      height: 36vh;
+    }
+    .dock-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      height: 2.4rem;
+      padding: 0 1rem;
+      background: transparent;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      text-align: left;
+    }
+    .dock-bar .dock-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .dock-bar .dock-preview {
+      flex: 1;
+      color: var(--muted);
+      font-size: 0.8rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dock-bar .dock-toggle {
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .dock-log {
+      flex: 1;
+      min-height: 0;
+      padding: 0 1rem 0.75rem;
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>Monitoramento da planta</h1>
-    <span class="hint">espelho do SimulationEngine · 1 s</span>
+    <span id="scenario-clock" class="scenario-clock">tempo de cenário —</span>
+    <span id="header-hint" class="hint">atualiza a cada 1 s</span>
+    <div class="header-actions">
+      <button type="button" class="ghost" id="sound-toggle">Som</button>
+      <button type="button" class="ghost" id="control-open" aria-label="Controle do agente">···</button>
+    </div>
   </header>
+  <div class="workspace">
   <main>
     <div>
+      <div id="chain-wrap" class="chain-wrap">
+        <div id="chain" class="chain"></div>
+        <div id="active-chrono"></div>
+      </div>
+      <div id="handoff" class="handoff" hidden></div>
+      <div id="warnings" class="warnings" hidden></div>
       <div id="cards" class="cards"></div>
       <p id="kiosk-empty" class="empty" hidden>Nenhum processo em atenção.</p>
     </div>
@@ -209,14 +491,11 @@
         <h2>Detalhe</h2>
         <p class="empty" id="detail-empty">Selecione um processo.</p>
         <div id="detail-body" hidden>
+          <div id="detail-chrono" class="detail-chrono"></div>
           <div id="sensors"></div>
           <h2 style="margin-top:0.8rem">Folha de processo</h2>
           <div id="fp"></div>
         </div>
-      </section>
-      <section class="panel log-panel">
-        <h2>Agente</h2>
-        <div id="log" class="log empty">Aguardando ciclos…</div>
       </section>
       <section class="panel ask-box" id="ask-panel" hidden>
         <h2>Pergunta (HITL)</h2>
@@ -224,11 +503,8 @@
         <p id="ask-fp" class="empty"></p>
         <input id="ask-input" type="text" placeholder="s confirma · n recusa · ou valor" autocomplete="off">
         <button class="act" id="ask-send" type="button">Responder</button>
-      </section>
-      <section class="panel chat-panel">
-        <h2>Chat com o agente</h2>
-        <textarea id="chat" rows="2" placeholder="Mensagem livre (mesmo broker do terminal)"></textarea>
-        <button class="act" id="chat-send" type="button">Enviar</button>
+        <button class="ghost" id="ask-resolved" type="button">Warning resolvido</button>
+        <button class="ghost" id="ask-bypass" type="button">Seguir mesmo com o warning</button>
       </section>
       <section class="panel sim-panel">
         <h2>Cenários Demonstrativos</h2>
@@ -238,6 +514,46 @@
       </section>
     </div>
   </main>
+  </div>
+  <aside id="agent-dock" class="agent-dock collapsed">
+    <button type="button" id="dock-toggle" class="dock-bar" aria-expanded="false">
+      <span class="dock-title">Agente</span>
+      <span id="dock-preview" class="dock-preview">Aguardando ciclos…</span>
+      <span id="dock-chevron" class="dock-toggle">mostrar</span>
+    </button>
+    <div id="log" class="log dock-log empty">Aguardando ciclos…</div>
+  </aside>
+
+  <button type="button" id="chat-fab" aria-expanded="false">
+    <span id="chat-fab-label">Consulta</span>
+  </button>
+  <div id="chat-modal" hidden>
+    <div class="chat-modal-head">
+      <h2>Consulta</h2>
+      <div class="chat-modal-actions">
+        <button type="button" class="ghost" id="chat-expand" aria-pressed="false">Expandir</button>
+        <button type="button" class="ghost" id="chat-minimize">Minimizar</button>
+      </div>
+    </div>
+    <div id="chat-thread" class="chat-thread">
+      <p class="empty">Pergunte sobre a planta, ITs ou sensores.</p>
+    </div>
+    <p id="chat-status" class="chat-status" hidden></p>
+    <textarea id="chat" rows="2" placeholder="Pergunta ao consultor (não altera a planta)"></textarea>
+    <button class="act" id="chat-send" type="button">Enviar</button>
+  </div>
+
+  <div id="control-modal" class="modal" hidden>
+    <div class="modal-content">
+      <h3>Controle do agente</h3>
+      <p id="control-state">Em execução.</p>
+      <p class="empty">Pausa só os ciclos autônomos. Consulta e perguntas HITL seguem.</p>
+      <div class="modal-actions">
+        <button class="act" id="control-toggle" type="button">Pausar</button>
+        <button class="ghost" id="control-close" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal para cenários demonstrativos -->
   <div id="scenario-modal" class="modal" hidden>
@@ -262,6 +578,139 @@
 
     let selected = null;
     let scenarios = {};
+    let agentPaused = false;
+    let cuesPrimed = false;
+    let lastAskKey = "";
+    let lastLogFingerprint = "";
+    let soundEnabled = sessionStorage.getItem("soundOn") !== "0";
+    let audioCtx = null;
+
+    function audioUnlocked() {
+      return !!(audioCtx && audioCtx.state === "running");
+    }
+
+    function updateSoundToggle() {
+      const btn = document.getElementById("sound-toggle");
+      if (!btn) return;
+      if (!soundEnabled) btn.textContent = "Mudo";
+      else if (!audioUnlocked()) btn.textContent = "ativar som";
+      else btn.textContent = "Som";
+    }
+
+    function unlockAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      updateSoundToggle();
+    }
+
+    function playTone(freq, duration, delay) {
+      if (!soundEnabled || !audioCtx) return;
+      const t0 = audioCtx.currentTime + (delay || 0);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.02);
+    }
+
+    function playCue(type) {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioUnlocked()) {
+        updateSoundToggle();
+        return;
+      }
+      if (type === "warning") {
+        playTone(880, 0.12, 0);
+        playTone(880, 0.12, 0.16);
+      } else if (type === "step") {
+        playTone(660, 0.15, 0);
+      } else if (type === "fp") {
+        playTone(523, 0.1, 0);
+        playTone(659, 0.12, 0.12);
+      }
+    }
+
+    function askKey(ask) {
+      if (!ask) return "";
+      const fp = ask.fp || {};
+      return [ask.question, fp.process_id, fp.section, fp.field, fp.row_id, fp.proposed_value].join("|");
+    }
+
+    function eventFingerprint(e) {
+      return [e.ts, e.kind, e.text, e.level, e.notify_kind, e.action].join("|");
+    }
+
+    function cueFromAsk(ask) {
+      const key = askKey(ask);
+      if (!cuesPrimed) {
+        lastAskKey = key;
+        return;
+      }
+      if (key && key !== lastAskKey && ask && ask.fp) playCue("fp");
+      lastAskKey = key;
+    }
+
+    function cueFromLog(events) {
+      if (!events || !events.length) {
+        if (!cuesPrimed) lastLogFingerprint = "";
+        return;
+      }
+      const fp = eventFingerprint(events[events.length - 1]);
+      if (!cuesPrimed) {
+        lastLogFingerprint = fp;
+        return;
+      }
+      if (fp === lastLogFingerprint) return;
+      const fresh = [];
+      let found = false;
+      for (let i = events.length - 1; i >= 0; i--) {
+        if (eventFingerprint(events[i]) === lastLogFingerprint) {
+          found = true;
+          break;
+        }
+        fresh.push(events[i]);
+      }
+      lastLogFingerprint = fp;
+      if (!found) return;
+      fresh.reverse();
+      for (const e of fresh) {
+        if (e.kind !== "notify" || e.action === "suppressed") continue;
+        if (e.notify_kind === "step") playCue("step");
+        else if (e.notify_kind === "alert" && (e.level === "warning" || e.level === "critical")) {
+          playCue("warning");
+        }
+      }
+    }
+
+    function renderControl(paused) {
+      agentPaused = !!paused;
+      const hint = document.getElementById("header-hint");
+      if (hint) {
+        hint.classList.toggle("is-paused", agentPaused);
+        hint.textContent = agentPaused
+          ? "agente pausado"
+          : "atualiza a cada 1 s";
+      }
+      const state = document.getElementById("control-state");
+      const toggle = document.getElementById("control-toggle");
+      if (state) state.textContent = agentPaused ? "Pausado." : "Em execução.";
+      if (toggle) toggle.textContent = agentPaused ? "Continuar" : "Pausar";
+    }
+
+    function setControlOpen(open) {
+      const modal = document.getElementById("control-modal");
+      if (!modal) return;
+      modal.hidden = !open;
+    }
 
     // Garantir que modal inicia escondido
     function initializeModal() {
@@ -269,7 +718,6 @@
       const modal = document.getElementById("scenario-modal");
       if (modal) {
         modal.hidden = true;
-        modal.style.display = "none";
         console.log("Modal inicializado como escondido");
       } else {
         console.error("Modal não encontrado durante inicialização");
@@ -289,6 +737,131 @@
       }[c]));
     }
 
+    const STATUS_LABEL = {
+      active: "em execução",
+      queued: "na fila",
+      finished: "concluído",
+      idle: "parado"
+    };
+
+    function formatScenarioMinutes(minutes) {
+      if (minutes == null || Number.isNaN(Number(minutes))) return "—";
+      const total = Math.max(0, Math.round(Number(minutes) * 60));
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function formatScenarioNow(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function chronometerHtml(p) {
+      if (!p || p.status === "queued" || p.status === "idle") return "";
+      const elapsed = Number(p.elapsed_in_step_minutes || 0);
+      const typical = p.duration_typical_minutes == null ? null : Number(p.duration_typical_minutes);
+      const time = formatScenarioMinutes(elapsed);
+      if (p.status === "finished") {
+        return `<div class="chrono"><div class="chrono-time">${time}</div><div class="meta">tempo congelado</div></div>`;
+      }
+      const ratio = typical > 0 ? Math.min(elapsed / typical, 1) : 0;
+      const pastTypical = typical != null && elapsed >= typical;
+      const waiting = pastTypical && !p.step_held;
+      const overdue = !!p.step_overdue;
+      let extra = "";
+      if (p.step_held && pastTypical) extra = "passo retido pelo warning";
+      else if (waiting) extra = "tempo do passo esgotado — avança no próximo ciclo";
+      else if (typical != null) extra = "restam " + formatScenarioMinutes(Math.max(0, typical - elapsed));
+      if (overdue && !waiting) extra = "acima do limiar";
+      const label = typical != null ? `${time} / ${formatScenarioMinutes(typical)}` : time;
+      const cls = (overdue || waiting) ? " over" : "";
+      return `<div class="chrono${cls}">
+        <div class="bar"><span style="width:${Math.round(ratio * 100)}%"></span></div>
+        <div class="chrono-time">${label}</div>
+        <div class="meta">${esc(extra)}</div>
+      </div>`;
+    }
+
+    function renderClock(plant) {
+      const el = document.getElementById("scenario-clock");
+      if (!el) return;
+      const scale = plant.time_scale != null ? plant.time_scale : 12;
+      el.textContent = `tempo de cenário ${formatScenarioNow(plant.scenario_now)} · ×${scale}`;
+    }
+
+    function renderChain(processes) {
+      const root = document.getElementById("chain");
+      if (!root) return;
+      root.innerHTML = processes.map((p, i) => {
+        let cls = "chain-node";
+        let mark = "·";
+        if (p.status === "finished") { cls += " done"; mark = "✓"; }
+        else if (p.status === "active") { cls += " run"; mark = "▶"; }
+        const arrow = i < processes.length - 1 ? '<span class="chain-arrow">→</span>' : "";
+        return `<span class="${cls}">${mark} ${esc(p.process_id)}</span>${arrow}`;
+      }).join("");
+      const active = processes.find(p => p.status === "active");
+      const box = document.getElementById("active-chrono");
+      if (!box) return;
+      if (!active) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `<div class="meta">${esc(active.process_id)} · ${esc(active.current_step_name || active.current_step_id || "")}</div>${chronometerHtml(active)}`;
+    }
+
+    function renderWarnings(processes) {
+      const el = document.getElementById("warnings");
+      if (!el) return;
+      const active = processes.find(p => p.status === "active");
+      const warnings = (active && active.warnings) || [];
+      if (!warnings.length) {
+        el.hidden = true;
+        el.innerHTML = "";
+        return;
+      }
+      el.hidden = false;
+      const head = active.step_held ? "<p>Passo retido pelo warning.</p>" : "";
+      el.innerHTML = head + warnings.map(w => {
+        const accepted = w.disposition === "bypassed";
+        const tag = accepted ? "aceito" : "em aberto";
+        const cls = accepted ? "accepted" : "";
+        return `<div class="${cls}"><strong>${esc(w.sensor_name || w.sensor_id)}</strong> ${esc(w.value)} ${esc(w.unit)} · ${tag}</div>`;
+      }).join("");
+    }
+
+    function renderHandoff(handoff) {
+      const el = document.getElementById("handoff");
+      if (!el) return;
+      if (!handoff) {
+        el.hidden = true;
+        el.innerHTML = "";
+        return;
+      }
+      el.hidden = false;
+      el.innerHTML = `<p>${esc(handoff.completed_process_id)} (${esc(handoff.completed_name)}) concluiu o roteiro. Iniciar ${esc(handoff.next_process_id)} — ${esc(handoff.next_name)}?</p>
+        <button type="button" class="act" id="handoff-confirm">Iniciar ${esc(handoff.next_process_id)}</button>`;
+      document.getElementById("handoff-confirm").addEventListener("click", confirmHandoff);
+    }
+
+    async function confirmHandoff() {
+      const btn = document.getElementById("handoff-confirm");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Iniciando…";
+      }
+      try {
+        await postJson("/api/chain/confirm", {});
+        await refresh();
+      } catch (e) {
+        alert(e.message);
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function renderCards(processes) {
       const root = document.getElementById("cards");
       root.innerHTML = "";
@@ -296,16 +869,36 @@
       document.getElementById("kiosk-empty").hidden = !(kiosk && visible.length === 0);
       for (const p of visible) {
         const btn = document.createElement("button");
-        btn.className = "card" + (p.needs_attention ? " attention" : "") + (selected === p.process_id ? " selected" : "");
+        btn.className = "card"
+          + (p.needs_attention ? " attention" : "")
+          + (p.attention_reason === "sensor_warning" ? " warning" : "")
+          + (p.attention_reason === "sensor_critical" ? " critical" : "")
+          + (selected === p.process_id ? " selected" : "");
         btn.type = "button";
         const star = p.needs_attention ? '<span class="star">*</span> ' : "";
+        const label = STATUS_LABEL[p.status] || p.status;
+        const held = p.step_held ? `<div class="meta">passo retido pelo warning</div>` : "";
         btn.innerHTML = `<div class="pid">${star}${esc(p.process_id)}</div>
-          <div class="meta">${esc(p.status)} · ${esc(p.current_step_id || "—")}</div>
-          <div class="meta">${esc(p.attention_reason || p.current_step_name || "")}</div>`;
+          <div class="meta">${esc(label)} · ${esc(p.current_step_id || "—")}</div>
+          <div class="meta">${esc(p.attention_reason || p.current_step_name || "")}</div>
+          ${held}
+          ${chronometerHtml(p)}`;
         btn.addEventListener("click", () => { selected = p.process_id; refresh(); });
         root.appendChild(btn);
       }
       if (!kiosk && !selected && processes.length) selected = processes[0].process_id;
+    }
+
+    function renderDetailChrono(processes) {
+      const el = document.getElementById("detail-chrono");
+      if (!el) return;
+      const p = processes.find(item => item.process_id === selected);
+      if (!p) {
+        el.innerHTML = "";
+        return;
+      }
+      const label = STATUS_LABEL[p.status] || p.status;
+      el.innerHTML = `<div class="meta">${esc(p.process_id)} · ${esc(label)} · ${esc(p.current_step_name || p.current_step_id || "")}</div>${chronometerHtml(p) || '<div class="meta">relógio parado</div>'}`;
     }
 
     function renderSensors(data) {
@@ -353,9 +946,11 @@
 
     function renderLog(events) {
       const el = document.getElementById("log");
+      const preview = document.getElementById("dock-preview");
       if (!events || !events.length) {
         el.classList.add("empty");
         el.textContent = "Aguardando ciclos…";
+        if (preview) preview.textContent = "Aguardando ciclos…";
         return;
       }
       el.classList.remove("empty");
@@ -363,6 +958,57 @@
         `<div class="row"><span class="ts">${esc(e.ts)}</span>
          <span class="kind">${esc(e.kind)}</span> ${esc(e.text)}</div>`
       ).join("");
+      const last = events[events.length - 1];
+      if (preview) {
+        preview.textContent = [last.kind, last.text].filter(Boolean).join(" · ");
+      }
+    }
+
+    function renderChat(data) {
+      const thread = document.getElementById("chat-thread");
+      const statusEl = document.getElementById("chat-status");
+      const fab = document.getElementById("chat-fab");
+      const fabLabel = document.getElementById("chat-fab-label");
+      if (!thread) return;
+      const messages = (data && data.messages) || [];
+      if (!messages.length) {
+        thread.innerHTML = '<p class="empty">Pergunte sobre a planta, ITs ou sensores.</p>';
+      } else {
+        thread.innerHTML = messages.map(m =>
+          `<div class="bubble ${m.role === "user" ? "user" : "assistant"}">${esc(m.text)}</div>`
+        ).join("");
+        thread.scrollTop = thread.scrollHeight;
+      }
+      const busy = !!(data && data.busy);
+      const label = busy ? (data.status_label || "Consultando…") : "";
+      if (statusEl) {
+        statusEl.hidden = !busy;
+        statusEl.textContent = label;
+      }
+      if (fab) fab.classList.toggle("busy", busy);
+      if (fabLabel) fabLabel.textContent = busy ? label : "Consulta";
+    }
+
+    function setChatOpen(open) {
+      sessionStorage.setItem("chatOpen", open ? "1" : "0");
+      const modal = document.getElementById("chat-modal");
+      const fab = document.getElementById("chat-fab");
+      if (modal) modal.hidden = !open;
+      if (fab) {
+        fab.hidden = open;
+        fab.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+    }
+
+    function setChatExpanded(expanded) {
+      sessionStorage.setItem("chatExpanded", expanded ? "1" : "0");
+      const modal = document.getElementById("chat-modal");
+      const btn = document.getElementById("chat-expand");
+      if (modal) modal.classList.toggle("expanded", expanded);
+      if (btn) {
+        btn.textContent = expanded ? "Menor" : "Expandir";
+        btn.setAttribute("aria-pressed", expanded ? "true" : "false");
+      }
     }
 
     async function loadScenarios() {
@@ -457,6 +1103,7 @@
       
       const modal = document.getElementById("scenario-modal");
       modal.hidden = false;
+      modal.style.display = "";
       
       const executeBtn = document.getElementById("modal-execute");
       const cancelBtn = document.getElementById("modal-cancel");
@@ -500,16 +1147,28 @@
       try {
         const plant = await getJson("/api/plant");
         const processes = plant.processes || [];
+        renderClock(plant);
+        renderChain(processes);
+        renderHandoff(plant.handoff);
+        renderWarnings(processes);
         renderCards(processes);
-        const [log, ask] = await Promise.all([
+        const [log, ask, chat, control] = await Promise.all([
           getJson("/api/log?n=40"),
-          fetch("/api/ask").then(r => r.json())
+          fetch("/api/ask").then(r => r.json()),
+          getJson("/api/chat"),
+          getJson("/api/control")
         ]);
         renderLog(log.events);
         renderAsk(ask);
+        renderChat(chat);
+        renderControl(control.paused);
+        cueFromAsk(ask);
+        cueFromLog(log.events);
+        cuesPrimed = true;
         if (selected && !kiosk) {
           document.getElementById("detail-empty").hidden = true;
           document.getElementById("detail-body").hidden = false;
+          renderDetailChrono(processes);
           const [sens, fp] = await Promise.all([
             getJson("/api/processes/" + encodeURIComponent(selected) + "/sensors"),
             getJson("/api/fp/" + encodeURIComponent(selected))
@@ -533,18 +1192,45 @@
       return data;
     }
 
-    document.getElementById("chat-send").addEventListener("click", async () => {
+    async function sendChat() {
       const el = document.getElementById("chat");
       const text = el.value.trim();
       if (!text) return;
-      try { await postJson("/api/chat", { text }); el.value = ""; }
-      catch (e) { alert(e.message); }
+      el.value = "";
+      try {
+        await postJson("/api/chat", { text });
+        const chat = await getJson("/api/chat");
+        renderChat(chat);
+      } catch (e) {
+        el.value = text;
+        alert(e.message);
+      }
+    }
+
+    document.getElementById("chat-send").addEventListener("click", sendChat);
+    document.getElementById("chat").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        sendChat();
+      }
     });
+
+    async function sendAnswer(text) {
+      await postJson("/api/answer", { text });
+      const el = document.getElementById("ask-input");
+      if (el) el.value = "";
+    }
 
     document.getElementById("ask-send").addEventListener("click", async () => {
       const el = document.getElementById("ask-input");
-      try { await postJson("/api/answer", { text: el.value }); el.value = ""; }
+      try { await sendAnswer(el.value); }
       catch (e) { alert(e.message); }
+    });
+    document.getElementById("ask-resolved").addEventListener("click", () => {
+      sendAnswer("Warning resolvido").catch(e => alert(e.message));
+    });
+    document.getElementById("ask-bypass").addEventListener("click", () => {
+      sendAnswer("Seguir mesmo com o warning").catch(e => alert(e.message));
     });
 
     // Event listeners dos botões de demo antigos foram removidos
@@ -562,8 +1248,85 @@
       }
     });
 
+    document.addEventListener("pointerdown", unlockAudio, { once: true });
+    document.addEventListener("keydown", unlockAudio, { once: true });
+    updateSoundToggle();
+    const soundBtn = document.getElementById("sound-toggle");
+    let unlockedAtPointerDown = false;
+    soundBtn.addEventListener("pointerdown", () => {
+      unlockedAtPointerDown = audioUnlocked();
+    });
+    soundBtn.addEventListener("click", () => {
+      if (!soundEnabled) {
+        soundEnabled = true;
+        sessionStorage.setItem("soundOn", "1");
+        unlockAudio();
+      } else if (!unlockedAtPointerDown) {
+        unlockAudio();
+      } else {
+        soundEnabled = false;
+        sessionStorage.setItem("soundOn", "0");
+      }
+      updateSoundToggle();
+    });
+
+    (function initControlModal() {
+      const openBtn = document.getElementById("control-open");
+      const closeBtn = document.getElementById("control-close");
+      const toggleBtn = document.getElementById("control-toggle");
+      const modal = document.getElementById("control-modal");
+      if (openBtn) openBtn.addEventListener("click", () => setControlOpen(true));
+      if (closeBtn) closeBtn.addEventListener("click", () => setControlOpen(false));
+      if (modal) {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) setControlOpen(false);
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", async () => {
+          try {
+            const data = await postJson("/api/control", { paused: !agentPaused });
+            renderControl(data.paused);
+          } catch (e) {
+            alert(e.message);
+          }
+        });
+      }
+    })();
+
     // Inicializar componentes
     initializeModal();  // Garantir que modal começa escondido
+    (function initDock() {
+      const dock = document.getElementById("agent-dock");
+      const btn = document.getElementById("dock-toggle");
+      const chevron = document.getElementById("dock-chevron");
+      if (!dock || !btn) return;
+      const open = sessionStorage.getItem("agentDock") === "1";
+      dock.classList.toggle("collapsed", !open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (chevron) chevron.textContent = open ? "minimizar" : "mostrar";
+      btn.addEventListener("click", () => {
+        const collapsed = dock.classList.toggle("collapsed");
+        sessionStorage.setItem("agentDock", collapsed ? "0" : "1");
+        btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        if (chevron) chevron.textContent = collapsed ? "mostrar" : "minimizar";
+      });
+    })();
+    (function initChatOverlay() {
+      setChatOpen(sessionStorage.getItem("chatOpen") === "1");
+      setChatExpanded(sessionStorage.getItem("chatExpanded") === "1");
+      const fab = document.getElementById("chat-fab");
+      const minimize = document.getElementById("chat-minimize");
+      const expand = document.getElementById("chat-expand");
+      if (fab) fab.addEventListener("click", () => setChatOpen(true));
+      if (minimize) minimize.addEventListener("click", () => setChatOpen(false));
+      if (expand) {
+        expand.addEventListener("click", () => {
+          const modal = document.getElementById("chat-modal");
+          setChatExpanded(!(modal && modal.classList.contains("expanded")));
+        });
+      }
+    })();
     refresh();
     loadScenarios();  // Carregar cenários na inicialização
     setInterval(refresh, 1000);

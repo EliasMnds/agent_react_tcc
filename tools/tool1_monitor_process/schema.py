@@ -35,13 +35,24 @@ class PendingEvent(BaseModel):
     payload: dict = Field(default_factory=dict)
 
 
+class OpenWarning(BaseModel):
+    sensor_id: str
+    sensor_name: str = ""
+    value: float = 0.0
+    unit: str = ""
+    disposition: str = Field(
+        description="'open' retém o passo; 'bypassed' foi aceito e o passo segue.",
+    )
+
+
 class ProcessInfo(BaseModel):
     process_id: str
     name: str
     status: str = Field(
         description=(
             "'active' avança o roteiro IT com o tempo simulado; "
-            "'idle' permanece no passo corrente (linha parada); "
+            "'queued' espera a vez na cadeia (relógio parado); "
+            "'idle' permanece no passo corrente (linha fora da cadeia); "
             "'finished' encerrou o roteiro do turno."
         )
     )
@@ -76,19 +87,39 @@ class ProcessInfo(BaseModel):
         default=False,
         description=(
             "True se o processo ativo exige sensors() neste ciclo "
-            "(warning/critical, evento pendente, passo avançado ou overdue). "
-            "Idle/finished ficam False."
+            "(warning/critical, evento pendente, passo avançado ou overdue), "
+            "ou se a passagem da cadeia acabou de ficar pronta (handoff_ready, uma vez). "
+            "Queued/idle/finished ficam False, salvo esse aviso único de passagem."
         ),
+    )
+    step_held: bool = Field(
+        default=False,
+        description="True se um warning em aberto segura o passo. O cronômetro continua.",
+    )
+    warnings: list[OpenWarning] = Field(
+        default_factory=list,
+        description="Sensores em warning neste processo, abertos ou aceitos (bypass).",
     )
     attention_reason: str = Field(
         default="",
         description=(
             "Motivo principal: sensor_critical | sensor_warning | pending_event | "
-            "step_advanced | step_overdue. pending_event só para sensor_alert/vehicle_event. "
+            "step_advanced | step_overdue | handoff_ready. "
+            "pending_event só para sensor_alert/vehicle_event. "
+            "handoff_ready aparece uma vez no processo que acabou de terminar, "
+            "enquanto o próximo espera confirmação no dashboard. "
             "Vazio se needs_attention=false."
         ),
     )
 
 
+class HandoffPending(BaseModel):
+    completed_process_id: str
+    completed_name: str
+    next_process_id: str
+    next_name: str
+
+
 class MonitorProcessOutput(BaseModel):
     processes: list[ProcessInfo]
+    handoff: HandoffPending | None = None

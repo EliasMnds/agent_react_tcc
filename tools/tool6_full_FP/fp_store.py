@@ -34,6 +34,37 @@ def _field_key(section: str, field_name: str, row_id: int) -> tuple[str, str, in
     return (section, field_name, row_id)
 
 
+def _entry_from_dict(raw: dict[str, Any]) -> FpFieldEntry:
+    return FpFieldEntry(
+        section=str(raw.get("section", "")),
+        field=str(raw.get("field", "")),
+        value=str(raw.get("value", "")),
+        row_id=int(raw.get("row_id", 0) or 0),
+        filled_at=str(raw.get("filled_at", "")),
+        step_id=str(raw.get("step_id", "")),
+        fill_type=str(raw.get("fill_type", "")),
+        confirmed=bool(raw.get("confirmed", True)),
+    )
+
+
+def _merge_fields(
+    ram_fields: list[FpFieldEntry], disk_fields: list[FpFieldEntry]
+) -> list[FpFieldEntry]:
+    """Une listas pela chave (section, field, row_id). RAM vence em conflito."""
+    ram_by_key = {_field_key(e.section, e.field, e.row_id): e for e in ram_fields}
+    seen: set[tuple[str, str, int]] = set()
+    merged: list[FpFieldEntry] = []
+    for entry in disk_fields:
+        key = _field_key(entry.section, entry.field, entry.row_id)
+        merged.append(ram_by_key.get(key, entry))
+        seen.add(key)
+    for entry in ram_fields:
+        key = _field_key(entry.section, entry.field, entry.row_id)
+        if key not in seen:
+            merged.append(entry)
+    return merged
+
+
 def _spec_to_dict(spec: dict[str, Any]) -> dict[str, Any]:
     return {
         "section": spec.get("section", ""),
@@ -65,17 +96,6 @@ class FpStore:
     def reset(cls) -> None:
         cls._instance = None
 
-    def _ensure_state(self, process_id: str) -> FpProcessState:
-        pid = normalize_process_id(process_id)
-        if pid not in self._states:
-            started = ScenarioEngine.get().now().isoformat(timespec="seconds")
-            loaded = self._load_from_disk(pid)
-            if loaded is not None:
-                self._states[pid] = loaded
-            else:
-                self._states[pid] = FpProcessState(process_id=pid, started_at=started)
-        return self._states[pid]
-
     def _json_path(self, process_id: str) -> Path:
         pid = normalize_process_id(process_id)
         return self._output_dir / f"{pid}.json"
@@ -84,16 +104,42 @@ class FpStore:
         path = self._json_path(process_id)
         if not path.exists():
             return None
-        data = json.loads(path.read_text(encoding="utf-8"))
-        fields = [FpFieldEntry(**entry) for entry in data.get("fields", [])]
-        return FpProcessState(
-            process_id=data.get("process_id", process_id),
-            started_at=data.get("started_at", ""),
-            fields=fields,
-        )
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            return None
+        if not isinstance(payload, dict):
+            return None
+        pid = normalize_process_id(process_id)
+        started = str(payload.get("started_at", "") or "")
+        if not started:
+            started = ScenarioEngine.get().now().isoformat(timespec="seconds")
+        fields: list[FpFieldEntry] = []
+        raw_fields = payload.get("fields") or []
+        if isinstance(raw_fields, list):
+            for raw in raw_fields:
+                if isinstance(raw, dict):
+                    fields.append(_entry_from_dict(raw))
+        return FpProcessState(process_id=pid, started_at=started, fields=fields)
+
+    def _ensure_state(self, process_id: str) -> FpProcessState:
+        pid = normalize_process_id(process_id)
+        if pid not in self._states:
+            loaded = self._load_from_disk(pid)
+            if loaded is not None:
+                self._states[pid] = loaded
+            else:
+                started = ScenarioEngine.get().now().isoformat(timespec="seconds")
+                self._states[pid] = FpProcessState(process_id=pid, started_at=started)
+        return self._states[pid]
 
     def _persist(self, process_id: str) -> None:
         state = self._ensure_state(process_id)
+        disk = self._load_from_disk(process_id)
+        if disk is not None:
+            state.fields = _merge_fields(state.fields, disk.fields)
+            if disk.started_at and not state.started_at:
+                state.started_at = disk.started_at
         self._output_dir.mkdir(parents=True, exist_ok=True)
         payload = {
             "process_id": state.process_id,

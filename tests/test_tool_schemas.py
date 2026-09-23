@@ -1,4 +1,4 @@
-"""Snapshots dos schemas OpenAI das 9 tools (E10-T3)."""
+"""Snapshots dos schemas OpenAI das tools (E10-T3)."""
 
 from __future__ import annotations
 
@@ -25,13 +25,19 @@ MIN_ARGS: dict[str, dict] = {
         "operator_confirmed": True,
     },
     "export_fp": {"process_id": "CA01"},
+    "acknowledge_warning": {
+        "process_id": "CA02",
+        "sensor_id": "SEN-BRT-02",
+        "action": "bypass",
+        "note": "seguir",
+    },
 }
 
 
 def test_openai_schema_snapshots() -> None:
     registry = _build_registry()
     schemas = registry.to_openai_tools()
-    assert len(schemas) == 9
+    assert len(schemas) == 10
     for schema in schemas:
         name = schema["function"]["name"]
         path = SNAPSHOT_DIR / f"{name}.json"

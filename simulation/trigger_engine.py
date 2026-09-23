@@ -26,7 +26,7 @@ class TriggerEngine:
 
     def evaluate(self, engine: SimulationEngine) -> None:
         for entry in engine.plant.processes:
-            if entry.status != "active":
+            if engine.scenario.runtime_status(entry.process_id) != "active":
                 continue
             self._evaluate_process(engine, entry.process_id)
 

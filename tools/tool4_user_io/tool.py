@@ -57,6 +57,7 @@ class NotifyUserTool(BaseTool):
                     dashboard_kind="notify",
                     level=level,
                     process_id=pid,
+                    notify_kind=resolved_kind,
                     action="suppressed",
                 )
                 return UserIOOutput(action="suppressed")
@@ -69,6 +70,7 @@ class NotifyUserTool(BaseTool):
                     dashboard_kind="notify",
                     level=level,
                     process_id=pid,
+                    notify_kind=resolved_kind,
                     action="suppressed",
                 )
                 return UserIOOutput(action="suppressed")
@@ -83,6 +85,7 @@ class NotifyUserTool(BaseTool):
             level=level,
             process_id=pid,
             sensor_id=sid,
+            notify_kind=resolved_kind,
             action="notified",
         )
         return UserIOOutput(action="notified")

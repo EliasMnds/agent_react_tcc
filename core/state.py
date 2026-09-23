@@ -119,10 +119,12 @@ class AgentState:
     que o modelo contextualize seu raciocínio com todas as ações anteriores.
     """
 
+    system_prompt: str | None = None
     messages: list[dict] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        self.messages.append({"role": "system", "content": build_system_prompt()})
+        prompt = self.system_prompt or build_system_prompt()
+        self.messages.append({"role": "system", "content": prompt})
 
     def add_trigger(self, trigger_text: str) -> None:
         """Adiciona o evento que disparou o ciclo atual (timer ou input do usuário)."""

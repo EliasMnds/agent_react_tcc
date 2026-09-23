@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.agent_log import AgentLog
+from core.consult_chat import init_consult_worker, reset_consult_worker
 from core.turn_memory import TurnMemory
 from core.user_input import get_broker, init_broker, reset_broker
 from dashboard.api import app
@@ -38,6 +39,7 @@ def client(tmp_path) -> TestClient:
     FpStore.reset()
     AgentLog.reset()
     reset_broker()
+    reset_consult_worker()
     FpStore._instance = FpStore(output_dir=tmp_path)
 
     start = datetime(2026, 7, 12, 8, 0, 0)
@@ -49,6 +51,7 @@ def client(tmp_path) -> TestClient:
     sim.tick_all()
 
     init_broker(queue.Queue())
+    init_consult_worker(start_thread=False)
     return TestClient(app)
 
 
@@ -62,15 +65,27 @@ def test_health(client: TestClient) -> None:
     assert "agent_cycles_total" in metrics.text
 
 
-def test_plant_banca_marks_ca02(client: TestClient) -> None:
+def test_plant_banca_one_active_and_clock(client: TestClient) -> None:
     r = client.get("/api/plant")
     assert r.status_code == 200
-    processes = r.json()["processes"]
+    payload = r.json()
+    processes = payload["processes"]
     assert len(processes) == 10
+    assert payload["scenario_now"]
+    assert payload["time_scale"] == 12
+    assert payload["handoff"] is None
     by_id = {p["process_id"]: p for p in processes}
-    assert by_id["CA02"]["needs_attention"] is True
-    flagged = [p["process_id"] for p in processes if p["needs_attention"]]
-    assert flagged == ["CA02"]
+    assert by_id["CA01"]["status"] == "active"
+    assert by_id["CA02"]["status"] == "queued"
+    assert by_id["CA02"]["needs_attention"] is False
+    assert by_id["CA07"]["status"] == "queued"
+    active = [p["process_id"] for p in processes if p["status"] == "active"]
+    assert active == ["CA01"]
+
+
+def test_chain_confirm_without_pending(client: TestClient) -> None:
+    r = client.post("/api/chain/confirm")
+    assert r.status_code == 409
 
 
 def test_index_html(client: TestClient) -> None:
@@ -78,6 +93,19 @@ def test_index_html(client: TestClient) -> None:
     assert r.status_code == 200
     assert "text/html" in r.headers.get("content-type", "")
     assert "Monitoramento da planta" in r.text
+    assert "agent-dock" in r.text
+    assert "chat-fab" in r.text
+    assert "chat-modal" in r.text
+    assert "chat-expand" in r.text
+    assert 'id="sound-toggle"' in r.text
+    assert 'id="control-open"' in r.text
+    assert 'id="control-modal"' in r.text
+    assert "chat-panel" not in r.text
+    assert 'id="scenario-modal"' in r.text
+    assert ".card.warning" in r.text
+    assert ".card.critical" in r.text
+    assert 'modal.style.display = "none"' not in r.text
+    assert 'modal.style.display = ""' in r.text
     kiosk = client.get("/?kiosk=1")
     assert kiosk.status_code == 200
 
@@ -120,6 +148,34 @@ def test_log_ring_buffer(client: TestClient) -> None:
     assert "ciclo de teste" in events[-1]["text"]
 
 
+def test_log_notify_includes_kind_and_level(client: TestClient) -> None:
+    AgentLog.get().record(
+        "notify",
+        "CA02 SEN-BRT-02 em 71 °C",
+        dashboard_kind="notify",
+        level="warning",
+        notify_kind="alert",
+        action="notified",
+    )
+    events = client.get("/api/log?n=10").json()["events"]
+    last = events[-1]
+    assert last["kind"] == "notify"
+    assert last["level"] == "warning"
+    assert last["notify_kind"] == "alert"
+    assert last["action"] == "notified"
+
+
+def test_control_pause_and_resume(client: TestClient) -> None:
+    assert client.get("/api/control").json() == {"paused": False}
+    paused = client.post("/api/control", json={"paused": True})
+    assert paused.status_code == 200
+    assert paused.json() == {"paused": True}
+    assert client.get("/api/control").json()["paused"] is True
+    resumed = client.post("/api/control", json={"paused": False})
+    assert resumed.status_code == 200
+    assert resumed.json() == {"paused": False}
+
+
 def test_ask_null_then_pending(client: TestClient) -> None:
     assert client.get("/api/ask").json() is None
     AgentLog.get().set_pending_ask({"question": "Confirma 71°C?", "fp": {"process_id": "CA02"}})
@@ -141,17 +197,30 @@ def test_answer_when_waiting(client: TestClient) -> None:
     assert broker._answer_queue.get_nowait().strip() == "s"
 
 
-def test_chat_enqueues(client: TestClient) -> None:
+def test_chat_records_without_agent_queue(client: TestClient) -> None:
     broker = get_broker()
     r = client.post("/api/chat", json={"text": "estado do CA01"})
     assert r.status_code == 200
-    assert broker._event_queue.get_nowait() == "estado do CA01"
+    with pytest.raises(queue.Empty):
+        broker._event_queue.get_nowait()
+    body = client.get("/api/chat").json()
+    assert body["busy"] is True
+    assert body["status"] == "queued"
+    assert "embeddings" in body["status_label"] or "fila" in body["status_label"]
+    assert body["messages"][-1]["role"] == "user"
+    assert body["messages"][-1]["text"] == "estado do CA01"
 
 
-def test_chat_blocked_while_ask(client: TestClient) -> None:
+def test_chat_allowed_while_ask(client: TestClient) -> None:
     get_broker().begin_wait_for_answer()
     r = client.post("/api/chat", json={"text": "oi"})
-    assert r.status_code == 409
+    assert r.status_code == 200
+    assert client.get("/api/chat").json()["messages"][-1]["text"] == "oi"
+
+
+def test_chat_empty_rejected(client: TestClient) -> None:
+    r = client.post("/api/chat", json={"text": "  "})
+    assert r.status_code == 400
 
 
 def test_consult_manual_observation_is_citation_not_json(client: TestClient) -> None:

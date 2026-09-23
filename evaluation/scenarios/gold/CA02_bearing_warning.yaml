@@ -1,6 +1,7 @@
 id: CA02_bearing_warning
 description: Pack banca — mancal 71 °C no primeiro tick.
 plant: banca
+chain_focus: CA02
 max_ticks: 1
 it_ref: "IT_CA02.json · A.3"
 setup: []

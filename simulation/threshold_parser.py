@@ -44,6 +44,7 @@ class ParsedThresholds:
     normal_low: float | None = None
     normal_high: float | None = None
     unit: str = ""
+    warn_below: bool = False
 
 
 def _to_float(value: str) -> float:
@@ -131,12 +132,15 @@ def parse_thresholds(
         parsed_unit = _normalize_unit(less_match.group("unit") or unit)
         nominal = max(limit * 0.6, 0.0)
         expected = f"< {limit:g} {parsed_unit}".strip()
+        warn_below = bool(re.search(r"alerta\s*<", joined, re.IGNORECASE))
         return ParsedThresholds(
             expected_range=expected,
-            nominal_value=nominal,
+            nominal_value=limit * 1.2 if warn_below else nominal,
             warning_limit=limit,
-            normal_high=limit - 0.1 if limit > 0 else None,
+            normal_high=None if warn_below else (limit - 0.1 if limit > 0 else None),
+            normal_low=limit if warn_below else None,
             unit=parsed_unit,
+            warn_below=warn_below,
         )
 
     bare_less = _BARE_LESS_THAN.search(f" {joined} ")
@@ -234,7 +238,12 @@ def compute_status(
     if parsed.critical_limit is not None and value >= parsed.critical_limit:
         return "critical"
     if parsed.warning_limit is not None:
-        if parsed.expected_range.startswith(">=") or parsed.expected_range.startswith(">= "):
+        below = (
+            parsed.warn_below
+            or parsed.expected_range.startswith(">=")
+            or parsed.expected_range.startswith(">= ")
+        )
+        if below:
             if value < parsed.warning_limit:
                 return "warning"
         elif value >= parsed.warning_limit:

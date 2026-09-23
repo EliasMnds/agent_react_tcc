@@ -69,6 +69,12 @@ def test_compute_status_warning_and_critical() -> None:
     assert compute_status(81.0, parsed=parsed) == "critical"
 
 
+def test_alerta_below_is_floor_not_ceiling() -> None:
+    parsed = parse_thresholds(thresholds_text=["Alerta < 4 h"], variable="Nível estoque (h)")
+    assert compute_status(5.8, parsed=parsed) == "normal"
+    assert compute_status(3.0, parsed=parsed) == "warning"
+
+
 def test_compute_status_explicit_override() -> None:
     parsed = parse_thresholds(thresholds_text=["≥ 65 °C"], variable="Temperatura (°C)")
     assert compute_status(90.0, explicit_status="warning", parsed=parsed) == "warning"

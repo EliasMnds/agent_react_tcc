@@ -36,7 +36,8 @@ def test_plant_config_loads_ten_processes() -> None:
     ids = [entry.process_id for entry in plant.processes]
     assert ids == [f"CA{i:02d}" for i in range(1, 11)]
     assert plant.processes[6].process_id == "CA07"
-    assert plant.processes[6].status == "idle"
+    assert plant.processes[0].status == "active"
+    assert plant.processes[6].status == "queued"
     assert plant.processes[1].profile == "CA02/default"
 
 
@@ -173,7 +174,9 @@ def test_monitor_process_tool_integration() -> None:
     assert len(ca01.expected_sensors) > 0
 
     ca07 = next(p for p in result.processes if p.process_id == "CA07")
-    assert ca07.status == "idle"
+    assert ca07.status == "queued"
+    active = [p.process_id for p in result.processes if p.status == "active"]
+    assert active == ["CA01"]
     assert len(result.processes) == 10
 
 
@@ -193,7 +196,8 @@ def test_monitor_lists_ten_processes_idle_does_not_advance() -> None:
     sim.tick_all()
     second = sim.get_monitor_output("CA07")
     assert second.processes[0].current_step_id == ca07_step
-    assert second.processes[0].status == "idle"
+    assert second.processes[0].status == "queued"
+    assert second.processes[0].elapsed_in_step_minutes == 0
 
 
 def test_monitor_filters_ca05() -> None:
@@ -237,15 +241,25 @@ def test_banca_ca02_needs_attention() -> None:
     for entry in plant.processes:
         sim.ensure_process(entry.process_id, entry.status)
     sim.tick_all()
+    queued = sim.get_monitor_output("CA02").processes[0]
+    assert queued.status == "queued"
+    assert queued.needs_attention is False
+
+    steps = list(sim.scenario._flat_steps["CA01"])
+    for _ in steps:
+        clock.advance(100000)
+        sim.tick_all()
+        if sim.scenario.runtime_status("CA01") == "finished":
+            break
+    pending = sim.get_monitor_output()
+    assert pending.handoff is not None
+    assert pending.handoff.completed_process_id == "CA01"
+    assert pending.handoff.next_process_id == "CA02"
+    sim.confirm_handoff()
     ca02 = sim.get_monitor_output("CA02").processes[0]
+    assert ca02.status == "active"
     assert ca02.needs_attention is True
     assert ca02.attention_reason == "sensor_warning"
-    flagged = [
-        p.process_id
-        for p in sim.get_monitor_output().processes
-        if p.needs_attention
-    ]
-    assert flagged == ["CA02"]
 
 
 def test_get_pending_events_after_fixed_time() -> None:

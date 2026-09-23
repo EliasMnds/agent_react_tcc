@@ -43,6 +43,8 @@ class ProcessRuntimeState:
     status: str = "active"
     last_snapshot_step_id: str = ""
     completed_step_id: str = ""
+    clock_started: bool = False
+    finished_at: datetime | None = None
 
 
 class AcceleratedClock:
@@ -223,16 +225,69 @@ class ScenarioEngine:
         pid = normalize_process_id(process_id)
         self.load_scenario(pid)
 
+        if pid in self._state:
+            return
+
+        now = self._now_fn()
+        running = status == "active"
+        self._state[pid] = ProcessRuntimeState(
+            step_index=0,
+            step_started_at=now,
+            process_started_at=now,
+            status=status,
+            clock_started=running,
+            finished_at=now if status == "finished" else None,
+        )
+
+    def activate(self, process_id: str) -> None:
+        """Coloca o processo em execução no passo inicial, com relógio zerado."""
+        pid = normalize_process_id(process_id)
+        self.load_scenario(pid)
+        now = self._now_fn()
         if pid not in self._state:
-            now = self._now_fn()
-            self._state[pid] = ProcessRuntimeState(
-                step_index=0,
-                step_started_at=now,
-                process_started_at=now,
-                status=status,
-            )
-        else:
-            self._state[pid].status = status
+            self.ensure_process(pid, "queued")
+        runtime = self._state[pid]
+        runtime.status = "active"
+        runtime.step_index = 0
+        runtime.step_started_at = now
+        runtime.process_started_at = now
+        runtime.clock_started = True
+        runtime.finished_at = None
+        runtime.last_snapshot_step_id = ""
+        runtime.completed_step_id = ""
+
+    def retire(self, process_id: str) -> None:
+        """Encerra o processo sem rodar o roteiro (anteriores na cadeia)."""
+        pid = normalize_process_id(process_id)
+        self.load_scenario(pid)
+        now = self._now_fn()
+        if pid not in self._state:
+            self.ensure_process(pid, "finished")
+        runtime = self._state[pid]
+        runtime.status = "finished"
+        runtime.finished_at = now
+        runtime.clock_started = False
+
+    def process_name(self, process_id: str) -> str:
+        pid = normalize_process_id(process_id)
+        data = self.load_scenario(pid)
+        document = data.get("document") or {}
+        return str(document.get("step_name") or pid)
+
+    def runtime_status(self, process_id: str) -> str | None:
+        runtime = self._state.get(normalize_process_id(process_id))
+        if runtime is None:
+            return None
+        return runtime.status
+
+    def active_process_ids(self) -> list[str]:
+        return [pid for pid, runtime in self._state.items() if runtime.status == "active"]
+
+    def _finish(self, runtime: ProcessRuntimeState) -> None:
+        if runtime.status == "finished" and runtime.finished_at is not None:
+            return
+        runtime.status = "finished"
+        runtime.finished_at = self._now_fn()
 
     def tick(self, process_id: str) -> None:
         pid = normalize_process_id(process_id)
@@ -242,7 +297,7 @@ class ScenarioEngine:
 
         steps = self._flat_steps.get(pid, [])
         if not steps:
-            runtime.status = "finished"
+            self._finish(runtime)
             return
 
         while runtime.step_index < len(steps):
@@ -255,7 +310,7 @@ class ScenarioEngine:
                 break
 
             if runtime.step_index >= len(steps) - 1:
-                runtime.status = "finished"
+                self._finish(runtime)
                 break
 
             runtime.step_index += 1
@@ -267,7 +322,7 @@ class ScenarioEngine:
             typical = _resolve_typical_minutes(duration)
             elapsed = (self._now_fn() - runtime.step_started_at).total_seconds() / 60
             if elapsed >= typical:
-                runtime.status = "finished"
+                self._finish(runtime)
 
     def tick_all(self) -> None:
         for pid in list(self._state.keys()):
@@ -280,6 +335,8 @@ class ScenarioEngine:
             return
         delta = timedelta(minutes=minutes)
         for runtime in self._state.values():
+            if runtime.status != "active" or not runtime.clock_started:
+                continue
             runtime.step_started_at -= delta
             runtime.process_started_at -= delta
 
@@ -324,6 +381,29 @@ class ScenarioEngine:
             return ""
         return runtime.process_started_at.isoformat(timespec="seconds")
 
+    def current_timing(self, process_id: str) -> tuple[int, float, bool]:
+        """Tempo de cenário agora, sem marcar step_advanced."""
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        if runtime is None:
+            raise KeyError(f"Processo {pid} não inicializado. Chame ensure_process primeiro.")
+        steps = self._flat_steps.get(pid) or []
+        if not steps:
+            return 0, 0.0, False
+        index = min(runtime.step_index, len(steps) - 1)
+        duration = steps[index].step.get("duration") or {}
+        typical = _resolve_typical_minutes(duration)
+        alert_threshold = _resolve_alert_threshold(duration, typical)
+        if not runtime.clock_started:
+            return 0, 0.0, False
+        end = self._now_fn()
+        if runtime.status == "finished" and runtime.finished_at is not None:
+            end = runtime.finished_at
+        elapsed_in_step = (end - runtime.step_started_at).total_seconds() / 60
+        elapsed_total = (end - runtime.process_started_at).total_seconds() / 60
+        overdue = runtime.status == "active" and elapsed_in_step > alert_threshold
+        return int(elapsed_total), round(elapsed_in_step, 1), overdue
+
     def get_step_snapshot(self, process_id: str) -> StepSnapshot:
         pid = normalize_process_id(process_id)
         data = self.load_scenario(pid)
@@ -341,8 +421,7 @@ class ScenarioEngine:
         duration = step.get("duration") or {}
         typical = _resolve_typical_minutes(duration)
         alert_threshold = _resolve_alert_threshold(duration, typical)
-        elapsed_in_step = (self._now_fn() - runtime.step_started_at).total_seconds() / 60
-        elapsed_total = (self._now_fn() - runtime.process_started_at).total_seconds() / 60
+        elapsed_total, elapsed_in_step, step_overdue = self.current_timing(pid)
 
         trigger = step.get("trigger") or {}
         document = data.get("document") or {}
@@ -371,7 +450,7 @@ class ScenarioEngine:
             elapsed_in_step_minutes=round(elapsed_in_step, 1),
             duration_typical_minutes=typical,
             duration_alert_threshold_minutes=alert_threshold,
-            step_overdue=elapsed_in_step > alert_threshold,
+            step_overdue=step_overdue,
             trigger_type=trigger.get("type"),
             expected_sensors=_extract_expected_sensors(step.get("sensors") or []),
             checks_summary=_summarize_checks(step.get("checks") or []),

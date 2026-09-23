@@ -138,3 +138,138 @@ def test_three_truck_rows_in_json_and_pdf() -> None:
         data = json.loads(Path(result.json_path).read_text(encoding="utf-8"))
         d_rows = {e["row_id"] for e in data["fields"] if e["section"] == "D"}
         assert d_rows == {1, 2, 3}
+
+
+def test_fill_aggregates_date_then_checklist() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        _setup(tmp_dir)
+
+        FillFpFieldTool().run(
+            process_id="CA01",
+            section="A",
+            field="Data",
+            value="12/07/2026",
+            operator_confirmed=True,
+        )
+        FillFpFieldTool().run(
+            process_id="CA01",
+            section="B",
+            field="Checklist item 6 esq. — DDS + passagem de turno concluídos",
+            value="sim",
+            operator_confirmed=True,
+        )
+
+        data = json.loads((tmp_dir / "CA01.json").read_text(encoding="utf-8"))
+        assert len(data["fields"]) == 2
+        by_field = {e["field"]: e["value"] for e in data["fields"]}
+        assert by_field["Data"] == "12/07/2026"
+        assert by_field["Checklist item 6 esq. — DDS + passagem de turno concluídos"] == "sim"
+
+
+def test_resumes_from_disk_json() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        leftover = tmp_dir / "CA01.json"
+        leftover.write_text(
+            json.dumps(
+                {
+                    "process_id": "CA01",
+                    "started_at": "2026-07-12T08:00:00",
+                    "fields": [
+                        {
+                            "section": "A",
+                            "field": "Data",
+                            "value": "12/07/2026",
+                            "row_id": 0,
+                        }
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        _setup(tmp_dir)
+
+        status = GetFpStatusTool().run(process_id="CA01")
+
+        assert status.filled_count == 1
+        assert "Data" in {f.field for f in status.filled_fields}
+
+
+def test_survives_store_reset_without_deleting_disk() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        _setup(tmp_dir)
+
+        FillFpFieldTool().run(
+            process_id="CA01",
+            section="A",
+            field="Data",
+            value="12/07/2026",
+            operator_confirmed=True,
+        )
+
+        FpStore.reset()
+        FpStore._instance = FpStore(output_dir=tmp_dir)
+
+        FillFpFieldTool().run(
+            process_id="CA01",
+            section="B",
+            field="Checklist item 6 esq. — DDS + passagem de turno concluídos",
+            value="sim",
+            operator_confirmed=True,
+        )
+
+        data = json.loads((tmp_dir / "CA01.json").read_text(encoding="utf-8"))
+        fields = {e["field"] for e in data["fields"]}
+        assert fields == {
+            "Data",
+            "Checklist item 6 esq. — DDS + passagem de turno concluídos",
+        }
+        assert len(data["fields"]) == 2
+
+
+def test_reset_session_on_start_keeps_fp_workdir() -> None:
+    from simulation.engine import SimulationEngine
+    from simulation.session import reset_session_on_start
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        (tmp_dir / "CA01.json").write_text("{}", encoding="utf-8")
+        (tmp_dir / "CA01.pdf").write_bytes(b"%PDF leftover")
+        TurnMemory.get().fp_proposals.add("CA01:A:Data:0")
+        FpStore._instance = FpStore(output_dir=tmp_dir)
+
+        reset_session_on_start(fp_output_dir=tmp_dir)
+
+        assert (tmp_dir / "CA01.json").exists()
+        assert (tmp_dir / "CA01.pdf").exists()
+        assert FpStore._instance is None
+        assert SimulationEngine._instance is None
+        assert TurnMemory.get().fp_proposals == set()
+
+
+def test_reset_turn_clears_fp_store_and_files() -> None:
+    from simulation.control import execute_command, parse_command_line
+    from simulation.engine import SimulationEngine
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        _setup(tmp_dir)
+        FillFpFieldTool().run(
+            process_id="CA01",
+            section="A",
+            field="Data",
+            value="12/07/2026",
+            operator_confirmed=True,
+        )
+        assert (tmp_dir / "CA01.json").exists()
+
+        cmd = parse_command_line("sim reset-turn", ui_mode="programador")
+        assert cmd is not None
+        result = execute_command(cmd, SimulationEngine.get())
+
+        assert result.ok
+        assert not (tmp_dir / "CA01.json").exists()
+        assert FpStore._instance is None

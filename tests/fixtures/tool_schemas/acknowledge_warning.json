@@ -1,0 +1,43 @@
+{
+  "function": {
+    "description": "Registra a decisão do operador sobre um sensor em warning no processo ativo. action='resolve' quando o warning foi tratado: a leitura volta ao normal e o passo segue. action='bypass' quando o operador decide seguir mesmo assim: o warning continua visível como aceito e o passo é liberado, sem pular o resto do roteiro. Chame somente depois de ask_user e da resposta do operador. Não escolha resolve ou bypass por conta própria.",
+    "name": "acknowledge_warning",
+    "parameters": {
+      "properties": {
+        "action": {
+          "description": "resolve: o operador tratou o desvio e a leitura volta ao normal. bypass: seguimos mesmo com o warning; a leitura permanece e o passo é liberado.",
+          "enum": [
+            "resolve",
+            "bypass"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "description": "O que o operador respondeu, em texto.",
+          "title": "Note",
+          "type": "string"
+        },
+        "process_id": {
+          "description": "Processo em warning (ex: 'CA02').",
+          "title": "Process Id",
+          "type": "string"
+        },
+        "sensor_id": {
+          "description": "Sensor em warning (ex: 'SEN-BRT-02').",
+          "title": "Sensor Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process_id",
+        "sensor_id",
+        "action"
+      ],
+      "title": "AcknowledgeWarningInput",
+      "type": "object"
+    }
+  },
+  "type": "function"
+}
