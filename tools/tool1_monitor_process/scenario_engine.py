@@ -358,6 +358,19 @@ class ScenarioEngine:
         index = min(runtime.step_index, len(steps) - 1)
         return steps[index].step
 
+    def peek_next_step(self, process_id: str) -> dict[str, str]:
+        """Passo seguinte ao corrente. Vazio no último passo. Não avança o roteiro."""
+        pid = normalize_process_id(process_id)
+        runtime = self._state.get(pid)
+        steps = self._flat_steps.get(pid, [])
+        if runtime is None or not steps:
+            return {"id": "", "name": ""}
+        nxt = min(runtime.step_index, len(steps) - 1) + 1
+        if nxt >= len(steps):
+            return {"id": "", "name": ""}
+        step = steps[nxt].step
+        return {"id": str(step.get("id") or ""), "name": str(step.get("name") or "")}
+
     def get_step_trigger(self, process_id: str, step_id: str) -> dict[str, Any]:
         pid = normalize_process_id(process_id)
         steps = self._flat_steps.get(pid, [])

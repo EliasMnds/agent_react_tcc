@@ -120,6 +120,10 @@ def presentation() -> FileResponse:
 def plant() -> dict[str, Any]:
     sim = _sim()
     payload = sim.get_monitor_output().model_dump()
+    for row in payload.get("processes") or []:
+        nxt = sim.scenario.peek_next_step(row.get("process_id", ""))
+        row["next_step_id"] = nxt["id"]
+        row["next_step_name"] = nxt["name"]
     payload["scenario_now"] = sim.now().isoformat(timespec="seconds")
     payload["time_scale"] = config.SCENARIO_TIME_SCALE
     return payload

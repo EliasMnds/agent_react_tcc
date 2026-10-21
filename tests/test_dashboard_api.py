@@ -76,6 +76,9 @@ def test_plant_banca_one_active_and_clock(client: TestClient) -> None:
     assert payload["handoff"] is None
     by_id = {p["process_id"]: p for p in processes}
     assert by_id["CA01"]["status"] == "active"
+    assert by_id["CA01"]["current_step_id"] == "A.1"
+    assert by_id["CA01"]["next_step_id"] == "A.2"
+    assert by_id["CA01"]["next_step_name"] == "Calibração e zero da balança rodoviária"
     assert by_id["CA02"]["status"] == "queued"
     assert by_id["CA02"]["needs_attention"] is False
     assert by_id["CA07"]["status"] == "queued"
@@ -104,6 +107,8 @@ def test_index_html(client: TestClient) -> None:
     assert 'id="scenario-modal"' in r.text
     assert ".card.warning" in r.text
     assert ".card.critical" in r.text
+    assert "Em preparação, verificando a próxima etapa" in r.text
+    assert "Em preparação, verificando o encerramento do roteiro." in r.text
     assert 'modal.style.display = "none"' not in r.text
     assert 'modal.style.display = ""' in r.text
     kiosk = client.get("/?kiosk=1")

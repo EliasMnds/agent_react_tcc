@@ -149,6 +149,7 @@
       background: var(--accent);
     }
     .chrono.over .bar span { background: var(--crit); }
+    .chrono.waiting .bar span { background: var(--ok); }
     .chrono-time {
       font-variant-numeric: tabular-nums;
       font-weight: 650;
@@ -759,6 +760,12 @@
       return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
+    function stepDoneMessage(p) {
+      const nextId = p.next_step_id || "";
+      if (!nextId) return "Em preparação, verificando o encerramento do roteiro.";
+      return "Em preparação, verificando a próxima etapa (" + nextId + ").";
+    }
+
     function chronometerHtml(p) {
       if (!p || p.status === "queued" || p.status === "idle") return "";
       const elapsed = Number(p.elapsed_in_step_minutes || 0);
@@ -771,13 +778,15 @@
       const pastTypical = typical != null && elapsed >= typical;
       const waiting = pastTypical && !p.step_held;
       const overdue = !!p.step_overdue;
+      const doneClean = waiting && !overdue;
       let extra = "";
       if (p.step_held && pastTypical) extra = "passo retido pelo warning";
-      else if (waiting) extra = "tempo do passo esgotado — avança no próximo ciclo";
+      else if (doneClean) extra = stepDoneMessage(p);
+      else if (waiting) extra = "acima do limiar";
       else if (typical != null) extra = "restam " + formatScenarioMinutes(Math.max(0, typical - elapsed));
       if (overdue && !waiting) extra = "acima do limiar";
       const label = typical != null ? `${time} / ${formatScenarioMinutes(typical)}` : time;
-      const cls = (overdue || waiting) ? " over" : "";
+      const cls = doneClean ? " waiting" : ((overdue || (waiting && !doneClean)) ? " over" : "");
       return `<div class="chrono${cls}">
         <div class="bar"><span style="width:${Math.round(ratio * 100)}%"></span></div>
         <div class="chrono-time">${label}</div>
