@@ -262,3 +262,88 @@ def test_sim_set_ca02(client: TestClient) -> None:
     status = client.post("/api/sim", json={"subcommand": "status", "process_id": "CA02"})
     assert status.status_code == 200
     assert status.json()["ok"] is True
+
+
+def test_plant_reports_time_pace(client: TestClient) -> None:
+    payload = client.get("/api/plant").json()
+    assert payload["time_pace"] == "normal"
+    assert payload["time_scale"] == 12
+    assert payload["time_scale_base"] == 12
+
+
+def test_roadmap_active_process_marks_done_current_pending(client: TestClient) -> None:
+    r = client.get("/api/processes/CA01/roadmap")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["process_id"] == "CA01"
+    assert body["status"] == "active"
+    assert body["current_step_id"] == "A.1"
+    assert body["current_sequence_id"] == "A"
+    assert [s["id"] for s in body["sequences"]] == ["A", "B", "C", "D", "E", "F"]
+    assert body["steps_total"] == 23
+    assert body["steps_done"] == 0
+    seq_a = body["sequences"][0]
+    assert seq_a["state"] == "current"
+    assert seq_a["total_typical_minutes"] == 48
+    assert [s["state"] for s in seq_a["steps"]] == ["current", "pending", "pending", "pending", "pending"]
+    assert seq_a["steps"][0]["duration"]["typical"] == 12
+    assert seq_a["steps"][0]["elapsed_in_step_minutes"] is not None
+    assert seq_a["steps"][1]["elapsed_in_step_minutes"] is None
+    assert body["sequences"][1]["state"] == "pending"
+    assert body["total_typical_minutes"] == sum(
+        s["total_typical_minutes"] for s in body["sequences"]
+    )
+
+    sim = SimulationEngine.get()
+    sim.advance_time(13, "CA01")
+    sim.tick_all()
+    body = client.get("/api/processes/CA01/roadmap").json()
+    assert body["current_step_id"] == "A.2"
+    assert body["steps_done"] == 1
+    states = [s["state"] for s in body["sequences"][0]["steps"]]
+    assert states == ["done", "current", "pending", "pending", "pending"]
+    assert body["sequences"][0]["steps_done"] == 1
+
+
+def test_roadmap_queued_all_pending_and_finished_all_done(client: TestClient) -> None:
+    queued = client.get("/api/processes/CA02/roadmap").json()
+    assert queued["status"] == "queued"
+    assert queued["current_step_id"] == ""
+    assert queued["steps_done"] == 0
+    assert all(
+        step["state"] == "pending" for seq in queued["sequences"] for step in seq["steps"]
+    )
+    assert all(seq["state"] == "pending" for seq in queued["sequences"])
+
+    SimulationEngine.get().scenario.retire("CA01")
+    finished = client.get("/api/processes/CA01/roadmap").json()
+    assert finished["status"] == "finished"
+    assert finished["steps_done"] == finished["steps_total"]
+    assert finished["remaining_typical_minutes"] == 0
+    assert all(seq["state"] == "done" for seq in finished["sequences"])
+
+
+def test_roadmap_step_detail_fields(client: TestClient) -> None:
+    body = client.get("/api/processes/CA01/roadmap").json()
+    step = body["sequences"][0]["steps"][0]
+    assert step["name"] == "DDS e verificação de equipe"
+    assert step["trigger"]["type"] == "fixed_time"
+    assert step["duration"]["alert_threshold"] == 25
+    assert step["actions"] and step["actions"][0]["text"]
+    assert step["fp_fields_count"] > 0
+    per_truck = next(s for s in body["sequences"][1]["steps"] if s["id"] == "B.1")
+    assert per_truck["duration"]["type"] == "per_occurrence"
+    assert per_truck["duration"]["occurrence"]
+
+
+def test_roadmap_unknown_process_404(client: TestClient) -> None:
+    assert client.get("/api/processes/CA99/roadmap").status_code == 404
+
+
+def test_index_html_has_roadmap_modal(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'id="roadmap-modal"' in html
+    assert 'id="roadmap-body"' in html
+    assert "/roadmap" in html
+    assert "data-roadmap" in html
+    assert "tempo normal" in html

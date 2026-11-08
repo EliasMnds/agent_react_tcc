@@ -4,12 +4,22 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
 import config
+from tools.tool1_monitor_process.schema import (
+    ProcessRoadmap,
+    RoadmapAction,
+    RoadmapDuration,
+    RoadmapSensor,
+    RoadmapSequence,
+    RoadmapStep,
+    RoadmapTrigger,
+)
 
 CENARIOS_DIR = Path(__file__).parents[2] / "CENARIOS_0_10"
 
@@ -48,7 +58,22 @@ class ProcessRuntimeState:
 
 
 class AcceleratedClock:
-    """Relógio de cenário: escala tempo real para minutos simulados do IT."""
+    """Relógio de cenário: escala tempo real para minutos simulados do IT.
+
+    A escala é variável e contínua (nunca há salto no relógio ao trocá-la):
+      - ``base_scale``: velocidade normal acelerada (ex.: 12).
+      - ``hold``: enquanto verdadeiro, o tempo corre a ×1 (ex.: pergunta HITL pendente).
+      - ``slow_at``: instante de cenário a partir do qual o tempo corre a ×1
+        (ex.: o passo já cumpriu o tempo típico e só espera o próximo ciclo do agente).
+        A troca ocorre exatamente nesse instante, mesmo sem ninguém consultando o relógio.
+
+    O relógio é linear por trechos a partir de uma âncora (parede, cenário); toda
+    mudança de configuração re-ancora no instante atual.
+    """
+
+    PACE_NORMAL = "normal"
+    PACE_ASK = "ask"
+    PACE_STEP_DONE = "step_done"
 
     def __init__(
         self,
@@ -56,24 +81,104 @@ class AcceleratedClock:
         scenario_start: datetime | None = None,
         wall_start: datetime | None = None,
     ) -> None:
-        self._scale = scale
-        self._wall_start = wall_start or datetime.now()
-        self._scenario_start = scenario_start or self._wall_start
+        self._base_scale = float(scale)
+        self._anchor_wall = wall_start or datetime.now()
+        self._anchor_scenario = scenario_start or self._anchor_wall
         self._wall_now: datetime | None = None
+        self._hold = False
+        self._slow_at: datetime | None = None
+        self._lock = threading.RLock()
 
-    def set_wall_now(self, wall_now: datetime) -> None:
+    # -- instante de parede ---------------------------------------------------
+
+    def set_wall_now(self, wall_now: datetime | None) -> None:
         """Fixa instante de parede (útil em testes). None restaura datetime.now()."""
-        self._wall_now = wall_now
+        with self._lock:
+            self._wall_now = wall_now
+
+    def _wall(self) -> datetime:
+        return self._wall_now if self._wall_now is not None else datetime.now()
+
+    # -- projeção -------------------------------------------------------------
+
+    def _project(self, wall: datetime) -> datetime:
+        """Instante de cenário correspondente a `wall`, dada a configuração atual."""
+        wall_min = (wall - self._anchor_wall).total_seconds() / 60
+        if wall_min <= 0:
+            return self._anchor_scenario
+        if self._hold:
+            return self._anchor_scenario + timedelta(minutes=wall_min)
+        slow_at = self._slow_at
+        if slow_at is None:
+            return self._anchor_scenario + timedelta(minutes=wall_min * self._base_scale)
+        scenario_to_cap_min = (slow_at - self._anchor_scenario).total_seconds() / 60
+        if scenario_to_cap_min <= 0:
+            return self._anchor_scenario + timedelta(minutes=wall_min)
+        wall_to_cap_min = scenario_to_cap_min / self._base_scale
+        if wall_min <= wall_to_cap_min:
+            return self._anchor_scenario + timedelta(minutes=wall_min * self._base_scale)
+        return slow_at + timedelta(minutes=wall_min - wall_to_cap_min)
+
+    def _reanchor(self) -> None:
+        wall = self._wall()
+        self._anchor_scenario = self._project(wall)
+        self._anchor_wall = wall
 
     def now(self) -> datetime:
-        wall = self._wall_now if self._wall_now is not None else datetime.now()
-        wall_elapsed_min = (wall - self._wall_start).total_seconds() / 60
-        scenario_elapsed_min = wall_elapsed_min * self._scale
-        return self._scenario_start + timedelta(minutes=scenario_elapsed_min)
+        with self._lock:
+            return self._project(self._wall())
+
+    # -- controle de velocidade ----------------------------------------------
+
+    def set_hold(self, hold: bool) -> None:
+        """Liga/desliga o tempo normal (×1) por decisão pendente do operador."""
+        with self._lock:
+            hold = bool(hold)
+            if hold == self._hold:
+                return
+            self._reanchor()
+            self._hold = hold
+
+    def set_slow_at(self, slow_at: datetime | None) -> None:
+        """Define o instante de cenário em que o tempo passa a ×1. None volta à escala base."""
+        with self._lock:
+            if slow_at == self._slow_at:
+                return
+            self._reanchor()
+            self._slow_at = slow_at
+
+    @property
+    def hold(self) -> bool:
+        with self._lock:
+            return self._hold
+
+    @property
+    def slow_at(self) -> datetime | None:
+        with self._lock:
+            return self._slow_at
+
+    @property
+    def base_scale(self) -> float:
+        return self._base_scale
+
+    def pace(self) -> str:
+        """Motivo da velocidade atual: 'ask' | 'step_done' | 'normal'."""
+        with self._lock:
+            if self._hold:
+                return self.PACE_ASK
+            if self._slow_at is not None and self._project(self._wall()) >= self._slow_at:
+                return self.PACE_STEP_DONE
+            return self.PACE_NORMAL
+
+    def effective_scale(self) -> float:
+        """Minutos de cenário por minuto real neste instante."""
+        return self._base_scale if self.pace() == self.PACE_NORMAL else 1.0
 
     def advance_scenario_minutes(self, minutes: float) -> None:
         """Avança o relógio de cenário sem esperar tempo real."""
-        self._scenario_start -= timedelta(minutes=minutes)
+        with self._lock:
+            self._reanchor()
+            self._anchor_scenario += timedelta(minutes=minutes)
 
 
 @dataclass
@@ -340,6 +445,49 @@ class ScenarioEngine:
             runtime.step_started_at -= delta
             runtime.process_started_at -= delta
 
+    # -- velocidade do relógio ------------------------------------------------
+
+    def set_time_hold(self, hold: bool) -> None:
+        """Tempo normal (×1) enquanto há decisão pendente do operador. No-op sem relógio acelerado."""
+        if self._clock is not None:
+            self._clock.set_hold(hold)
+
+    def refresh_slow_at(self, held: set[str] | frozenset[str] | None = None) -> None:
+        """Programa o ×1 para quando o passo corrente cumprir o tempo típico.
+
+        Considera os processos `active` fora de `held` (passo retido por warning
+        mantém a escala acelerada). Com vários candidatos vale o mais cedo.
+        No-op sem relógio acelerado.
+        """
+        if self._clock is None:
+            return
+        held_ids = {normalize_process_id(pid) for pid in (held or ())}
+        due: datetime | None = None
+        for pid, runtime in self._state.items():
+            if runtime.status != "active" or pid in held_ids:
+                continue
+            steps = self._flat_steps.get(pid) or []
+            if not steps:
+                continue
+            index = min(runtime.step_index, len(steps) - 1)
+            typical = _resolve_typical_minutes(steps[index].step.get("duration") or {})
+            candidate = runtime.step_started_at + timedelta(minutes=typical)
+            if due is None or candidate < due:
+                due = candidate
+        self._clock.set_slow_at(due)
+
+    def effective_time_scale(self) -> float:
+        """Minutos de cenário por minuto real agora (config quando o relógio é injetado)."""
+        if self._clock is None:
+            return float(config.SCENARIO_TIME_SCALE)
+        return self._clock.effective_scale()
+
+    def time_pace(self) -> str:
+        """'ask' | 'step_done' | 'normal' — por que o relógio está (ou não) a ×1."""
+        if self._clock is None:
+            return AcceleratedClock.PACE_NORMAL
+        return self._clock.pace()
+
     def get_current_step_id(self, process_id: str) -> str:
         pid = normalize_process_id(process_id)
         runtime = self._state.get(pid)
@@ -471,4 +619,144 @@ class ScenarioEngine:
             step_advanced=step_advanced,
             previous_step_id=previous_step_id,
             completed_step_id=runtime.completed_step_id,
+        )
+
+    def get_roadmap(self, process_id: str) -> ProcessRoadmap:
+        """Roteiro completo do IT: etapas (sequências) e subetapas (passos) com estado.
+
+        Estado: `done` / `current` / `pending`. Processo `finished` tem tudo concluído;
+        `queued` tem tudo pendente. Não avança o roteiro nem marca `step_advanced`.
+        """
+        pid = normalize_process_id(process_id)
+        data = self.load_scenario(pid)
+        runtime = self._state.get(pid)
+        if runtime is None:
+            raise KeyError(f"Processo {pid} não inicializado. Chame ensure_process primeiro.")
+
+        flat_steps = self._flat_steps[pid]
+        document = data.get("document") or {}
+        total = len(flat_steps)
+        current_index = min(runtime.step_index, total - 1) if total else 0
+        elapsed_total, elapsed_in_step, overdue = self.current_timing(pid)
+
+        def state_of(index: int) -> str:
+            if runtime.status == "finished":
+                return "done"
+            if runtime.status == "queued":
+                return "pending"
+            if index < current_index:
+                return "done"
+            if index == current_index:
+                return "current"
+            return "pending"
+
+        sequences: list[RoadmapSequence] = []
+        by_sequence: dict[str, RoadmapSequence] = {}
+        remaining = 0.0
+        total_typical = 0.0
+        steps_done = 0
+        current_step_name = ""
+        current_sequence_id = ""
+
+        for index, flat in enumerate(flat_steps):
+            step = flat.step
+            raw = step.get("duration") or {}
+            typical = _resolve_typical_minutes(raw)
+            state = state_of(index)
+            trigger = step.get("trigger") or {}
+            is_current = state == "current"
+
+            roadmap_step = RoadmapStep(
+                id=str(step.get("id") or ""),
+                name=str(step.get("name") or ""),
+                state=state,
+                duration=RoadmapDuration(
+                    type=str(raw.get("type") or ""),
+                    unit=str(raw.get("unit") or "min"),
+                    min=_duration_value(raw, "min"),
+                    typical=typical,
+                    max=_duration_value(raw, "max"),
+                    alert_threshold=_duration_value(raw, "alert_threshold"),
+                    occurrence=str(raw.get("occurrence") or ""),
+                    notes=str(raw.get("notes") or ""),
+                ),
+                trigger=RoadmapTrigger(
+                    type=str(trigger.get("type") or ""),
+                    description=str(trigger.get("description") or ""),
+                ),
+                sensors=[
+                    RoadmapSensor(
+                        id=str(sensor.get("id") or ""),
+                        role=str(sensor.get("role") or ""),
+                        variable=str(sensor.get("variable") or ""),
+                    )
+                    for sensor in (step.get("sensors") or [])
+                ],
+                actions=[
+                    RoadmapAction(
+                        text=str(action.get("text") or ""),
+                        typical_minutes=_duration_value(action.get("duration") or {}, "typical"),
+                    )
+                    for action in (step.get("actions") or [])
+                ],
+                checks=[str(check.get("item") or "Verificação") for check in (step.get("checks") or [])],
+                fp_fields_count=len(step.get("fp_fields") or []),
+                elapsed_in_step_minutes=round(elapsed_in_step, 1) if is_current else None,
+                overdue=bool(is_current and overdue),
+            )
+
+            sequence = by_sequence.get(flat.sequence_id)
+            if sequence is None:
+                sequence = RoadmapSequence(id=flat.sequence_id, name=flat.sequence_name, state="pending")
+                by_sequence[flat.sequence_id] = sequence
+                sequences.append(sequence)
+            sequence.steps.append(roadmap_step)
+            sequence.steps_total += 1
+            sequence.total_typical_minutes += typical
+            sequence.total_min_minutes += raw.get("min") if raw.get("min") is not None else typical
+            sequence.total_max_minutes += raw.get("max") if raw.get("max") is not None else typical
+
+            total_typical += typical
+            if state == "done":
+                steps_done += 1
+                sequence.steps_done += 1
+            elif state == "current":
+                remaining += max(0.0, typical - elapsed_in_step)
+                current_step_name = roadmap_step.name
+                current_sequence_id = flat.sequence_id
+            else:
+                remaining += typical
+
+        for sequence in sequences:
+            if sequence.steps_total and sequence.steps_done == sequence.steps_total:
+                sequence.state = "done"
+            elif any(item.state == "current" for item in sequence.steps):
+                sequence.state = "current"
+            else:
+                sequence.state = "pending"
+            sequence.total_min_minutes = round(sequence.total_min_minutes, 1)
+            sequence.total_typical_minutes = round(sequence.total_typical_minutes, 1)
+            sequence.total_max_minutes = round(sequence.total_max_minutes, 1)
+
+        current_step_id = ""
+        if total and runtime.status in {"active", "idle"}:
+            current_step_id = str(flat_steps[current_index].step.get("id") or "")
+        else:
+            current_step_name = ""
+            current_sequence_id = ""
+
+        return ProcessRoadmap(
+            process_id=pid,
+            name=str(document.get("step_name") or pid),
+            code=str(document.get("code") or ""),
+            status=runtime.status,
+            current_step_id=current_step_id,
+            current_step_name=current_step_name,
+            current_sequence_id=current_sequence_id,
+            elapsed_minutes=elapsed_total,
+            steps_done=steps_done,
+            steps_total=total,
+            total_typical_minutes=round(total_typical, 1),
+            remaining_typical_minutes=round(remaining if runtime.status != "finished" else 0.0, 1),
+            sequences=sequences,
         )

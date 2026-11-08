@@ -12,6 +12,7 @@ from core.turn_memory import (
     infer_kind,
 )
 from core.ui import get_ui
+from simulation.engine import SimulationEngine
 from tools.base import BaseTool
 from tools.tool4_user_io.prompt import ASK_USER_DESCRIPTION, NOTIFY_DESCRIPTION
 from tools.tool4_user_io.schema import AskUserInput, NotifyInput, UserIOOutput
@@ -131,6 +132,9 @@ class AskUserTool(BaseTool):
             dashboard_kind="ask_user",
             fp=fp_meta,
         )
+        # Pergunta pendente: o relógio do cenário corre a ×1 até a resposta.
+        sim = SimulationEngine.get()
+        sim.set_ask_pending(True)
         try:
             try:
                 answer = ui.ask(question, fp=fp_meta)
@@ -138,6 +142,7 @@ class AskUserTool(BaseTool):
                 answer = ui.ask(question)
         finally:
             AgentLog.get().clear_pending_ask()
+            sim.set_ask_pending(False)
 
         if fp_meta is not None:
             action, confirmed = interpret_fp_reply(answer, proposed_value)

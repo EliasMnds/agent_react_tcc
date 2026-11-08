@@ -134,6 +134,7 @@ class SimulationEngine:
         self._refresh_handoff()
         self._sync_all_sensors()
         self._trigger_engine.evaluate(self)
+        self.refresh_pace()
 
     def enqueue_command(self, cmd: SimCommand) -> None:
         self._command_queue.push(cmd)
@@ -197,6 +198,27 @@ class SimulationEngine:
         self._refresh_handoff()
         self._sync_all_sensors()
         self._trigger_engine.evaluate(self)
+        self.refresh_pace()
+
+    def refresh_pace(self) -> None:
+        """Reprograma o ×1 do relógio: passo que já cumpriu o típico só espera o próximo ciclo.
+
+        Passos retidos por warning continuam acelerados.
+        """
+        held = {
+            pid for pid in self._scenario.active_process_ids() if self.warning_holds(pid)
+        }
+        self._scenario.refresh_slow_at(held)
+
+    def set_ask_pending(self, pending: bool) -> None:
+        """Pergunta HITL pendente: o tempo corre a ×1 até a resposta."""
+        self._scenario.set_time_hold(pending)
+
+    def effective_time_scale(self) -> float:
+        return self._scenario.effective_time_scale()
+
+    def time_pace(self) -> str:
+        return self._scenario.time_pace()
 
     def warning_holds(self, process_id: str) -> bool:
         """Warning em aberto segura o passo. Critical e bypass não seguram."""
@@ -245,6 +267,7 @@ class SimulationEngine:
         self._handoff = None
         self._sync_all_sensors()
         self._trigger_engine.evaluate(self)
+        self.refresh_pace()
         return pending
 
     def place_on_chain(self, process_id: str) -> None:
@@ -268,6 +291,7 @@ class SimulationEngine:
         self._handoff = None
         self._sync_all_sensors()
         self._trigger_engine.evaluate(self)
+        self.refresh_pace()
 
     def _chain_ids(self) -> list[str]:
         return [normalize_process_id(entry.process_id) for entry in self.plant.processes]
@@ -505,6 +529,7 @@ class SimulationEngine:
 
         self._refresh_handoff()
         self._announce_handoff(processes, consume=announce_handoff)
+        self.refresh_pace()
         return MonitorProcessOutput(processes=processes, handoff=self._handoff_view())
 
     def _announce_handoff(self, processes: list[ProcessInfo], *, consume: bool) -> None:

@@ -161,6 +161,7 @@
     .card.critical .chrono-time,
     .card.warning .chrono .meta,
     .card.critical .chrono .meta { color: inherit; }
+    .scenario-clock.is-realtime { color: var(--accent); }
     html.kiosk .scenario-clock { display: inline; font-size: 1rem; color: var(--text); }
     html.kiosk .chain-wrap,
     html.kiosk .handoff { display: block; }
@@ -300,6 +301,90 @@
 
     /* Ocultar modal em modo kiosk */
     html.kiosk .sim-panel { display: none; }
+    html.kiosk #roadmap-modal,
+    html.kiosk .card-link { display: none !important; }
+
+    /* Links para o roteiro IT */
+    .card-link {
+      display: inline-block;
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .card.warning .card-link,
+    .card.critical .card-link { color: inherit; }
+    .link-btn {
+      background: none; border: 0; padding: 0; margin: 0;
+      font: inherit; color: inherit; text-align: left;
+      cursor: pointer; text-decoration: underline dotted;
+    }
+    .link-btn:hover, .card-link:hover { color: var(--accent); }
+    .detail-roadmap-link { display: inline-block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--accent); }
+
+    /* Modal do roteiro IT */
+    .roadmap-content {
+      max-width: 800px;
+      width: 94%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 1.1rem 1.25rem;
+    }
+    .roadmap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .roadmap-head h3 { margin: 0 0 0.2rem; }
+    .roadmap-summary { margin: 0.7rem 0 0.5rem; }
+    .roadmap-stats { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; font-size: 0.85rem; margin-bottom: 0.45rem; }
+    .roadmap-stats .k { color: var(--muted); }
+    .roadmap-stats .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .progress { height: 6px; background: #2b3545; border-radius: 99px; overflow: hidden; }
+    .progress span { display: block; height: 100%; background: var(--ok); }
+    .roadmap-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; color: var(--muted); font-size: 0.78rem; margin: 0.5rem 0 0.6rem; }
+    .roadmap-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 0.25rem; }
+    .rseq { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0.5rem; background: var(--card); }
+    .rseq.current { border-color: var(--accent); }
+    .rseq.done { border-color: #245b44; }
+    .rseq-head {
+      width: 100%; display: flex; align-items: center; gap: 0.6rem;
+      background: none; border: 0; color: inherit; font: inherit;
+      text-align: left; padding: 0.6rem 0.75rem; cursor: pointer;
+    }
+    .rseq-head .caret { color: var(--muted); width: 1rem; flex-shrink: 0; }
+    .rseq-head .rseq-title { font-weight: 650; flex: 1; min-width: 0; }
+    .rseq-head .rseq-title small { display: block; color: var(--muted); font-weight: 400; margin-top: 0.1rem; }
+    .rseq-head .rseq-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+    .badge {
+      font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .badge.done { color: var(--ok); border-color: var(--ok); }
+    .badge.current { color: var(--accent); border-color: var(--accent); }
+    .rseq .progress { margin: 0 0.75rem 0.5rem; }
+    .rsteps { list-style: none; margin: 0; padding: 0 0.5rem 0.5rem; }
+    .rstep { border-radius: 6px; margin-top: 0.15rem; }
+    .rstep.current { background: rgba(91, 159, 214, 0.12); outline: 1px solid var(--accent); }
+    .rstep-head {
+      width: 100%; display: flex; align-items: baseline; gap: 0.55rem;
+      background: none; border: 0; color: inherit; font: inherit;
+      text-align: left; padding: 0.4rem 0.5rem; cursor: pointer;
+    }
+    .rstep-head:hover { background: rgba(255, 255, 255, 0.04); }
+    .rmark { width: 1rem; text-align: center; flex-shrink: 0; color: var(--muted); }
+    .rstep.done .rmark { color: var(--ok); }
+    .rstep.current .rmark { color: var(--accent); }
+    .rstep.done .rname { color: var(--muted); }
+    .rid { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.2rem; }
+    .rname { flex: 1; min-width: 0; }
+    .rtag { font-size: 0.68rem; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.35rem; white-space: nowrap; }
+    .rtime { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+    .rstep-live { padding: 0 0.5rem 0.4rem 2.6rem; }
+    .rdetail { padding: 0.2rem 0.5rem 0.6rem 2.6rem; font-size: 0.83rem; display: grid; gap: 0.3rem; }
+    .rdetail .k { color: var(--muted); }
+    .rdetail ul { margin: 0.1rem 0 0; padding-left: 1.1rem; }
+    .roadmap-error { color: var(--crit); }
+    .roadmap-head .meta, .roadmap-content .chrono .meta { color: var(--muted); font-size: 0.85rem; }
 
     .chat-thread {
       flex: 1;
@@ -570,6 +655,25 @@
     </div>
   </div>
 
+  <!-- Modal do roteiro IT: etapas e subetapas -->
+  <div id="roadmap-modal" class="modal" hidden>
+    <div class="modal-content roadmap-content" role="dialog" aria-modal="true" aria-labelledby="roadmap-title">
+      <div class="roadmap-head">
+        <div>
+          <h3 id="roadmap-title">Roteiro</h3>
+          <div id="roadmap-sub" class="meta empty"></div>
+        </div>
+        <button type="button" class="ghost" id="roadmap-close">Fechar</button>
+      </div>
+      <div id="roadmap-summary" class="roadmap-summary"></div>
+      <div class="roadmap-legend">
+        <span>✓ concluída</span><span>▶ em andamento</span><span>· pendente</span>
+        <span>Clique numa subetapa para ver detalhes</span>
+      </div>
+      <div id="roadmap-body" class="roadmap-body"><p class="empty">Carregando roteiro…</p></div>
+    </div>
+  </div>
+
   <script>
     console.log("Dashboard iniciando...");
     
@@ -760,10 +864,16 @@
       return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
+    // Motivo de o relógio do cenário estar em tempo normal (×1)
+    const PACE_LABEL = {
+      ask: "tempo normal · aguardando resposta",
+      step_done: "tempo normal · próximo passo em até 1 min"
+    };
+
     function stepDoneMessage(p) {
       const nextId = p.next_step_id || "";
-      if (!nextId) return "Em preparação, verificando o encerramento do roteiro.";
-      return "Em preparação, verificando a próxima etapa (" + nextId + ").";
+      if (!nextId) return "Em preparação, verificando o encerramento do roteiro. Em até 1 min.";
+      return "Em preparação, verificando a próxima etapa (" + nextId + "). Em até 1 min.";
     }
 
     function chronometerHtml(p) {
@@ -797,8 +907,12 @@
     function renderClock(plant) {
       const el = document.getElementById("scenario-clock");
       if (!el) return;
-      const scale = plant.time_scale != null ? plant.time_scale : 12;
-      el.textContent = `tempo de cenário ${formatScenarioNow(plant.scenario_now)} · ×${scale}`;
+      const scale = plant.time_scale != null ? Number(plant.time_scale) : 12;
+      const pace = plant.time_pace || "normal";
+      const paceLabel = PACE_LABEL[pace] || "";
+      el.classList.toggle("is-realtime", pace !== "normal");
+      el.textContent = `tempo de cenário ${formatScenarioNow(plant.scenario_now)} · ×${Number.isInteger(scale) ? scale : scale.toFixed(1)}`
+        + (paceLabel ? ` · ${paceLabel}` : "");
     }
 
     function renderChain(processes) {
@@ -819,7 +933,7 @@
         box.innerHTML = "";
         return;
       }
-      box.innerHTML = `<div class="meta">${esc(active.process_id)} · ${esc(active.current_step_name || active.current_step_id || "")}</div>${chronometerHtml(active)}`;
+      box.innerHTML = `<div class="meta"><button type="button" class="link-btn" data-roadmap="${esc(active.process_id)}" title="Ver roteiro completo">${esc(active.process_id)} · ${esc(active.current_step_name || active.current_step_id || "")}</button></div>${chronometerHtml(active)}`;
     }
 
     function renderWarnings(processes) {
@@ -891,8 +1005,13 @@
           <div class="meta">${esc(label)} · ${esc(p.current_step_id || "—")}</div>
           <div class="meta">${esc(p.attention_reason || p.current_step_name || "")}</div>
           ${held}
-          ${chronometerHtml(p)}`;
-        btn.addEventListener("click", () => { selected = p.process_id; refresh(); });
+          ${chronometerHtml(p)}
+          <span class="card-link" role="button" tabindex="0" data-roadmap="${esc(p.process_id)}">Ver roteiro</span>`;
+        btn.addEventListener("click", (ev) => {
+          if (ev.target.closest("[data-roadmap]")) return;
+          selected = p.process_id;
+          refresh();
+        });
         root.appendChild(btn);
       }
       if (!kiosk && !selected && processes.length) selected = processes[0].process_id;
@@ -907,7 +1026,8 @@
         return;
       }
       const label = STATUS_LABEL[p.status] || p.status;
-      el.innerHTML = `<div class="meta">${esc(p.process_id)} · ${esc(label)} · ${esc(p.current_step_name || p.current_step_id || "")}</div>${chronometerHtml(p) || '<div class="meta">relógio parado</div>'}`;
+      el.innerHTML = `<div class="meta">${esc(p.process_id)} · ${esc(label)} · ${esc(p.current_step_name || p.current_step_id || "")}</div>${chronometerHtml(p) || '<div class="meta">relógio parado</div>'}
+        <button type="button" class="link-btn detail-roadmap-link" data-roadmap="${esc(p.process_id)}">Ver roteiro completo (etapas e subetapas)</button>`;
     }
 
     function renderSensors(data) {
@@ -1161,6 +1281,7 @@
         renderHandoff(plant.handoff);
         renderWarnings(processes);
         renderCards(processes);
+        if (roadmapPid) loadRoadmap();
         const [log, ask, chat, control] = await Promise.all([
           getJson("/api/log?n=40"),
           fetch("/api/ask").then(r => r.json()),
@@ -1301,6 +1422,288 @@
           }
         });
       }
+    })();
+
+    // ---------- Roteiro IT: etapas (sequências) e subetapas (passos) ----------
+    const SEQ_STATE_LABEL = { done: "concluída", current: "em andamento", pending: "pendente" };
+    const STEP_MARK = { done: "✓", current: "▶", pending: "·" };
+    const DURATION_TAG = { per_occurrence: "por ocorrência", event_variable: "variável por evento" };
+    const TRIGGER_LABEL = {
+      fixed_time: "horário fixo",
+      step_completion: "ao concluir o passo anterior",
+      elapsed_time: "tempo decorrido",
+      sensor_alert: "alerta de sensor",
+      visual_observation: "observação visual",
+      periodic_interval: "intervalo periódico",
+      vehicle_event: "chegada de veículo",
+      compound: "gatilho composto"
+    };
+    const SENSOR_ROLE_LABEL = {
+      trigger: "gatilho",
+      decision_reference: "referência de decisão",
+      auto_validated: "registro automático"
+    };
+
+    let roadmapPid = null;
+    let roadmapData = null;
+    let roadmapError = "";
+    let roadmapSeqOpen = {};
+    let roadmapStepOpen = {};
+    let roadmapScrollToCurrent = false;
+    let roadmapLastFocus = null;
+    let roadmapStructure = "";
+
+    function fmtNum(n) {
+      return String(Number(Number(n).toFixed(1)));
+    }
+
+    function fmtDuration(min) {
+      if (min == null || Number.isNaN(Number(min))) return "—";
+      const n = Number(min);
+      if (n < 1) return Math.round(n * 60) + " s";
+      if (n < 60) return fmtNum(n) + " min";
+      const h = Math.floor(n / 60);
+      const m = Math.round(n - h * 60);
+      return m ? `${h} h ${m} min` : `${h} h`;
+    }
+
+    function fmtRange(lo, hi) {
+      return fmtDuration(lo) + " – " + fmtDuration(hi);
+    }
+
+    function roadmapCurrentChrono(step, held) {
+      const typical = Number(step.duration.typical || 0);
+      const elapsed = Number(step.elapsed_in_step_minutes || 0);
+      const ratio = typical > 0 ? Math.min(elapsed / typical, 1) : 0;
+      const pastTypical = elapsed >= typical;
+      let extra;
+      let cls = "";
+      if (step.overdue) { extra = "acima do limiar"; cls = " over"; }
+      else if (held && pastTypical) { extra = "passo retido pelo warning"; cls = " over"; }
+      else if (pastTypical) { extra = "tempo típico cumprido · próximo passo em até 1 min"; cls = " waiting"; }
+      else { extra = "restam " + formatScenarioMinutes(typical - elapsed); }
+      return `<div class="chrono${cls}">
+        <div class="bar"><span style="width:${Math.round(ratio * 100)}%"></span></div>
+        <div class="chrono-time">${formatScenarioMinutes(elapsed)} / ${formatScenarioMinutes(typical)}</div>
+        <div class="meta">${esc(extra)}</div>
+      </div>`;
+    }
+
+    function roadmapStepDetailHtml(step) {
+      const d = step.duration;
+      const rows = [];
+      const parts = [];
+      if (d.min != null) parts.push("mín " + fmtDuration(d.min));
+      parts.push("típico " + fmtDuration(d.typical));
+      if (d.max != null) parts.push("máx " + fmtDuration(d.max));
+      if (d.alert_threshold != null) parts.push("limiar de alerta " + fmtDuration(d.alert_threshold));
+      rows.push(`<div><span class="k">Duração:</span> ${esc(parts.join(" · "))}</div>`);
+      if (d.occurrence) rows.push(`<div><span class="k">Ocorrência:</span> ${esc(d.occurrence)}</div>`);
+      if (d.notes) rows.push(`<div class="k">${esc(d.notes)}</div>`);
+      if (step.trigger && step.trigger.type) {
+        const label = TRIGGER_LABEL[step.trigger.type] || step.trigger.type;
+        const desc = step.trigger.description ? " — " + step.trigger.description : "";
+        rows.push(`<div><span class="k">Gatilho:</span> ${esc(label + desc)}</div>`);
+      }
+      if (step.sensors.length) {
+        const list = step.sensors.map(s => {
+          const role = SENSOR_ROLE_LABEL[s.role] || s.role;
+          return esc(s.id) + (role ? ` (${esc(role)})` : "");
+        }).join(", ");
+        rows.push(`<div><span class="k">Sensores:</span> ${list}</div>`);
+      }
+      if (step.actions.length) {
+        rows.push(`<div><span class="k">Ações:</span><ul>${step.actions.map(a =>
+          `<li>${esc(a.text)}${a.typical_minutes != null ? ` <span class="k">(~${esc(fmtDuration(a.typical_minutes))})</span>` : ""}</li>`
+        ).join("")}</ul></div>`);
+      }
+      if (step.checks.length) {
+        rows.push(`<div><span class="k">Verificações:</span><ul>${step.checks.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>`);
+      }
+      if (step.fp_fields_count) {
+        rows.push(`<div><span class="k">Campos da Folha de Processo:</span> ${esc(step.fp_fields_count)}</div>`);
+      }
+      return `<div class="rdetail">${rows.join("")}</div>`;
+    }
+
+    function roadmapStepHtml(step, data) {
+      const open = !!roadmapStepOpen[step.id];
+      const tag = DURATION_TAG[step.duration.type]
+        ? `<span class="rtag">${esc(DURATION_TAG[step.duration.type])}</span>` : "";
+      // O cronômetro do passo corrente é preenchido à parte (renderRoadmap) para não
+      // recriar o DOM a cada segundo e perder cliques.
+      const live = step.state === "current"
+        ? `<div class="rstep-live" data-live="${esc(step.id)}"></div>` : "";
+      return `<li class="rstep ${step.state}" data-step="${esc(step.id)}">
+        <button type="button" class="rstep-head" data-step-toggle="${esc(step.id)}" aria-expanded="${open}">
+          <span class="rmark" aria-label="${esc(SEQ_STATE_LABEL[step.state])}">${STEP_MARK[step.state]}</span>
+          <span class="rid">${esc(step.id)}</span>
+          <span class="rname">${esc(step.name)}${tag}</span>
+          <span class="rtime">${esc(fmtDuration(step.duration.typical))}</span>
+        </button>
+        ${live}
+        ${open ? roadmapStepDetailHtml(step) : ""}
+      </li>`;
+    }
+
+    function roadmapSeqIsOpen(seq, index, data) {
+      if (Object.prototype.hasOwnProperty.call(roadmapSeqOpen, seq.id)) return roadmapSeqOpen[seq.id];
+      if (data.current_sequence_id) return seq.id === data.current_sequence_id;
+      return index === 0;
+    }
+
+    function roadmapSequenceHtml(seq, index, data) {
+      const open = roadmapSeqIsOpen(seq, index, data);
+      const pct = seq.steps_total ? Math.round(seq.steps_done / seq.steps_total * 100) : 0;
+      const range = (seq.total_min_minutes !== seq.total_typical_minutes || seq.total_max_minutes !== seq.total_typical_minutes)
+        ? `faixa ${fmtRange(seq.total_min_minutes, seq.total_max_minutes)}` : "";
+      return `<section class="rseq ${seq.state}" data-seq="${esc(seq.id)}">
+        <button type="button" class="rseq-head" data-seq-toggle="${esc(seq.id)}" aria-expanded="${open}">
+          <span class="caret">${open ? "▾" : "▸"}</span>
+          <span class="rseq-title">${esc(seq.id)} — ${esc(seq.name)}
+            <small>tempo total típico ${esc(fmtDuration(seq.total_typical_minutes))}${range ? " · " + esc(range) : ""}</small>
+          </span>
+          <span class="badge ${seq.state}">${esc(SEQ_STATE_LABEL[seq.state])}</span>
+          <span class="rseq-count">${seq.steps_done}/${seq.steps_total}</span>
+        </button>
+        <div class="progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+        ${open ? `<ul class="rsteps">${seq.steps.map(s => roadmapStepHtml(s, data)).join("")}</ul>` : ""}
+      </section>`;
+    }
+
+    function renderRoadmap() {
+      const body = document.getElementById("roadmap-body");
+      const summary = document.getElementById("roadmap-summary");
+      const title = document.getElementById("roadmap-title");
+      const sub = document.getElementById("roadmap-sub");
+      if (!body) return;
+      const data = roadmapData;
+      if (!data) {
+        title.textContent = roadmapPid ? "Roteiro " + roadmapPid : "Roteiro";
+        sub.textContent = "";
+        summary.innerHTML = "";
+        roadmapStructure = "";
+        body.innerHTML = roadmapError
+          ? `<p class="roadmap-error">${esc(roadmapError)}</p>`
+          : '<p class="empty">Carregando roteiro…</p>';
+        return;
+      }
+      const scrollTop = body.scrollTop;
+      title.textContent = `${data.process_id} — ${data.name}`;
+      const where = data.current_step_id
+        ? ` · passo atual ${data.current_step_id}${data.current_step_name ? " " + data.current_step_name : ""}`
+        : "";
+      sub.textContent = `${data.code ? data.code + " · " : ""}${STATUS_LABEL[data.status] || data.status}${where}`;
+      const pct = data.steps_total ? Math.round(data.steps_done / data.steps_total * 100) : 0;
+      summary.innerHTML = `<div class="roadmap-stats">
+          <span><span class="k">Subetapas</span> <span class="v">${data.steps_done}/${data.steps_total}</span></span>
+          <span><span class="k">Decorrido</span> <span class="v">${esc(fmtDuration(data.elapsed_minutes))}</span></span>
+          <span><span class="k">Típico total</span> <span class="v">${esc(fmtDuration(data.total_typical_minutes))}</span></span>
+          <span><span class="k">Restante (típico)</span> <span class="v">${esc(fmtDuration(data.remaining_typical_minutes))}</span></span>
+        </div>
+        <div class="progress" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+      const structure = data.sequences.map((seq, i) => roadmapSequenceHtml(seq, i, data)).join("");
+      if (structure !== roadmapStructure) {
+        roadmapStructure = structure;
+        body.innerHTML = structure;
+      }
+      for (const seq of data.sequences) {
+        for (const step of seq.steps) {
+          if (step.state !== "current") continue;
+          const live = body.querySelector(`[data-live="${CSS.escape(step.id)}"]`);
+          if (live) live.innerHTML = roadmapCurrentChrono(step, data.step_held);
+        }
+      }
+      if (roadmapScrollToCurrent) {
+        roadmapScrollToCurrent = false;
+        const cur = body.querySelector(".rstep.current") || body.querySelector(".rseq.current");
+        if (cur) cur.scrollIntoView({ block: "center" });
+      } else {
+        body.scrollTop = scrollTop;
+      }
+    }
+
+    async function loadRoadmap() {
+      const pid = roadmapPid;
+      if (!pid) return;
+      try {
+        const data = await getJson("/api/processes/" + encodeURIComponent(pid) + "/roadmap");
+        if (pid !== roadmapPid) return;
+        roadmapData = data;
+        roadmapError = "";
+      } catch (err) {
+        if (pid !== roadmapPid) return;
+        roadmapError = "Não foi possível carregar o roteiro de " + pid + ".";
+        if (!roadmapData) roadmapData = null;
+      }
+      renderRoadmap();
+    }
+
+    function openRoadmap(pid) {
+      if (kiosk || !pid) return;
+      roadmapLastFocus = document.activeElement;
+      roadmapPid = pid;
+      roadmapData = null;
+      roadmapError = "";
+      roadmapSeqOpen = {};
+      roadmapStepOpen = {};
+      roadmapScrollToCurrent = true;
+      roadmapStructure = "";
+      document.getElementById("roadmap-modal").hidden = false;
+      renderRoadmap();
+      loadRoadmap();
+      const close = document.getElementById("roadmap-close");
+      if (close) close.focus();
+    }
+
+    function closeRoadmap() {
+      roadmapPid = null;
+      roadmapData = null;
+      document.getElementById("roadmap-modal").hidden = true;
+      if (roadmapLastFocus && roadmapLastFocus.focus) roadmapLastFocus.focus();
+      roadmapLastFocus = null;
+    }
+
+    (function initRoadmap() {
+      const modal = document.getElementById("roadmap-modal");
+      const body = document.getElementById("roadmap-body");
+      document.getElementById("roadmap-close").addEventListener("click", closeRoadmap);
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) closeRoadmap(); });
+      body.addEventListener("click", (ev) => {
+        const seqBtn = ev.target.closest("[data-seq-toggle]");
+        if (seqBtn && roadmapData) {
+          const id = seqBtn.dataset.seqToggle;
+          const idx = roadmapData.sequences.findIndex(s => s.id === id);
+          roadmapSeqOpen[id] = !roadmapSeqIsOpen(roadmapData.sequences[idx], idx, roadmapData);
+          renderRoadmap();
+          return;
+        }
+        const stepBtn = ev.target.closest("[data-step-toggle]");
+        if (stepBtn) {
+          const id = stepBtn.dataset.stepToggle;
+          roadmapStepOpen[id] = !roadmapStepOpen[id];
+          renderRoadmap();
+        }
+      });
+      document.addEventListener("click", (ev) => {
+        const link = ev.target.closest("[data-roadmap]");
+        if (link) {
+          ev.preventDefault();
+          openRoadmap(link.dataset.roadmap);
+        }
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && !modal.hidden) {
+          ev.preventDefault();
+          closeRoadmap();
+          return;
+        }
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList
+            && ev.target.classList.contains("card-link")) {
+          ev.preventDefault();
+          openRoadmap(ev.target.dataset.roadmap);
+        }
+      });
     })();
 
     // Inicializar componentes

@@ -15,7 +15,9 @@ UI_MODE = os.getenv("UI_MODE", "operador")
 # Intervalo entre ciclos autônomos de Reasoning (em segundos)
 TIMER_INTERVAL_SECONDS = 60
 
-# Escala de tempo do cenário IT: minutos de cenário por minuto real (12 = 1 min real = 12 min IT)
+# Escala de tempo do cenário IT: minutos de cenário por minuto real (12 = 1 min real = 12 min IT).
+# Cai para ×1 enquanto há pergunta HITL pendente e quando o passo já cumpriu o tempo típico
+# e só espera o próximo ciclo do agente (ver AcceleratedClock em scenario_engine.py).
 SCENARIO_TIME_SCALE = 12
 
 # Exibe fluxo ReAct no terminal (Action/Observation/Resposta) — definido por apply_ui_mode()

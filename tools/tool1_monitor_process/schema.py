@@ -123,3 +123,79 @@ class HandoffPending(BaseModel):
 class MonitorProcessOutput(BaseModel):
     processes: list[ProcessInfo]
     handoff: HandoffPending | None = None
+
+
+class RoadmapDuration(BaseModel):
+    type: str = ""
+    unit: str = "min"
+    min: float | None = None
+    typical: float
+    max: float | None = None
+    alert_threshold: float | None = None
+    occurrence: str = ""
+    notes: str = ""
+
+
+class RoadmapTrigger(BaseModel):
+    type: str = ""
+    description: str = ""
+
+
+class RoadmapSensor(BaseModel):
+    id: str
+    role: str = ""
+    variable: str = ""
+
+
+class RoadmapAction(BaseModel):
+    text: str
+    typical_minutes: float | None = None
+
+
+class RoadmapStep(BaseModel):
+    id: str
+    name: str
+    state: str = Field(description="'done' | 'current' | 'pending'.")
+    duration: RoadmapDuration
+    trigger: RoadmapTrigger = Field(default_factory=RoadmapTrigger)
+    sensors: list[RoadmapSensor] = Field(default_factory=list)
+    actions: list[RoadmapAction] = Field(default_factory=list)
+    checks: list[str] = Field(default_factory=list)
+    fp_fields_count: int = 0
+    elapsed_in_step_minutes: float | None = Field(
+        default=None,
+        description="Só no passo corrente: minutos de cenário desde que o passo começou.",
+    )
+    overdue: bool = False
+
+
+class RoadmapSequence(BaseModel):
+    id: str
+    name: str
+    state: str = Field(description="'done' | 'current' | 'pending'.")
+    steps_done: int = 0
+    steps_total: int = 0
+    total_min_minutes: float = 0.0
+    total_typical_minutes: float = 0.0
+    total_max_minutes: float = 0.0
+    steps: list[RoadmapStep] = Field(default_factory=list)
+
+
+class ProcessRoadmap(BaseModel):
+    process_id: str
+    name: str
+    code: str = ""
+    status: str
+    current_step_id: str = ""
+    current_step_name: str = ""
+    current_sequence_id: str = ""
+    step_held: bool = Field(
+        default=False,
+        description="True se um warning em aberto segura o passo corrente.",
+    )
+    elapsed_minutes: int = 0
+    steps_done: int = 0
+    steps_total: int = 0
+    total_typical_minutes: float = 0.0
+    remaining_typical_minutes: float = 0.0
+    sequences: list[RoadmapSequence] = Field(default_factory=list)

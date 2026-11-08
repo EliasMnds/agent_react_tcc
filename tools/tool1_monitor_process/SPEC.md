@@ -77,7 +77,7 @@ A tool **não** lê um arquivo próprio no `run()`. Tudo passa pelo singleton `S
 **Não** é `data/processo_ouro/` — essa pasta é o corpus do RAG (`consult_manual`).  
 **Não** é `mock_data.json` nesta pasta — arquivo histórico, fora do runtime.
 
-Relógio: tempo de cenário acelerado (`SCENARIO_TIME_SCALE = 12` → 1 min real ≈ 12 min de IT). Os campos `elapsed_in_step_minutes` e `started_at` usam **esse** relógio, não o Windows.
+Relógio: tempo de cenário acelerado (`SCENARIO_TIME_SCALE = 12` → 1 min real ≈ 12 min de IT), que corre a ×1 enquanto há pergunta `ask_user` pendente e quando o passo já cumpriu o tempo típico e espera o próximo ciclo. Os campos `elapsed_in_step_minutes` e `started_at` usam **esse** relógio, não o Windows.
 
 ---
 

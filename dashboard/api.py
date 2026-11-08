@@ -125,7 +125,9 @@ def plant() -> dict[str, Any]:
         row["next_step_id"] = nxt["id"]
         row["next_step_name"] = nxt["name"]
     payload["scenario_now"] = sim.now().isoformat(timespec="seconds")
-    payload["time_scale"] = config.SCENARIO_TIME_SCALE
+    payload["time_scale"] = sim.effective_time_scale()
+    payload["time_scale_base"] = config.SCENARIO_TIME_SCALE
+    payload["time_pace"] = sim.time_pace()
     return payload
 
 
@@ -145,6 +147,22 @@ def sensors(process_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"Processo desconhecido: {pid}")
     _sim().ensure_configured(pid)
     return _sim().get_sensor_readings(pid).model_dump()
+
+
+@app.get("/api/processes/{process_id}/roadmap")
+def roadmap(process_id: str) -> dict[str, Any]:
+    """Roteiro IT completo: etapas (A–F), subetapas, tempos e estado de cada uma."""
+    pid = normalize_process_id(process_id)
+    if pid not in _known_process_ids():
+        raise HTTPException(status_code=404, detail=f"Processo desconhecido: {pid}")
+    sim = _sim()
+    try:
+        sim.ensure_configured(pid)
+        payload = sim.scenario.get_roadmap(pid)
+        payload.step_held = sim.warning_holds(pid)
+        return payload.model_dump()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/api/fp/{process_id}")

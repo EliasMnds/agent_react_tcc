@@ -232,6 +232,8 @@ Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground 
 
 - Cada chamada a `monitor_process` executa `tick_all()` e avança passos quando o tempo simulado atinge `duration.typical` do passo corrente.
 - `SCENARIO_TIME_SCALE` em `config.py` (padrão **12**) acelera o tempo: **1 minuto real = 12 minutos de cenário**. Ex.: passo A.1 com `typical: 12` avança para A.2 em ~1 min real.
+- A escala é variável: o relógio corre em **tempo normal (×1)** em duas situações e volta a ×12 logo depois. (1) Enquanto há pergunta HITL (`ask_user`) pendente, até ser respondida. (2) Quando o passo corrente (ou o último passo do processo) já cumpriu o tempo típico sem problema e só espera o próximo ciclo do agente (até ~60 s reais): assim fica claro que a próxima etapa começa em até 1 minuto. Warning retendo o passo não reduz a velocidade. O dashboard mostra o motivo no cabeçalho (`/api/plant` → `time_scale`, `time_pace`: `normal` | `ask` | `step_done`).
+- `GET /api/processes/{id}/roadmap` devolve o roteiro completo do IT (etapas A–F, subetapas, tempos e estado concluída/atual/pendente); no dashboard, abra o modal por "Ver roteiro" no card, pela linha do passo ativo ou pelo painel Detalhe.
 - `step_advanced=true` e `previous_step_id` indicam que o processo mudou de passo desde a última consulta — o agente deve notificar o operador.
 - Processos `idle` (ex.: CA07 no mock) não avançam; `finished` indica fim do roteiro.
 
