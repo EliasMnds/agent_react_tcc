@@ -1,6 +1,6 @@
-# Resultados (eval E6 — replay vs rules)
+# Resultados (eval E6 — replay vs rules, e avaliação live)
 
-Números obtidos com `python scripts/run_eval.py --actor both` neste repositório (2026-08-29). Relatório bruto: `output/evaluation/report.json` (gitignorado; regenerar com o comando). **Não** há medição de ReAct + DeepSeek live.
+Seções 1 a 7: números do `python scripts/run_eval.py --actor both` (replay e rules; regerado em 2026-11-08 com o mesmo resultado de 2026-08-29). Relatório bruto: `output/evaluation/report.json` (gitignorado; cópia em `examples/live/replay_rules_report.json`). A medição do ReAct + DeepSeek em execução real está na **Seção 8**; a análise completa está em `texto_tcc/04_resultados.md`. Onde as Seções 2 e 6 dizem "não coletado" ou "sem sessão live", valem para o executor E6, e a Seção 8 as supera.
 
 ## 1. Taxa de passagem gold
 
@@ -84,3 +84,32 @@ python scripts/run_eval.py --actor both
 ```
 
 Impressão esperada no stdout (este corte): `replay=100%  rules=50%  n=8`.
+
+## 8. Avaliação live (DeepSeek, 8 cenários x 5 execuções, 2026-11-08)
+
+```bash
+python scripts/run_eval.py --actor live --runs 5 --max-cost-usd 3
+python scripts/analyze_live.py          # taxonomia de falhas
+python scripts/plot_live.py             # figuras do Capítulo 4
+```
+
+Modelo configurado `deepseek-reasoner`, servido pela API como `deepseek-flash`; temperatura 0,1; máximo de 16 passos por ciclo. Relatórios em `examples/live/` (`live_report.json`, `live_summary.csv`; v1 preservada em `*_v1.*`).
+
+| Medida | Valor |
+|--------|-------|
+| pass@1 | **72,5 %** (29/40); IC 95 % de Wilson 57,2 a 83,9 % |
+| pass@1 sem os 2 cenários que não examinam o agente | 63,3 % (19/30) |
+| pass^5 | verdadeiro em 5 de 8 cenários |
+| Falhas | CA01_section_d 0/5, CA01_fp_auto 2/5, CA02_no_duplicate 2/5 |
+| Chamadas ao modelo | 436 (média de 10,9 por execução); 0 erros de API e 0 erros de ferramenta |
+| Tokens por execução (média) | 173.346 de entrada (95,4 % em cache), 3.060 de saída, 1.229 de raciocínio |
+| Latência do ciclo | média 41,7 s, desvio 26,6 s, p95 67,9 s, máximo 178,5 s (45 ciclos); 6 ciclos acima de 60 s |
+| Latência por chamada | média 2,7 s, p95 5,5 s |
+| Custo estimado (40 execuções) | US$ 0,28 (tarifa de pico) ou US$ 0,14 (fora do pico); por ciclo US$ 0,0063 ou 0,0031 |
+| Alertas falsos | 1 (alerta correto sobre o CA02, fora do escopo do cenário) |
+| Violações de confirmação humana | 1 (pergunta em lote sobre 4 campos) |
+| `acknowledge_warning` | 19 chamadas: 15 `resolve`, 4 `bypass`, com resposta ambígua do operador simulado |
+
+Traces reais: [trace_live_CA02_warning.html](examples/live/trace_live_CA02_warning.html) e [trace_live_CA01_fp.html](examples/live/trace_live_CA01_fp.html).
+
+A primeira execução completa (v1) deu 60 % (24/40) e expôs três defeitos do avaliador, corrigidos sem alterar o *prompt* nem as ferramentas (ver `METHODOLOGY.md`, Seção 7).

@@ -6,7 +6,7 @@ Os princípios que orientam a arquitetura foram derivados da pesquisa apresentad
 
 1. **O modelo de linguagem orquestra, mas não é fonte de fatos.** Toda informação sobre a planta (estado dos processos, leituras de sensores, passo corrente da IT, campos da FP) é obtida por ferramentas determinísticas.
 2. **A Instrução de Trabalho é o roteiro de execução.** O avanço de passos, os sensores esperados e os campos obrigatórios da FP são determinados por um motor de simulação que executa a IT, e não pelo modelo.
-3. **Registros oficiais exigem confirmação humana, imposta pelo código.** A gravação de campos da FP é recusada pela própria camada de persistência se não houver confirmação do operador.
+3. **Registros oficiais exigem confirmação humana, imposta pelo código.** A gravação de campos da FP é recusada pela própria camada de persistência se não houver confirmação do operador (a verificação é feita pelo indicador `operator_confirmed`, informado pelo modelo; ver a limitação correspondente na Seção 5.3).
 4. **Tudo é rastreável.** Cada ciclo, chamada de ferramenta, resultado e notificação é registrado de forma estruturada.
 
 ---
@@ -73,7 +73,7 @@ Fonte: elaborado pelo autor a partir das Instruções de Trabalho `IT_CA01.json`
 | Camada | Tecnologia | Justificativa |
 |---|---|---|
 | Linguagem | Python 3.10+ | Ecossistema maduro para LLMs, RAG e APIs web; tipagem opcional com anotações. |
-| Modelo de raciocínio do agente | DeepSeek `deepseek-reasoner` (DeepSeek-R1) \cite{guo2025deepseekr1} | Modelo de raciocínio com *function calling* compatível com o protocolo da OpenAI \cite{deepseek2026api} e custo por *token* reduzido. |
+| Modelo de raciocínio do agente | DeepSeek `deepseek-reasoner` (modelo de raciocínio da DeepSeek \cite{guo2025deepseekr1}, servido pela API como `deepseek-flash` na avaliação do Capítulo 4) | Modelo de raciocínio com *function calling* compatível com o protocolo da OpenAI \cite{deepseek2026api} e custo por *token* reduzido. |
 | Modelo de geração do RAG | DeepSeek `deepseek-chat` | Respostas curtas e rápidas a partir dos trechos recuperados, sem necessidade de raciocínio extenso. |
 | Cliente de API | SDK `openai` para Python | A API DeepSeek adota o mesmo protocolo, o que reduz o acoplamento ao provedor. |
 | Contratos das ferramentas | Pydantic | Validação de entrada e saída e geração automática do JSON Schema enviado ao modelo. |
@@ -457,16 +457,15 @@ O fluxo de integração contínua no GitHub Actions instala dependências reduzi
 
 A avaliação usa cenários de referência (*gold*) definidos em YAML (`evaluation/scenarios/gold/`). Cada cenário declara a configuração da planta, o número máximo de ciclos, as ações de preparação e as expectativas verificáveis, como: um processo deve estar em atenção; um sensor deve estar em aviso; uma notificação deve ser emitida ou suprimida; uma ferramenta específica deve ser chamada; um campo da FP deve ser preenchido; ou a seção de caminhões deve conter um número definido de linhas. O conjunto atual tem oito cenários, que cobrem o aviso do mancal do britador primário, a supressão do alerta repetido, o processo parado, a transição de passo, o preenchimento automático da FP, as três linhas de caminhão, a consulta ao manual e o superaquecimento do óleo do britador cônico.
 
-Dois executores são comparados sobre a mesma planta e os mesmos cenários:
+Três executores são comparados sobre a mesma planta e os mesmos cenários:
 
 - **replay:** reproduz sequências de chamadas de ferramentas gravadas previamente (`evaluation/fixtures/traces/`). Verifica se as ferramentas, a simulação e a FP produzem o comportamento esperado quando o agente segue a trajetória correta.
 - **rules:** *baseline* de regras fixas, sem LLM (`evaluation/baseline/rule_agent.py`), que notifica todo aviso e toda condição crítica a cada ciclo, sem memória de turno, sem preenchimento da FP e sem consulta ao manual.
+- **live:** o próprio agente, com o modelo DeepSeek em execução real (`evaluation/live_runner.py`). Cada execução monta uma planta nova, com relógio determinístico, e roda o ciclo ReAct completo (o mesmo código de produção, extraído para a função `run_cycle`) com as dez ferramentas. O operador é simulado por um roteiro cooperativo, que confirma propostas e fornece valores padrão por nome de campo, e a ferramenta `acknowledge_warning` apenas registra a decisão. Cada cenário é executado várias vezes (cinco no experimento do Capítulo 4), e o executor registra tokens, latência, custo estimado, alertas falsos e violações da confirmação humana.
 
-O executor é acionado por um único comando (`scripts/run_eval.py --actor both`) e gera um relatório JSON e um resumo CSV com taxa de aprovação, taxa de detecção, precisão e revocação dos campos da FP e resultado da verificação dos fragmentos do RAG. Os resultados numéricos são apresentados e discutidos no capítulo de Resultados.
+O executor é acionado por um único comando (`scripts/run_eval.py --actor both` para *replay* e *rules*, e `--actor live --runs 5` para o modelo real) e gera um relatório JSON e um resumo CSV com taxa de aprovação, taxa de detecção, precisão e revocação dos campos da FP, resultado da verificação dos fragmentos do RAG e, no executor *live*, as métricas pass@1 e pass^k, a latência por ciclo, o consumo de *tokens* e o custo estimado.
 
-É necessário delimitar o que essa avaliação mede. O executor *replay* verifica que a infraestrutura determinística (ferramentas, simulação, FP e memória de turno) sustenta o comportamento esperado; ele **não** mede se o modelo DeepSeek escolheria, de forma autônoma, a mesma sequência de ferramentas. A avaliação com o modelo em execução real, com múltiplas repetições, custo em *tokens* e latência, permanece como trabalho futuro.
-
-> [COMPLEMENTAR: se você executar sessões com o modelo real antes da entrega (mesmo que poucas), registre aqui o procedimento e leve os números ao capítulo de Resultados, deixando claro o tamanho da amostra.]
+É necessário delimitar o que cada executor mede. O *replay* verifica que a infraestrutura determinística (ferramentas, simulação, FP e memória de turno) sustenta o comportamento esperado; ele **não** mede se o modelo escolheria, de forma autônoma, a mesma sequência de ferramentas. Essa pergunta é respondida pelo executor *live*, cujo protocolo, resultados e ameaças à validade são apresentados no Capítulo 4.
 
 ---
 

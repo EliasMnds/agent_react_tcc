@@ -1,6 +1,8 @@
-# Metodologia de avaliação (corte E6 neste repositório)
+# Metodologia de avaliação (E6 + avaliação live)
 
-Documento para colar na monografia. Distingue o que **foi medido** do que permanece trabalho futuro. O runner é `python scripts/run_eval.py`; **não** existe flag `--live-llm` neste corte.
+Documento para colar na monografia. Distingue o que **foi medido** do que permanece trabalho futuro. O runner é `python scripts/run_eval.py`, com três atores: `replay`, `rules` e `live` (LLM real, `--actor live`).
+
+> **Atualização:** o ator `live` (`evaluation/live_runner.py`) executa o ciclo ReAct real (`core.agent.run_cycle`) com o DeepSeek sobre os mesmos 8 cenários gold, N execuções cada (`--runs`), e mede taxa de aprovação, tokens, latência e custo. Os resultados e a análise estão em `texto_tcc/04_resultados.md`. As seções abaixo foram escritas antes dessa extensão; onde disserem "trabalho futuro" para o live, vale o parágrafo "Avaliação live" (seção 7).
 
 ## 1. Hipóteses testáveis neste repo
 
@@ -74,7 +76,31 @@ O pack banca da demo ao vivo **não muda** por causa do eval: o runner só mede.
 
 ## 6. O que não se afirma
 
-- Que o agente ReAct *live* passou 8/8.
-- Que há custo de tokens ou latência p95 medidos.
+- Que o agente ReAct *live* passou 8/8. A avaliação live (Seção 7) mediu 72,5 % de pass@1 em 40 execuções, com falhas nos cenários CA01_section_d, CA01_fp_auto e CA02_no_duplicate.
+- Que o custo e a latência medidos na Seção 7 valem para outro modelo, outra data de preços ou carga real de produção.
 - Que o RAG semântico (Chroma) foi avaliado neste run se `rag_report.json` não existir.
 - Equivalência com um sistema de controle real.
+
+## 7. Avaliação live (DeepSeek, 8 cenários x 5 execuções)
+
+**Execução.** `python scripts/run_eval.py --actor live --runs 5 --max-cost-usd 3`. Cada execução monta uma planta nova, relógio determinístico (`EvalClock`), um operador simulado cooperativo (`ScriptedOperatorUI`) e o `ToolRegistry` real, exceto `acknowledge_warning`, que só registra a decisão. O ciclo é o mesmo laço ReAct de produção (`core.agent.run_cycle`, máximo de 16 passos), sem alteração de prompt entre as execuções. Cenários com `notify_suppressed` rodam dois ciclos; `CA01_step_advanced` usa `live_cycle_minutes: 13` para que o passo avance dentro do tick do agente.
+
+**Saídas.** `output/evaluation/live_report.json` e `live_summary.csv` (gitignorados). A cópia versionada fica em `docs/examples/live/`, junto de traces HTML reais.
+
+**Métricas.** pass@1 e pass^5; latência por ciclo (média, desvio e p95) e por chamada ao LLM; tokens (prompt, completion, raciocínio, cache hit); custo estimado com a tabela de preços da DeepSeek (pico e fora de pico); alertas falsos; notificações informativas; violações de HITL; taxonomia de falhas (`scripts/analyze_live.py`).
+
+**Resultado de referência (2026-11-08).** pass@1 = 72,5 % (29/40); pass^5 verdadeiro em 5 de 8 cenários; custo estimado total de US$ 0,28 (pico) ou US$ 0,14 (fora de pico); latência média por ciclo de 41,7 s.
+
+**Iteração harness v1 para v2.** A primeira execução completa (v1) deu 60 % de pass@1 e expôs defeitos do harness, não do agente: `CA02_no_duplicate` sem `chain_focus`, operador simulado respondendo "s" a perguntas de texto livre em `CA01_section_d` e a flag `step_advanced` consumida por um `advance` imediato em `CA01_step_advanced`. Corrigiu-se apenas o harness e a definição dos cenários; o prompt e as ferramentas do agente não mudaram. Os arquivos v1 foram preservados (`live_report_v1.json`).
+
+**Ameaças específicas.**
+
+| Ameaça | Efeito |
+|---|---|
+| Variabilidade estocástica, n = 5 | Intervalos de confiança largos; 5 execuções não bastam para taxas finas. |
+| Cenários e critérios escritos pelo autor | Pode haver viés a favor de comportamentos que o autor espera. |
+| Correções v1 para v2 | Houve ajuste do harness depois de ver resultados; documentado, mas é uma forma de aprendizado sobre o conjunto de teste. |
+| Operador simulado cooperativo | Responde sempre e rápido; um operador real pode ignorar, errar ou demorar. |
+| `acknowledge_warning` só registra | A decisão do agente não altera a planta; não se mede o efeito físico. |
+| Alias do modelo | `deepseek-reasoner` é servido pela API como `deepseek-flash`; o resultado vale para esse alias nessa data. |
+| Custo estimado | Calculado a partir de tokens e da tabela de preços consultada em 2026-11-08, não da fatura. |

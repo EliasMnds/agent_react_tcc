@@ -1,6 +1,7 @@
 id: CA02_no_duplicate
 description: Segundo tick do mancal não reabre o alerta (E3 TurnMemory).
 plant: banca
+chain_focus: CA02
 max_ticks: 1
 it_ref: "IT_CA02.json · A.3"
 setup: []

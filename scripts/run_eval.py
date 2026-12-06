@@ -172,11 +172,98 @@ def write_reports(replay: dict[str, Any], rules: dict[str, Any] | None) -> None:
             writer.writerow(flat)
 
 
+LIVE_REPORT_JSON = ROOT / "output" / "evaluation" / "live_report.json"
+LIVE_REPORT_CSV = ROOT / "output" / "evaluation" / "live_summary.csv"
+LIVE_LOG_ROOT = ROOT / "output" / "evaluation" / "live_logs"
+
+
+def _write_live_reports(report: dict[str, Any], json_path: Path) -> None:
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    fields = [
+        "scenario_id", "n_runs", "pass_at_1", "pass_all", "infra_errors", "llm_calls_mean",
+        "total_tokens_mean", "cycle_latency_mean_s", "cycle_latency_p95_s",
+        "cost_peak_usd_per_cycle", "cost_offpeak_usd_per_cycle", "false_alarms_total",
+        "info_notifies_mean", "hitl_violations_total",
+    ]
+    rows = [{"scenario_id": sid, **summary} for sid, summary in report["per_scenario"].items()]
+    rows.append({"scenario_id": "ALL", **report["overall"]})
+    with LIVE_REPORT_CSV.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def run_live(args: argparse.Namespace) -> int:
+    import config
+    from evaluation.live_runner import ensure_api_key, run_live_eval
+
+    if args.model:
+        config.DEEPSEEK_MODEL = args.model
+    if not ensure_api_key():
+        print("DEEPSEEK_API_KEY ausente (ambiente ou .env). Abortando.", file=sys.stderr)
+        return 2
+
+    scenarios = load_all_gold()
+    if args.scenarios:
+        wanted = {s.strip() for s in args.scenarios.split(",") if s.strip()}
+        unknown = wanted - {s["id"] for s in scenarios}
+        if unknown:
+            print(f"Cenários desconhecidos: {', '.join(sorted(unknown))}", file=sys.stderr)
+            return 2
+        scenarios = [s for s in scenarios if s["id"] in wanted]
+
+    json_path = args.out if args.out != REPORT_JSON else LIVE_REPORT_JSON
+    print(
+        f"live: modelo={config.DEEPSEEK_MODEL}  cenários={len(scenarios)}  execuções={args.runs}  "
+        f"teto=US$ {args.max_cost_usd if args.max_cost_usd is not None else 'sem'}"
+    )
+
+    def on_run(row: dict[str, Any], results: list[dict[str, Any]]) -> None:
+        status = "ok " if row["passed"] else "FALHA"
+        print(
+            f"  [{len(results):3d}] {row['scenario_id']:<22} run {row['run']}  {status}  "
+            f"chamadas={row['llm_calls']:<2} tokens={row['prompt_tokens'] + row['completion_tokens']:<7} "
+            f"{row['duration_s']:5.1f}s  US$ {row['cost_peak_usd']:.4f}"
+        )
+        if not row["passed"]:
+            for check in row["failed_checks"]:
+                print(f"        x {check['type']}: {check['detail']}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        report = run_live_eval(
+            scenarios,
+            runs=args.runs,
+            work_dir=Path(tmp),
+            log_root=LIVE_LOG_ROOT,
+            max_cost_usd=args.max_cost_usd,
+            on_run=on_run,
+        )
+    _write_live_reports(report, json_path)
+    overall = report["overall"]
+    print(
+        f"live pass@1={overall['pass_at_1']:.0%} n={overall['n_runs']}  "
+        f"custo(pico)=US$ {overall['cost_peak_usd_total']:.4f}  "
+        f"custo(fora de pico)=US$ {overall['cost_offpeak_usd_total']:.4f}"
+    )
+    if report["aborted"]:
+        print(f"ABORTADO: {report['abort_reason']}", file=sys.stderr)
+    print(f"Relatório: {json_path}")
+    return 1 if report["aborted"] else 0
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Eval gold (replay ou rules), sem DeepSeek.")
-    parser.add_argument("--actor", choices=["replay", "rules", "both"], default="replay")
+    parser = argparse.ArgumentParser(description="Eval gold (replay, rules ou live com DeepSeek).")
+    parser.add_argument("--actor", choices=["replay", "rules", "both", "live"], default="replay")
     parser.add_argument("--out", type=Path, default=REPORT_JSON)
+    parser.add_argument("--runs", type=int, default=5, help="live: execuções por cenário")
+    parser.add_argument("--scenarios", default="", help="live: ids separados por vírgula")
+    parser.add_argument("--max-cost-usd", type=float, default=None, help="live: teto (preço de pico)")
+    parser.add_argument("--model", default="", help="live: sobrescreve config.DEEPSEEK_MODEL")
     args = parser.parse_args()
+
+    if args.actor == "live":
+        return run_live(args)
 
     replay = run_eval(actor="replay") if args.actor in {"replay", "both"} else None
     rules = run_eval(actor="rules") if args.actor in {"rules", "both"} else None

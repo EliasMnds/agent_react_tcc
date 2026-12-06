@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import uuid
 from dataclasses import dataclass, field
 
@@ -46,6 +47,10 @@ class ReasoningResponse:
     tool_calls: list[ToolCall] = field(default_factory=list)
     reasoning_content: str | None = None
     error_info: dict | None = None
+    # Telemetria da chamada (preenchida só quando a API respondeu).
+    usage: dict | None = None
+    latency_s: float | None = None
+    model: str | None = None  # nome do modelo devolvido pela API
 
     @property
     def has_tool_calls(self) -> bool:
@@ -54,6 +59,37 @@ class ReasoningResponse:
     @property
     def has_error(self) -> bool:
         return self.error_info is not None
+
+
+def _int_or_zero(value: object) -> int:
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0
+
+
+def extract_usage(response: object) -> dict | None:
+    """Normaliza `response.usage` (OpenAI/DeepSeek) em um dict de inteiros.
+
+    Campos: prompt_tokens, completion_tokens, reasoning_tokens,
+    prompt_cache_hit_tokens, prompt_cache_miss_tokens. Ausentes viram 0.
+    Retorna None se a API não informou uso.
+    """
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return None
+    details = getattr(usage, "completion_tokens_details", None)
+    prompt_tokens = _int_or_zero(getattr(usage, "prompt_tokens", 0))
+    hit = _int_or_zero(getattr(usage, "prompt_cache_hit_tokens", 0))
+    miss_raw = getattr(usage, "prompt_cache_miss_tokens", None)
+    miss = _int_or_zero(miss_raw) if miss_raw is not None else max(prompt_tokens - hit, 0)
+    return {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": _int_or_zero(getattr(usage, "completion_tokens", 0)),
+        "reasoning_tokens": _int_or_zero(getattr(details, "reasoning_tokens", 0)) if details else 0,
+        "prompt_cache_hit_tokens": hit,
+        "prompt_cache_miss_tokens": miss,
+    }
 
 
 def _parse_fallback_tool_calls(text: str) -> list[ToolCall]:
@@ -200,6 +236,7 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
                 ui.debug(f"Message {i}: [{role}] {content_preview}")
 
         # Faz a chamada da API com retry automático
+        t_api = time.perf_counter()
         try:
             response = retry_with_backoff(
                 _make_api_call,
@@ -208,6 +245,7 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
                 filtered_messages,
                 tools
             )
+            latency_s = time.perf_counter() - t_api
         except APIError as e:
             # Erro da API que falhou mesmo após retry
             context = f"API call to {config.DEEPSEEK_MODEL}"
@@ -275,7 +313,10 @@ def step(state: AgentState, tools: list[dict]) -> ReasoningResponse:
         return ReasoningResponse(
             content=content, 
             tool_calls=parsed_calls, 
-            reasoning_content=reasoning_content
+            reasoning_content=reasoning_content,
+            usage=extract_usage(response),
+            latency_s=latency_s,
+            model=getattr(response, "model", None),
         )
 
     except openai.AuthenticationError as e:

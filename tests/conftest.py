@@ -30,6 +30,7 @@ _EVALUATION = frozenset(
     {
         "test_eval_gold.py",
         "test_eval_runner.py",
+        "test_eval_live.py",
         "test_eval_rag.py",
         "test_rule_agent.py",
         "test_fp_metrics.py",

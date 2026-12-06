@@ -105,8 +105,10 @@ def _apply_setup(sim: SimulationEngine, setup: list[dict[str, Any]]) -> None:
 def _bootstrap(scenario: dict[str, Any], fp_dir: Path) -> SimulationEngine:
     _install_null_ui()
     plant = load_plant_config(resolve_plant_config_path(str(scenario.get("plant") or "banca")))
-    inject_for_tests(now_fn=EvalClock().now, plant=plant)
+    clock = EvalClock()
+    inject_for_tests(now_fn=clock.now, plant=plant)
     sim = SimulationEngine.get()
+    sim.eval_clock = clock  # o ator live avança o relógio entre ciclos
     FpStore.reset()
     FpStore._instance = FpStore(output_dir=fp_dir)
     TurnMemory.reset()

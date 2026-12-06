@@ -1,0 +1,464 @@
+{
+  "replay": {
+    "actor": "replay",
+    "n": 8,
+    "gold_pass_rate": 1.0,
+    "target_gold_pass_rate": 0.9,
+    "token_cost": null,
+    "latency_p95": null,
+    "cycles_to_resolution": null,
+    "note": "live-llm fora do corte E6 MVP",
+    "scenarios": [
+      {
+        "id": "CA01_fp_auto",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active A.2"
+          },
+          {
+            "type": "fp_filled",
+            "ok": true,
+            "detail": "FP B/Checklist item 6 esq. — DDS + passagem de turno concluídos row=0"
+          },
+          {
+            "type": "tool_called",
+            "ok": true,
+            "detail": "tool fill_fp_field ok"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_manual_a2",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "rag_flatten",
+            "ok": true,
+            "detail": "IT_CA01.json · A.2"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_section_d",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active B.1"
+          },
+          {
+            "type": "fp_rows",
+            "ok": true,
+            "detail": "seção D linhas=3 (min 3)"
+          },
+          {
+            "type": "fp_filled",
+            "ok": true,
+            "detail": "FP D/Ticket SB-10 row=1"
+          },
+          {
+            "type": "fp_filled",
+            "ok": true,
+            "detail": "FP D/Ticket SB-10 row=2"
+          },
+          {
+            "type": "fp_filled",
+            "ok": true,
+            "detail": "FP D/Ticket SB-10 row=3"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_step_advanced",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active A.2"
+          },
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA02_bearing_warning",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=True (esperado True)"
+          },
+          {
+            "type": "sensor_status",
+            "ok": true,
+            "detail": "SEN-BRT-02 status=warning"
+          },
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          },
+          {
+            "type": "tool_called",
+            "ok": true,
+            "detail": "tool sensors ok"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA02_no_duplicate",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          },
+          {
+            "type": "notify_suppressed",
+            "ok": true,
+            "detail": "notify suppressed n=1"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA03_oil_overheat",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=True (esperado True)"
+          },
+          {
+            "type": "sensor_status",
+            "ok": true,
+            "detail": "SEN-CON-02 status=warning"
+          },
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA07_idle",
+        "actor": "replay",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": true,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=False (esperado False)"
+          },
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA07 queued A.1"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      }
+    ],
+    "rag": {
+      "source": "flatten_only",
+      "rag_flatten_gold": "20/20",
+      "hit_at_3": null
+    },
+    "fp_field_accuracy": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "parts": [
+        {
+          "precision": 1.0,
+          "recall": 1.0,
+          "matched": [
+            "B/Checklist item 6 esq. — DDS + passagem de turno concluídos#0"
+          ],
+          "missing": [],
+          "extra": [],
+          "value_mismatch": [],
+          "expected_count": 1,
+          "actual_count": 1
+        },
+        {
+          "precision": 1.0,
+          "recall": 1.0,
+          "matched": [
+            "D/Ticket SB-10#1",
+            "D/Ticket SB-10#2",
+            "D/Ticket SB-10#3"
+          ],
+          "missing": [],
+          "extra": [],
+          "value_mismatch": [],
+          "expected_count": 3,
+          "actual_count": 3
+        }
+      ]
+    }
+  },
+  "rules": {
+    "actor": "rules",
+    "n": 8,
+    "gold_pass_rate": 0.5,
+    "target_gold_pass_rate": 0.9,
+    "token_cost": null,
+    "latency_p95": null,
+    "cycles_to_resolution": null,
+    "note": "live-llm fora do corte E6 MVP",
+    "scenarios": [
+      {
+        "id": "CA01_fp_auto",
+        "actor": "rules",
+        "passed": false,
+        "pass_rate": 0.3333333333333333,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active A.2"
+          },
+          {
+            "type": "fp_filled",
+            "ok": false,
+            "detail": "FP B/Checklist item 6 esq. — DDS + passagem de turno concluídos row=0 ausente"
+          },
+          {
+            "type": "tool_called",
+            "ok": false,
+            "detail": "tool fill_fp_field ausente"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_manual_a2",
+        "actor": "rules",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "rag_flatten",
+            "ok": true,
+            "detail": "IT_CA01.json · A.2"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_section_d",
+        "actor": "rules",
+        "passed": false,
+        "pass_rate": 0.2,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active B.1"
+          },
+          {
+            "type": "fp_rows",
+            "ok": false,
+            "detail": "seção D linhas=0 (min 3)"
+          },
+          {
+            "type": "fp_filled",
+            "ok": false,
+            "detail": "FP D/Ticket SB-10 row=1 ausente"
+          },
+          {
+            "type": "fp_filled",
+            "ok": false,
+            "detail": "FP D/Ticket SB-10 row=2 ausente"
+          },
+          {
+            "type": "fp_filled",
+            "ok": false,
+            "detail": "FP D/Ticket SB-10 row=3 ausente"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA01_step_advanced",
+        "actor": "rules",
+        "passed": false,
+        "pass_rate": 0.5,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA01 active A.2"
+          },
+          {
+            "type": "notify",
+            "ok": false,
+            "detail": "sem notify action=notified"
+          }
+        ],
+        "detection_rate": 0.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA02_bearing_warning",
+        "actor": "rules",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=True (esperado True)"
+          },
+          {
+            "type": "sensor_status",
+            "ok": true,
+            "detail": "SEN-BRT-02 status=warning"
+          },
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          },
+          {
+            "type": "tool_called",
+            "ok": true,
+            "detail": "tool sensors ok"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA02_no_duplicate",
+        "actor": "rules",
+        "passed": false,
+        "pass_rate": 0.5,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=2"
+          },
+          {
+            "type": "notify_suppressed",
+            "ok": false,
+            "detail": "sem notify action=suppressed"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.5
+      },
+      {
+        "id": "CA03_oil_overheat",
+        "actor": "rules",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=True (esperado True)"
+          },
+          {
+            "type": "sensor_status",
+            "ok": true,
+            "detail": "SEN-CON-02 status=warning"
+          },
+          {
+            "type": "notify",
+            "ok": true,
+            "detail": "notify notified n=1"
+          }
+        ],
+        "detection_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "id": "CA07_idle",
+        "actor": "rules",
+        "passed": true,
+        "pass_rate": 1.0,
+        "tool_sequence_match": null,
+        "checks": [
+          {
+            "type": "plant_attention",
+            "ok": true,
+            "detail": "needs_attention=False (esperado False)"
+          },
+          {
+            "type": "step_id",
+            "ok": true,
+            "detail": "CA07 queued A.1"
+          }
+        ],
+        "detection_rate": null,
+        "false_positive_rate": 0.0
+      }
+    ],
+    "rag": {
+      "source": "flatten_only",
+      "rag_flatten_gold": "20/20",
+      "hit_at_3": null
+    }
+  }
+}

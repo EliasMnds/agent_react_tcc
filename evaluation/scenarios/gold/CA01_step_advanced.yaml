@@ -3,6 +3,7 @@ description: Avanço de 13 min leva CA01 de A.1 para A.2.
 plant: banca
 max_ticks: 0
 it_ref: "IT_CA01.json · A.2"
+live_cycle_minutes: 13
 setup:
   - op: advance
     process_id: CA01
