@@ -34,8 +34,8 @@ cd agent_react
 python main.py                      # modo operador (padrão)
 python main.py --mode operador      # interface minimalista para o operador
 python main.py --mode programador   # log ReAct completo e estilizado
-python main.py --mode operador --plant banca   # 10 processos, desvio CA02 visível
-python main.py --mode operador --plant banca --dashboard  # + http://127.0.0.1:8765
+python main.py --demo                      # demonstração: dashboard e desvios visíveis
+python main.py --mode operador --plant banca   # pack de demonstração (CA02 em atenção)
 ```
 
 Também é possível definir o modo via variável de ambiente:
@@ -156,7 +156,7 @@ agent_react/
   output/
     fp/                           # FP exportadas (JSON + PDF)
     logs/                         # JSONL diário do agente (E8, gitignorado)
-  docs/                           # monografia (E12): arquitetura, método, resultados, demo, limites
+  docs/                           # arquitetura e exemplos de trace
     README.md                     # índice das cinco peças
     examples/                     # traces HTML CA02 warning + CA01 FP (replay)
   rag/                            # pipeline RAG (ingest, query, embeddings)
@@ -239,7 +239,7 @@ Os arquivos [`CENARIOS_0_10/IT_CAxx.json`](CENARIOS_0_10/) servem como **ground 
 
 Para observar avanço rápido em demo, use `--mode programador` e acompanhe `current_step_id` nos logs de `monitor_process`.
 
-### Controle manual (E1-T4)
+### Controle manual
 
 Durante a execução do agente, dispare desvios e eventos sem reiniciar:
 
@@ -257,11 +257,13 @@ python scripts/sim_ctl.py event CA01 vehicle_arrived 3
 
 Ver [`simulation/README.md`](simulation/README.md) — seção **Controle de simulação**.
 
-### Demo banca (E2)
+### Demonstração
 
 ```bash
-python main.py --mode operador --plant banca
+python main.py --demo
 ```
+
+O agente entra em ciclo na hora e o dashboard sobe em `http://127.0.0.1:8765`. O DDS corre e, no ciclo seguinte, a balança do CA01 aparece fora da faixa e a folha pede confirmação. `--banca` faz o mesmo.
 
 No terminal (prefixo `/sim` no modo operador):
 
@@ -274,9 +276,9 @@ No terminal (prefixo `/sim` no modo operador):
 /sim reset-turn
 ```
 
-A planta padrão (`plant_config.json`) lista CA01–CA10 (CA07 idle). O pack `banca` estrela o overheat do CA02 no primeiro ciclo; o segundo tick não reabre o mesmo alerta. `get_fp_status` só oferece `actionable_fields` (não pergunta Data/Turno de todos os CAs). Três `vehicle_arrived` no CA01 abrem três linhas na seção D da FP.
+A planta padrão (`plant_config.json`) lista CA01–CA10. No pack `banca` o mancal do CA02 fica a 71 °C para quando esse processo entrar em execução; `python main.py --demo` acrescenta a balança do CA01 fora da faixa ao sair do DDS. O segundo tick não reabre o mesmo alerta. `get_fp_status` só oferece `actionable_fields`. Três `vehicle_arrived` no CA01 abrem três linhas na seção D da FP.
 
-## Dashboard (E7)
+## Dashboard
 
 A mesma planta do terminal, numa página HTML com polling de 1 s (sem React, sem WebSocket):
 
@@ -286,7 +288,7 @@ python main.py --mode operador --plant banca --dashboard
 
 Abra `http://127.0.0.1:8765` (cards CA01–CA10, CA02 em atenção). Confirmar FP no browser usa o mesmo broker do stdin (`s`/`n`). OpenAPI em `/docs`. Modo projetor: `http://127.0.0.1:8765/?kiosk=1` (só processos em alerta, fonte grande). Métricas: `http://127.0.0.1:8765/metrics`.
 
-## Observabilidade (E8)
+## Observabilidade
 
 Cada ciclo ReAct também vai para `output/logs/agent_YYYY-MM-DD.jsonl` (`LOG_JSONL=true`). Desligue com `LOG_JSONL=false`.
 
@@ -334,9 +336,9 @@ python scripts/ask.py "Descreva o procedimento CA01" --show-sources
 python scripts/eval_rag.py
 ```
 
-## Avaliação (E6)
+## Avaliação
 
-Suite gold **sem DeepSeek** (8 cenários: banca, anti-spam, idle, passo, FP, RAG flatten, CA03):
+Suite gold **sem DeepSeek** (8 cenários: alerta de mancal, anti-spam, idle, passo, FP, RAG e óleo):
 
 ```bash
 python scripts/run_eval.py --actor replay
@@ -345,24 +347,19 @@ python scripts/run_eval.py --actor both
 
 Relatório em `output/evaluation/report.json` + `summary.csv`. Replay deve passar ≥ 90% (alvo 8/8). O baseline `rules` notifica todo warning a cada tick e não preenche FP.
 
-## Documentação acadêmica (E12)
-
-Texto para colar na monografia (Mermaid no Markdown, sem PNG/LaTeX). **Não** afirma que o ReAct live passou 8/8 — G3 neste corte é o replay.
+## Documentação
 
 | Peça | Ficheiro |
 |------|----------|
 | Índice | [`docs/README.md`](docs/README.md) |
 | Arquitetura | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Metodologia | [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) |
-| Resultados | [`docs/RESULTS.md`](docs/RESULTS.md) |
-| Roteiro banca | [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) |
-| Limitações | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) |
-| Tools + operação (professor) | [`specs/2026-08-30-tools-e-operacao.md`](specs/2026-08-30-tools-e-operacao.md) |
-| Slides (browser, setas) | [`docs/slides/professor.html`](docs/slides/professor.html) |
+| Simulação | [`simulation/README.md`](simulation/README.md) |
+| Corpus e ingest | [`data/README.md`](data/README.md) |
+| Contratos das tools | `tools/*/SPEC.md` |
 
-Traces HTML: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html), [`docs/examples/trace_CA01_fp.html`](docs/examples/trace_CA01_fp.html). Spec E12: [`specs/2026-08-29-e12-documentacao.md`](specs/2026-08-29-e12-documentacao.md).
+Traces de exemplo: [`docs/examples/trace_CA02_warning.html`](docs/examples/trace_CA02_warning.html), [`docs/examples/trace_CA01_fp.html`](docs/examples/trace_CA01_fp.html).
 
-## Testes e CI (E10)
+## Testes e CI
 
 Offline, sem DeepSeek e sem torch:
 

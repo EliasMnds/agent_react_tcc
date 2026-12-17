@@ -50,6 +50,16 @@ def test_dashboard_deque_still_truncated(tmp_path: Path) -> None:
     assert len(text) <= 500
 
 
+def test_reasoning_is_logged_truncated_for_the_dashboard(tmp_path: Path) -> None:
+    AgentLog.reset(log_dir=tmp_path, jsonl=False)
+    _log_react("Reasoning", "pensei " + ("y" * 800))
+    event = AgentLog.get().recent(1)[0]
+    assert event["kind"] == "Reasoning"
+    assert event["text"].startswith("pensei ")
+    assert len(event["text"]) <= 500
+    assert event["text"].endswith("...")
+
+
 def test_log_error_jsonl(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("config.LOG_JSONL", True)
     AgentLog.reset(log_dir=tmp_path, jsonl=True)

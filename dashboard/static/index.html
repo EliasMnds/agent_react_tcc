@@ -217,6 +217,15 @@
       padding: 1.25rem 1.4rem;
     }
     html.kiosk .card:not(.attention) { display: none; }
+    html.shift .sim-panel { display: none !important; }
+    .log .row.reasoning {
+      color: var(--muted);
+      font-style: italic;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     html.kiosk header h1 { font-size: 1.6rem; }
 
     /* Estilos para cenários demonstrativos */
@@ -1083,10 +1092,11 @@
         return;
       }
       el.classList.remove("empty");
-      el.innerHTML = events.slice().reverse().map(e =>
-        `<div class="row"><span class="ts">${esc(e.ts)}</span>
-         <span class="kind">${esc(e.kind)}</span> ${esc(e.text)}</div>`
-      ).join("");
+      el.innerHTML = events.slice().reverse().map(e => {
+        const reasoning = e.kind === "Reasoning" ? " reasoning" : "";
+        return `<div class="row${reasoning}"><span class="ts">${esc(e.ts)}</span>
+         <span class="kind">${esc(e.kind)}</span> ${esc(e.text)}</div>`;
+      }).join("");
       const last = events[events.length - 1];
       if (preview) {
         preview.textContent = [last.kind, last.text].filter(Boolean).join(" · ");
@@ -1740,7 +1750,18 @@
       }
     })();
     refresh();
-    loadScenarios();  // Carregar cenários na inicialização
+    loadScenarios();
+    getJson("/api/session").then(session => {
+      if (!session || !session.shift) return;
+      document.documentElement.classList.add("shift");
+      const dock = document.getElementById("agent-dock");
+      const btn = document.getElementById("dock-toggle");
+      const chevron = document.getElementById("dock-chevron");
+      if (!dock || !btn) return;
+      dock.classList.remove("collapsed");
+      btn.setAttribute("aria-expanded", "true");
+      if (chevron) chevron.textContent = "minimizar";
+    }).catch(() => {});
     setInterval(refresh, 1000);
   </script>
 </body>

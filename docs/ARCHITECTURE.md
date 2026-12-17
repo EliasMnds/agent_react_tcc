@@ -1,6 +1,6 @@
 # Arquitetura do Agent ReAct (planta de ouro simulada)
 
-Documento para colar na monografia. Descreve o que o repositório **implementa** (épicos E1–E8, E10), não o backlog do SPEC. Os diagramas são Mermaid no Markdown: renderizam no VS Code, [mermaid.live](https://mermaid.live) e Pandoc. Não há PNG versionado.
+Descreve as camadas que o repositório implementa. Os diagramas são Mermaid no Markdown: renderizam no GitHub, no VS Code e em [mermaid.live](https://mermaid.live).
 
 ## 1. Visão em camadas
 

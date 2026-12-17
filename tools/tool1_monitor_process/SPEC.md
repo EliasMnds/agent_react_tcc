@@ -7,7 +7,7 @@
 | Chama LLM na execução? | **Não** — só lê a planta simulada e devolve JSON |
 | Quem decide chamar | O reasoner (`deepseek-reasoner`), em geral no **primeiro** passo de cada ciclo |
 
-Documento para quem **não** abre o código. Contrato técnico compacto: [`specs/2026-08-30-tools-e-operacao.md`](../../specs/2026-08-30-tools-e-operacao.md). Motor: [`simulation/README.md`](../../simulation/README.md).
+Documento para quem **não** abre o código. Visão das camadas: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md). Motor: [`simulation/README.md`](../../simulation/README.md).
 
 ---
 
@@ -111,7 +111,7 @@ Prioridade do motivo: `sensor_critical` > `sensor_warning` > `pending_event` > `
 
 ## Exemplo — primeiro ciclo do pack banca
 
-O professor sobe `python main.py --mode operador --plant banca`.
+O operador sobe `python main.py --mode operador --plant banca`.
 
 O modelo chama:
 
@@ -151,7 +151,7 @@ Se o operador depois digitar `/sim advance CA01 --minutes 13`, o **próximo** `m
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
 - A planta é **simulada**, não SCADA.
 - `needs_attention` é política de *atenção*, não trava a tool 2: o modelo *pode* chamar `sensors` em todos os CAs e gastar os 16 steps do ciclo.

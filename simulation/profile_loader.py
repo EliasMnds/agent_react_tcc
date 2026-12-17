@@ -9,6 +9,7 @@ import yaml
 import config
 from simulation.models import (
     PlantConfig,
+    PlantProcessConfig,
     ScheduledEvent,
     SensorOverride,
     SimulationProfile,
@@ -95,6 +96,25 @@ class ProfileLoader:
         if not profile_ref:
             profile_ref = f"{pid}/default"
         return self.load(profile_ref)
+
+
+BANCA_OPEN_PROFILE = "CA01/banca_open"
+
+
+def banca_opening_plant(plant: PlantConfig) -> PlantConfig:
+    """CA01 no perfil de abertura da demonstração. O pack em disco permanece o da avaliação."""
+    return PlantConfig(
+        processes=[
+            PlantProcessConfig(
+                entry.process_id,
+                entry.status,
+                BANCA_OPEN_PROFILE
+                if normalize_process_id(entry.process_id) == "CA01"
+                else entry.profile,
+            )
+            for entry in plant.processes
+        ]
+    )
 
 
 def get_profile_loader(profiles_dir: Path | None = None) -> ProfileLoader:

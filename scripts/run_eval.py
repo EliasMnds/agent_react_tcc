@@ -238,6 +238,7 @@ def run_live(args: argparse.Namespace) -> int:
             log_root=LIVE_LOG_ROOT,
             max_cost_usd=args.max_cost_usd,
             on_run=on_run,
+            run_offset=args.run_offset,
         )
     _write_live_reports(report, json_path)
     overall = report["overall"]
@@ -255,6 +256,7 @@ def run_live(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Eval gold (replay, rules ou live com DeepSeek).")
     parser.add_argument("--actor", choices=["replay", "rules", "both", "live"], default="replay")
+    parser.add_argument("--run-offset", type=int, default=0, help="live: índice inicial das execuções (para rodar em paralelo)")
     parser.add_argument("--out", type=Path, default=REPORT_JSON)
     parser.add_argument("--runs", type=int, default=5, help="live: execuções por cenário")
     parser.add_argument("--scenarios", default="", help="live: ids separados por vírgula")

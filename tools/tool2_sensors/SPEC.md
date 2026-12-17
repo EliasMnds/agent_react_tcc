@@ -117,7 +117,7 @@ Observation típica (trecho):
 
 Aí o fluxo “ganha carne”: o reasoner tem um fato mensurável. O passo seguinte esperado é `notify_user` com `level="warning"`, `kind="alert"`, `process_id="CA02"`, `sensor_id="SEN-BRT-02"`.
 
-Se o professor no dashboard clicar **CA02 71 warning** (ou `/sim set …`), o **próximo** `monitor_process` + `sensors` vê o valor novo — `/sim` não passa pelo LLM; só muda a planta.
+Se o operador no dashboard clicar **CA02 71 warning** (ou `/sim set …`), o **próximo** `monitor_process` + `sensors` vê o valor novo — `/sim` não passa pelo LLM; só muda a planta.
 
 ---
 
@@ -129,7 +129,7 @@ Se o professor no dashboard clicar **CA02 71 warning** (ou `/sim set …`), o **
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
 - Política “só se `needs_attention`” é **prompt**, não trava.
 - Uma chamada = um CA. Dez CAs = dez tool-calls.

@@ -116,6 +116,20 @@ def presentation() -> FileResponse:
     return FileResponse(_STATIC / "index.html", media_type="text/html")
 
 
+_shift_view = False
+
+
+def set_shift_view(enabled: bool) -> None:
+    """Esconde o painel de cenários. O agente segue no ciclo normal."""
+    global _shift_view
+    _shift_view = bool(enabled)
+
+
+@app.get("/api/session")
+def session() -> dict[str, bool]:
+    return {"shift": _shift_view}
+
+
 @app.get("/api/plant")
 def plant() -> dict[str, Any]:
     sim = _sim()

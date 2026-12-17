@@ -37,7 +37,7 @@ A IT mistura dois tempos:
 - **Duração de passo** (12 min típicos de DDS) — a tool 1 já compara com o relógio interno.
 - **Horário de parede do cenário** (“às 06h00 reúne a equipe”) — só faz sentido se o modelo perguntar *que horas são neste mundo*.
 
-Se o agente usasse `datetime` do SO, às 20h da banca ele “concluiria” que o turno das 06h ainda não começou — ou o contrário. O cenário nasce em geral em `2026-07-12T06:00:00` (perfis YAML) e corre **12×** mais rápido (`SCENARIO_TIME_SCALE`).
+Se o agente usasse `datetime` do SO, às 20h da demonstração ele “concluiria” que o turno das 06h ainda não começou — ou o contrário. O cenário nasce em geral em `2026-07-12T06:00:00` (perfis YAML) e corre **12×** mais rápido (`SCENARIO_TIME_SCALE`).
 
 Com esta tool o modelo pode alinhar `fixed_time` + `monitor_process` e, na passagem de turno, disparar `export_fp`.
 
@@ -93,7 +93,7 @@ Passo A.1 do CA02 no IT: gatilho `fixed_time`, exemplo “06h00”.
 
 O modelo cruza com `started_at` / `elapsed_in_step` do monitor: o turno já começou; o DDS está na janela. Não precisa “esperar 06h do laboratório”.
 
-Se o professor avançar o cenário com `/sim advance …`, o **próximo** `get_current_time` reflete o salto — o relógio é o da planta, não o da API.
+Se o operador avançar o cenário com `/sim advance …`, o **próximo** `get_current_time` reflete o salto — o relógio é o da planta, não o da API.
 
 ---
 
@@ -104,7 +104,7 @@ Se o professor avançar o cenário com `/sim advance …`, o **próximo** `get_c
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
-- Fácil de confundir com “hora do notebook” na pergunta oral — deixar explícito: **relógio do cenário**.
+- Fácil de confundir com a hora do notebook — deixar explícito: **relógio do cenário**.
 - Se o modelo nunca chamar, o fluxo de sensor/FP da demo ainda funciona; falha sobretudo em raciocínio de turno/`fixed_time`.

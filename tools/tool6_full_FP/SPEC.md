@@ -31,7 +31,7 @@ monitor_process (passo / step_advanced / vehicle_event)
 
 `get_fp_status` é **consulta**. `fill_fp_field` é **escrita**. `export_fp` é **fechamento**.
 
-O prompt manda usar só `actionable_fields` — não a lista inteira `pending_fields`. Senão o primeiro tick da banca vira dez cabeçalhos “Data / Turno” em vez do alerta do mancal.
+O prompt manda usar só `actionable_fields` — não a lista inteira `pending_fields`. Senão o primeiro tick da demonstração vira dez cabeçalhos “Data / Turno” em vez do alerta do mancal.
 
 ---
 
@@ -45,7 +45,7 @@ Sem este bloco o agente só **observa** a planta. Com ele, o ciclo produz **arte
 | Avanço A.1→A.2 some no próximo tick | Checkbox `on_completion` vira pergunta HITL e linha no JSON/PDF |
 | Três caminhões = conversa solta | Seção D: `next_row_id` 1, 2, 3 — uma linha por `vehicle_arrived` |
 
-A diferença operacional para a banca: depois de `/sim advance CA01 --minutes 13`, o operador **tecla `s`** e existe prova em `output/fp/`. Isso é o “agente + humano”, não só o alarme.
+A diferença operacional na demonstração: depois de `/sim advance CA01 --minutes 13`, o operador **tecla `s`** e existe prova em `output/fp/`. Isso é o “agente + humano”, não só o alarme.
 
 ---
 
@@ -79,9 +79,9 @@ Cabeçalho manual (`Data`, `Turno`) fica em `pending_fields`, de propósito.
 |-------|-------------|
 | `process_id` | Sim (um CA) |
 
-### O que devolve (os que importam na oral)
+### O que devolve (os que importam no ciclo)
 
-| Campo | Para o professor |
+| Campo | Para o operador |
 |-------|------------------|
 | `actionable_fields[]` | **Usar este.** Cada item pode trazer `proposed_value` / `proposed_source` / `due_reason` |
 | `pending_fields[]` | Inventário completo — **não** perguntar tudo |
@@ -186,7 +186,7 @@ Escreve `output/fp/<id>.json` e `.pdf`, limpa as propostas FP da memória do tur
 }
 ```
 
-Artefato que o professor pode abrir no Explorer — prova de que o ciclo ReAct **persistiu** algo além do chat.
+Artefato que o operador pode abrir no Explorer — prova de que o ciclo ReAct **persistiu** algo além do chat.
 
 ---
 
@@ -212,7 +212,7 @@ Artefato que o professor pode abrir no Explorer — prova de que o ciclo ReAct *
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
 | Furo | Porquê importa |
 |------|----------------|

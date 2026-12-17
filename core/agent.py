@@ -23,10 +23,16 @@ _LABEL_TO_JSONL = {
     "Action": "tool_call",
     "Observation": "tool_result",
     "Thought": "thought",
+    "Reasoning": "reasoning",
     "Resposta": "final_answer",
     "Error": "error",
     "Critical": "error",
 }
+
+
+def should_skip_paused_tick(event: str) -> bool:
+    """Ticks do timer param com o agente pausado."""
+    return event == "tick" and not ticks_enabled()
 
 
 def _tool_name(action: str) -> str:
@@ -169,8 +175,10 @@ def run_cycle(
 
             consecutive_errors = 0
 
-            if response.reasoning_content and config.SHOW_REASONING in ("all", "final"):
-                ui.reasoning(response.reasoning_content)
+            if response.reasoning_content:
+                _log_react("Reasoning", response.reasoning_content)
+                if config.SHOW_REASONING in ("all", "final"):
+                    ui.reasoning(response.reasoning_content)
 
             if response.has_tool_calls:
                 state.messages.append({
@@ -287,7 +295,7 @@ def run(event_queue: queue.Queue, registry: ToolRegistry) -> None:
         except queue.Empty:
             continue
 
-        if event == "tick" and not ticks_enabled():
+        if should_skip_paused_tick(event):
             continue
 
         ui.cycle_divider()

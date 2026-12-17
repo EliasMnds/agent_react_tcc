@@ -104,7 +104,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--plant",
         default=None,
-        help="Planta: banca | plant_config.json | caminho. Default: planta completa CA01–CA10.",
+        help="Planta: banca (pack de demonstração) | plant_config.json | caminho. Default: planta completa CA01–CA10.",
     )
     parser.add_argument(
         "--dashboard",
@@ -116,6 +116,13 @@ def _parse_args() -> argparse.Namespace:
         type=int,
         default=8765,
         help="Porta do dashboard (default 8765).",
+    )
+    parser.add_argument(
+        "--demo",
+        "--banca",
+        action="store_true",
+        dest="demo",
+        help="Sobe a demonstração: planta banca, balança do CA01 fora da faixa ao sair do DDS, dashboard e agente já em ciclo.",
     )
     return parser.parse_args()
 
@@ -129,6 +136,10 @@ def _run_dashboard(host: str, port: int) -> None:
 
 def main() -> None:
     args = _parse_args()
+    if args.demo:
+        args.dashboard = True
+        if not args.plant:
+            args.plant = "banca"
     config.apply_ui_mode(args.mode)
     if args.plant:
         os.environ["PLANT_CONFIG"] = args.plant
@@ -141,6 +152,14 @@ def main() -> None:
     registry = _build_registry()
     event_queue: queue.Queue = queue.Queue()
     init_broker(event_queue, on_sim_result=_on_sim_result)
+    if args.demo:
+        from dashboard.api import set_shift_view
+        from simulation.engine import SimulationEngine
+        from simulation.profile_loader import banca_opening_plant
+
+        set_shift_view(True)
+        sim = SimulationEngine.get()
+        sim.plant = banca_opening_plant(sim.plant)
     stop_event = threading.Event()
 
     timer = threading.Thread(

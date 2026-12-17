@@ -3,7 +3,7 @@
 Diferença para o `replay`: aqui quem escolhe as ferramentas é o modelo. A planta, a FP,
 a memória de turno e o avaliador (`score_scenario`) são os mesmos do replay e do baseline.
 
-Decisões de projeto do harness (documentadas em docs/METHODOLOGY.md):
+Decisões de projeto do harness:
 
 * Mesma planta determinística (`EvalClock`) dos outros atores. O operador é simulado por
   `ScriptedOperatorUI`: confirma propostas ("s") e informa um valor plausível quando o campo
@@ -430,6 +430,7 @@ def run_live_eval(
     max_cost_usd: float | None = None,
     on_run: Callable[[dict[str, Any], list[dict[str, Any]]], None] | None = None,
     cycle_fn: Callable[..., Any] | None = None,
+    run_offset: int = 0,
 ) -> dict[str, Any]:
     """Roda `runs` execuções de cada cenário. A ordem é por rodada, para que um aborto por
     orçamento deixe todos os cenários com o mesmo número de execuções (±1)."""
@@ -438,7 +439,7 @@ def run_live_eval(
     spent = 0.0
     aborted = False
     reason = ""
-    for run_idx in range(1, runs + 1):
+    for run_idx in range(run_offset + 1, run_offset + runs + 1):
         for scenario in scenarios:
             if max_cost_usd is not None and spent >= max_cost_usd:
                 aborted = True
@@ -460,4 +461,6 @@ def run_live_eval(
         if aborted:
             break
     TurnMemory.reset()
-    return build_report(results, scenarios=scenarios, runs_requested=runs, aborted=aborted, abort_reason=reason)
+    report = build_report(results, scenarios=scenarios, runs_requested=runs, aborted=aborted, abort_reason=reason)
+    report["run_offset"] = run_offset
+    return report

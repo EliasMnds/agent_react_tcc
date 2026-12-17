@@ -52,6 +52,8 @@ def client(tmp_path) -> TestClient:
 
     init_broker(queue.Queue())
     init_consult_worker(start_thread=False)
+    from dashboard.api import set_shift_view
+    set_shift_view(False)
     return TestClient(app)
 
 
@@ -347,3 +349,47 @@ def test_index_html_has_roadmap_modal(client: TestClient) -> None:
     assert "/roadmap" in html
     assert "data-roadmap" in html
     assert "tempo normal" in html
+
+
+def test_session_is_a_normal_shift_by_default(client: TestClient) -> None:
+    assert client.get("/api/session").json() == {"shift": False}
+    html = client.get("/").text
+    assert "Disparar o agente" not in html
+    assert "Banca · 5 min" not in html
+    assert "html.shift .sim-panel" in html
+
+
+def test_shift_view_hides_scenario_launcher(client: TestClient) -> None:
+    from dashboard.api import set_shift_view
+
+    set_shift_view(True)
+    try:
+        assert client.get("/api/session").json()["shift"] is True
+    finally:
+        set_shift_view(False)
+
+
+def test_banca_open_warns_scale_and_asks_dds_after_a1(client: TestClient) -> None:
+    from simulation.profile_loader import banca_opening_plant
+
+    sim = SimulationEngine.get()
+    sim.plant = banca_opening_plant(sim.plant)
+    sim.tick_all()
+    opened = client.get("/api/plant").json()
+    ca01 = next(p for p in opened["processes"] if p["process_id"] == "CA01")
+    assert ca01["current_step_id"] == "A.1"
+    assert ca01["needs_attention"] is False
+
+    sim.advance_time(13)
+
+    moved = client.get("/api/plant").json()
+    ca01 = next(p for p in moved["processes"] if p["process_id"] == "CA01")
+    assert ca01["current_step_id"] == "A.2"
+    assert ca01["step_advanced"] is True
+    assert ca01["needs_attention"] is True
+    readings = client.get("/api/processes/CA01/sensors").json()["readings"]
+    scale = next(item for item in readings if item["sensor_id"] == "SEN-BAL-P1")
+    assert scale["value"] == 72.0
+    assert scale["status"] == "warning"
+    fields = [item["field"] for item in client.get("/api/fp/CA01").json()["actionable_fields"]]
+    assert any("DDS" in field for field in fields)

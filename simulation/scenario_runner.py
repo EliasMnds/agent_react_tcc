@@ -7,9 +7,9 @@ from simulation.models import PlantConfig, PlantProcessConfig
 from simulation.plant_config import load_plant_config, resolve_plant_config_path
 
 DEMO_SCRIPT = """\
-Roteiro banca (~5 min) — modo operador
+Demonstração (~5 min) — modo operador
 
-1. python main.py --mode operador --plant banca
+1. python main.py --demo
 2. Primeiro ciclo: aviso de CA02 (mancal ~71 °C). CA07 permanece idle.
 3. /sim status
    — lista os 10 processos; só o CA02 deve marcar atenção.

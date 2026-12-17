@@ -1,0 +1,16 @@
+name: banca_open
+description: Abertura da demonstração — a balança sai da faixa quando o passo A.2 começa. Não é override permanente, para o DDS (A.1) correr.
+scenario_start: "2026-07-12T06:00:00"
+seed: 1
+scheduled_events:
+  - at_step: A.2
+    type: sensor_alert
+    sensor_id: SEN-BAL-P1
+    sensor_override:
+      value: 72.0
+      status: warning
+      expected_range: "30-60 t"
+      unit: t
+      sensor_name: Peso balanca planta
+    payload:
+      threshold: "fora da faixa 30-60 t"

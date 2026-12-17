@@ -16,7 +16,7 @@ Duas funções no mesmo envelope: **avisar** (não bloqueia) e **perguntar** (bl
 - `notify_user` — o agente **fala sozinho** no painel (Atenção / Crítico / Informação).
 - `ask_user` — o agente **espera** o operador; o reasoner só continua depois da resposta.
 
-No modo operador, Trigger / Action / Observation / Thought **somem**. O que a banca vê no terminal é quase só o que estas duas tools pintam.
+No modo operador, Trigger / Action / Observation / Thought **somem**. O que o operador vê no terminal é quase só o que estas duas tools pintam.
 
 ---
 
@@ -159,7 +159,7 @@ O ciclo **para**. Operador digita `s`. Observation: `action=answered`, `user_res
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
 - Se o modelo **não** chamar `notify_user`, a demo “alerta” some do terminal (o card do dashboard ainda acende).
 - Variabilidade do reasoner: outro run live pode omitir o notify.

@@ -61,7 +61,7 @@ Se o índice Chroma **não existir**, a tool devolve `source="error"` e a mensag
 
 Os ITs de **simulação** (`CENARIOS_0_10/`) e os ITs de **RAG** (`data/processo_ouro/`) são árvores diferentes. O ingest **não** alimenta o motor da planta.
 
-PDFs RT/FP/PDS só entram se estiverem na pasta e tiverem sido ingestidos. A demo de banca **não** depende deles.
+PDFs RT/FP/PDS só entram se estiverem na pasta e tiverem sido ingestidos. A demonstração **não** depende deles.
 
 Há ainda um fallback de escopo (`SCOPE_LLM_FALLBACK`): se a query não trouxer código CA, pode haver **+1** chamada `deepseek-chat` só para escolher o procedimento. Com `[CA01]` no texto, isso em geral não dispara.
 
@@ -117,7 +117,7 @@ Observation (forma):
 }
 ```
 
-A fala ao operador **deve** conter `IT_CA01.json · A.2`. Sem ingest, `source` é `error` e a banca não deve fingir que leu o PDF.
+A fala ao operador **deve** conter `IT_CA01.json · A.2`. Sem ingest, `source` é `error` e a resposta não deve fingir que leu o PDF.
 
 ---
 
@@ -129,7 +129,7 @@ A fala ao operador **deve** conter `IT_CA01.json · A.2`. Sem ingest, `source` �
 
 ---
 
-## Limitações úteis na banca
+## Limitações
 
 - Sem ingest = erro honesto; o texto final ainda pode alucinar se o modelo ignorar `source=error`.
 - G3 de eval publicado é **replay**, não prova que o DeepSeek “passou no RAG” ao vivo.

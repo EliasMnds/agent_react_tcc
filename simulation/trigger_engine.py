@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from simulation.models import SimEvent, SimulationProfile
@@ -281,6 +282,18 @@ class TriggerEngine:
             snapshot = engine.scenario.get_step_snapshot(process_id)
         except (FileNotFoundError, KeyError, ValueError):
             return
+        # O alerta do mesmo tick não pode apagar a passagem que o monitor ainda vai ler.
+        cached = engine._enriched_snapshots.get(snapshot.process_id)
+        if (
+            cached is not None
+            and cached.step_advanced
+            and cached.current_step_id == snapshot.current_step_id
+        ):
+            snapshot = replace(
+                snapshot,
+                step_advanced=True,
+                previous_step_id=cached.previous_step_id,
+            )
         engine._enrich_and_sync(snapshot)
 
 

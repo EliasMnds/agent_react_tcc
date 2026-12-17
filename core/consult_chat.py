@@ -191,6 +191,11 @@ class ConsultWorker:
 
             consecutive_errors = 0
 
+            if response.reasoning_content:
+                from core.agent import _log_react
+
+                _log_react("Reasoning", response.reasoning_content)
+
             if response.has_tool_calls:
                 had_tools = True
                 state.messages.append(
