@@ -18,6 +18,10 @@ cp .env.example .env
 # Edite .env com DEEPSEEK_API_KEY e variáveis RAG
 ```
 
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE). O código pode ser usado, copiado e modificado, desde que o aviso de copyright seja mantido.
+
 ## Indexar documentos (antes do primeiro uso do RAG)
 
 O corpus versionado são os 10 `IT_CAxx.json` em `data/processo_ouro/` (veja `data/README.md`). PDFs, quando existirem na pasta, são enrichment.
